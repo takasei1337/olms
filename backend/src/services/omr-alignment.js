@@ -74,7 +74,7 @@ function createProjection(points, markers) {
 
 // A folded sheet can bend by more than one row. Track the printed rings
 // from the bottom up, trying adjacent starting rows to avoid a digit shift.
-function locateColumn(pixels, width, centers, radius) {
+function locateColumn(pixels, width, centers, radius, minRingScore = 0.14) {
     const offsets = [];
     for (let i = 0; i < 24; i++) {
         const theta = i * Math.PI / 12;
@@ -104,7 +104,7 @@ function locateColumn(pixels, width, centers, radius) {
     const last = centers.at(-1);
     for (let shift = -3; shift <= 3; shift++) {
         const anchor = seek(last.x, last.y + shift * radius, radius * 1.6, radius * 0.55);
-        if (anchor.score < 0.14) continue;
+        if (anchor.score < minRingScore) continue;
         const trial = [];
         let score = 0;
         let dx = anchor.x - last.x;
@@ -112,14 +112,14 @@ function locateColumn(pixels, width, centers, radius) {
         for (let i = centers.length - 1; i >= 0; i--) {
             const point = centers[i];
             const found = seek(point.x + dx, point.y + dy, radius * 0.4, radius * 0.4);
-            if (found.score >= 0.14) {
+            if (found.score >= minRingScore) {
                 dx = found.x - point.x;
                 dy = found.y - point.y;
                 score += found.score;
             }
             trial[i] = { x: point.x + dx, y: point.y + dy };
         }
-        if (score > bestScore && score > centers.length * 0.15) {
+        if (score > bestScore && score > centers.length * (minRingScore + 0.01)) {
             bestScore = score;
             best = trial;
         }

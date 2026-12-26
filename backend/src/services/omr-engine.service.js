@@ -148,9 +148,21 @@ class OmrEngineService {
             err.status = 422;
             throw err;
         }
-        const fillThreshold = bubbleCfg.fill_threshold;
+        const isBlurryCamera = sharpnessScore < 15;
+        // For soft/low-resolution cameras, apply a gentle 1-channel unsharp mask for
+        // bubble alignment and fill measurement while keeping corner detection on rawBuffer.
+        const readBuffer = isBlurryCamera
+            ? await sharp(rawBuffer, { raw: { width: W, height: H, channels: 1 } })
+                .sharpen({ sigma: 1.8, m1: 0.4, m2: 2.0 })
+                .greyscale()
+                .raw()
+                .toBuffer()
+            : rawBuffer;
+
+        const minRingScore = isBlurryCamera ? 0.06 : 0.14;
+        const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.14) : bubbleCfg.fill_threshold;
         const ambLow = bubbleCfg.ambiguous_low;
-        const minDelta = bubbleCfg.min_delta;
+        const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.07) : bubbleCfg.min_delta;
 
         const readColumn = (grid, x) => {
             const radiusPt = grid.digits ? bubbleCfg.digit_radius_pt : bubbleCfg.radius_pt;
@@ -158,11 +170,11 @@ class OmrEngineService {
                 project(x, grid.y + (row + 0.5) * grid.height / grid.rows));
             const middle = grid.y + grid.height / 2;
             const radius = project(x + radiusPt / template.page.width_pt, middle).x - project(x, middle).x;
-            const aligned = locateColumn(rawBuffer, W, centers, radius);
+            const aligned = locateColumn(readBuffer, W, centers, radius, minRingScore);
             // Sample and annotate the same aligned pixel. Normalized coordinates
             // map back to the upright source even when its aspect ratio differs.
             return aligned.map(point => ({
-                score: this.measureFill(rawBuffer, W, point, radius),
+                score: this.measureFill(readBuffer, W, point, radius),
                 location: {
                     x: (Math.round(point.x) + 0.5) / W,
                     y: (Math.round(point.y) + 0.5) / H,
