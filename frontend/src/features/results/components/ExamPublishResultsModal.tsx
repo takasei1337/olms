@@ -82,7 +82,7 @@ export function ExamPublishResultsModal({
       isBusy={submitting}
       title="Công bố kết quả kỳ thi"
       description={`Chọn phạm vi thông tin thí sinh được xem cho kỳ thi ${exam.code} — ${exam.name}.`}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-3xl"
     >
       <div className="space-y-4">
         <div className="rounded-lg border border-surface-border bg-surface-muted/70 px-3.5 py-2.5 text-xs text-text-secondary">
@@ -116,13 +116,13 @@ export function ExamPublishResultsModal({
                   value={option}
                   checked={selected}
                   onChange={() => setMode(option)}
-                  className="mt-0.5 size-4 accent-brand-600"
+                  className="mt-0.5 size-6 accent-brand-600"
                 />
                 <div className="space-y-0.5 text-xs">
                   <div className="flex items-center gap-1.5 font-semibold text-text-primary">
                     <span>{VISIBILITY_LABELS[option]}</span>
                     {option === 'SCORE_AND_STATUS' ? (
-                      <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
+                      <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
                         Khuyên dùng
                       </span>
                     ) : null}
@@ -142,7 +142,7 @@ export function ExamPublishResultsModal({
             className="rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error"
           >
             <div className="flex items-start gap-2">
-              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div className="flex-1">
                 <p className="font-medium">
                   {getReadableErrorMessage(error, 'Không thể công bố kết quả kỳ thi.')}
@@ -171,9 +171,9 @@ export function ExamPublishResultsModal({
             className="bg-brand-600 text-white hover:bg-brand-700"
           >
             {submitting ? (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-6 animate-spin" />
             ) : (
-              <Globe2 aria-hidden="true" className="size-4" />
+              <Globe2 aria-hidden="true" className="size-6" />
             )}
             <span>Xác nhận công bố</span>
           </Button>

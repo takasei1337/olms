@@ -18,16 +18,16 @@ export function ThemeToggle({
       variant="outline"
       size={showLabel ? 'sm' : 'icon'}
       onClick={toggleTheme}
-      aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-      title={isDark ? 'Giao diện sáng' : 'Giao diện tối'}
-      className={`${showLabel ? 'gap-2 text-xs' : 'h-8 w-8'} ${className}`.trim()}
+      aria-label={isDark ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+      title={isDark ? 'Chế độ sáng' : 'Chế độ tối'}
+      className={`${showLabel ? 'gap-2 text-xs' : 'h-11 w-11'} ${className}`.trim()}
     >
       {isDark ? (
-        <Sun className="h-4 w-4 text-semantic-warning" aria-hidden="true" />
+        <Sun className="h-5 w-5 text-semantic-warning" aria-hidden="true" />
       ) : (
-        <Moon className="h-4 w-4 text-text-secondary" aria-hidden="true" />
+        <Moon className="h-5 w-5 text-text-secondary" aria-hidden="true" />
       )}
-      {showLabel && <span>{isDark ? 'Giao diện sáng' : 'Giao diện tối'}</span>}
+      {showLabel && <span>{isDark ? 'Chế độ sáng' : 'Chế độ tối'}</span>}
     </Button>
   );
 }

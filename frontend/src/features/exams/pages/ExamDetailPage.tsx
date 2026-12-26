@@ -1,21 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
-  Archive,
-  ArrowLeft,
-  Ban,
-  CheckCircle2,
-  Clock3,
-  FileEdit,
-  Globe,
-  Lock,
-  Octagon,
-  PlayCircle,
-  RefreshCw,
-  Trash2,
+  ArrowLeft, BarChart3, CheckCircle2, Files, NotebookPen, Printer, ScanLine, Users,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { ExamDetailHeader } from '../components/ExamDetailHeader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -35,37 +24,36 @@ import {
 } from '../components/ExamLifecycleModal';
 import { ExamMatrixAndRootTab } from '../components/ExamMatrixAndRootTab';
 import { ExamParticipantsTab } from '../components/ExamParticipantsTab';
+import { ExamPaperTab } from '@/features/omr/components/ExamPaperTab';
+import { ExamOmrScansTab } from '@/features/omr/components/ExamOmrScansTab';
 import {
   ExamTimingModal,
   type ExamTimingActionType,
 } from '../components/ExamTimingModal';
 import { ExamResultsTab } from '../../results/components/ExamResultsTab';
 import {
-  DeliveryModeBadge,
-  ExamStatusBadge,
-} from '../components/ExamStatusBadge';
-import {
   getExamByIdApi,
   getExamVariantsApi,
   getRootQuestionsApi,
 } from '../exams.api';
 import {
-  CANCELLABLE_EXAM_STATUSES,
-  VISIBILITY_MODE_LABELS,
   type ExamMatrixRowInput,
   type ExamRecord,
   type ExamVariantSummary,
   type RootQuestionsResponse,
 } from '../types';
-import { formatExamDateTime, formatScore } from '../utils';
 
-type DetailTabValue = 'matrix' | 'generate' | 'participants' | 'results';
+const detailTabs = [
+  { value: 'matrix', label: 'Soạn đề', icon: NotebookPen },
+  { value: 'generate', label: 'Mã đề', icon: Files },
+  { value: 'participants', label: 'Thí sinh', icon: Users },
+  { value: 'paper', label: 'Tệp in', icon: Printer },
+  { value: 'omr', label: 'Chấm OMR', icon: ScanLine },
+  { value: 'results', label: 'Kết quả', icon: BarChart3 },
+] as const;
 
-function normalizeTabParam(raw: string | null): DetailTabValue {
-  if (raw === 'generate' || raw === 'participants' || raw === 'results' || raw === 'matrix') {
-    return raw;
-  }
-  return 'matrix';
+function normalizeTabParam(raw: string | null) {
+  return detailTabs.find((tab) => tab.value === raw)?.value ?? 'matrix';
 }
 
 export function ExamDetailPage() {
@@ -74,6 +62,7 @@ export function ExamDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: currentUser } = useAuth();
 
+  const variantsTabRef = useRef<HTMLButtonElement>(null);
   const activeTab = normalizeTabParam(searchParams.get('tab'));
 
   const [exam, setExam] = useState<ExamRecord | null>(null);
@@ -85,6 +74,7 @@ export function ExamDetailPage() {
     ExamMatrixRowInput[]
   >([]);
 
+  const [failedSections, setFailedSections] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<unknown>(null);
@@ -107,26 +97,47 @@ export function ExamDetailPage() {
       setLoadError(null);
 
       try {
-        const [examRes, typesRes, rootRes, variantsRes, subjectsRes] =
-          await Promise.all([
-            getExamByIdApi(examId, signal),
+        const examRes = await getExamByIdApi(examId, signal);
+        if (signal?.aborted) return;
+        setExam(examRes.data);
+
+        // Fetch auxiliary data in parallel, non-blocking
+        const [typesRes, rootRes, variantsRes, subjectsRes] =
+          await Promise.allSettled([
             getQuestionTypesApi(signal),
             getRootQuestionsApi(examId, signal),
             getExamVariantsApi(examId, signal),
             getSubjectsApi({ page: 1, page_size: 100 }, signal),
           ]);
 
-        setExam(examRes.data);
-        setQuestionTypes(typesRes.data || []);
-        setRootData(rootRes.data || null);
-        setVariants(variantsRes.data || []);
-        setSubjects(subjectsRes.data || []);
+        if (signal?.aborted) return;
+        const unavailable = [
+          [typesRes, 'dạng câu hỏi'],
+          [rootRes, 'đề gốc'],
+          [variantsRes, 'mã đề'],
+          [subjectsRes, 'môn học'],
+        ] as const;
+        setFailedSections(unavailable.flatMap(([result, label]) => result.status === 'rejected' ? [label] : []));
+        if (typesRes.status === 'fulfilled') {
+          setQuestionTypes(typesRes.value.data || []);
+        }
+        if (rootRes.status === 'fulfilled') {
+          setRootData(rootRes.value.data || null);
+        }
+        if (variantsRes.status === 'fulfilled') {
+          setVariants(variantsRes.value.data || []);
+        }
+        if (subjectsRes.status === 'fulfilled') {
+          setSubjects(subjectsRes.value.data || []);
+        }
       } catch (err) {
-        if ((err as { name?: string })?.name === 'AbortError') return;
+        if ((err as { name?: string })?.name === 'AbortError' || signal?.aborted) return;
         setLoadError(err);
       } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
+        if (!signal?.aborted) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     },
     [examId]
@@ -183,7 +194,7 @@ export function ExamDetailPage() {
       <div className="space-y-4">
         <Skeleton className="h-5 w-40" />
         <Skeleton className="h-32 w-full rounded-lg" />
-        <Skeleton className="h-10 w-80 rounded-lg" />
+        <Skeleton className="h-12 w-full rounded-lg" />
         <Skeleton className="h-72 w-full rounded-lg" />
       </div>
     );
@@ -196,16 +207,16 @@ export function ExamDetailPage() {
           to="/exams"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
         >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
+          <ArrowLeft aria-hidden="true" className="size-5" />
           <span>Quay lại danh sách kỳ thi</span>
         </Link>
 
-        <Card className="border-semantic-danger/30 bg-semantic-danger-bg shadow-sm">
+        <Card className="border-semantic-error/30 bg-semantic-error-bg shadow-sm">
           <CardContent className="space-y-3 p-5">
-            <div className="flex items-start gap-2.5 text-semantic-danger">
+            <div className="flex items-start gap-2.5 text-semantic-error dark:text-rose-300">
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <h1 className="text-sm font-semibold">
@@ -230,7 +241,7 @@ export function ExamDetailPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate('/exams')}
-                className="h-8 text-xs"
+                className="min-h-9 text-xs"
               >
                 Về danh sách kỳ thi
               </Button>
@@ -239,7 +250,7 @@ export function ExamDetailPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => loadExamWorkspace()}
-                className="h-8 text-xs"
+                className="min-h-9 text-xs"
               >
                 Thử lại
               </Button>
@@ -253,209 +264,30 @@ export function ExamDetailPage() {
   const canManage =
     currentUser?.role === 'ADMIN' || exam.created_by === currentUser?.id;
   const isDraft = exam.status === 'DRAFT';
-  const canPublish = canManage && exam.status === 'GENERATED';
-  const canStart = canManage && exam.status === 'PUBLISHED';
-  const canArchive = canManage && exam.status === 'RESULT_PUBLISHED';
-  const canCancel =
-    canManage && CANCELLABLE_EXAM_STATUSES.includes(exam.status);
-  const canAdjustCloseTime =
-    canManage && (exam.status === 'PUBLISHED' || exam.status === 'IN_PROGRESS');
-  const canEndEarly = canManage && exam.status === 'IN_PROGRESS';
+  const missingRoot = !rootData && failedSections.includes('đề gốc');
+  const missingVariants = !variants.length && failedSections.includes('mã đề');
+  const variantCount = variants.filter((variant) => !variant.is_root).length;
 
   return (
     <div className="space-y-5">
-      {/* Breadcrumb Back Navigation */}
-      <div>
-        <Link
-          to="/exams"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40"
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          <span>Quay lại danh sách kỳ thi</span>
-        </Link>
-      </div>
+      <ExamDetailHeader
+        exam={exam}
+        canManage={canManage}
+        refreshing={isRefreshing}
+        onRefresh={() => loadExamWorkspace(undefined, { silent: true })}
+        onEdit={() => setIsEditOpen(true)}
+        onLifecycle={setLifecycleAction}
+        onTiming={setTimingAction}
+      />
 
-      {/* Header Workspace Card */}
-      <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardContent className="space-y-4 p-4 sm:p-5">
-          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
-                  {exam.name}
-                </h1>
-                <ExamStatusBadge status={exam.status} />
-                <DeliveryModeBadge mode={exam.delivery_mode} />
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary tabular-nums">
-                <span>
-                  Mã kỳ thi:{' '}
-                  <strong className="font-mono text-text-primary">
-                    {exam.code}
-                  </strong>
-                </span>
-                {exam.subjects ? (
-                  <span>
-                    Môn học:{' '}
-                    <strong className="text-text-primary">
-                      {exam.subjects.code} — {exam.subjects.name}
-                    </strong>
-                  </span>
-                ) : null}
-                <span>
-                  Cấu trúc:{' '}
-                  <strong className="text-text-primary">
-                    {exam.total_questions} câu · {formatScore(exam.total_score)} điểm ·{' '}
-                    {exam.duration_minutes} phút
-                  </strong>
-                </span>
-              </div>
-            </div>
-
-            {/* Header Contextual Actions */}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isRefreshing}
-                onClick={() => loadExamWorkspace(undefined, { silent: true })}
-                className="h-8 gap-1.5 text-xs font-medium"
-              >
-                <RefreshCw
-                  aria-hidden="true"
-                  className={isRefreshing ? 'size-3.5 animate-spin' : 'size-3.5'}
-                />
-                <span>Tải lại</span>
-              </Button>
-
-              {canManage && isDraft ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditOpen(true)}
-                  className="h-8 gap-1.5 text-xs font-medium"
-                >
-                  <FileEdit aria-hidden="true" className="size-3.5" />
-                  <span>Sửa thông tin</span>
-                </Button>
-              ) : null}
-
-              {canPublish ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setLifecycleAction('publish')}
-                  className="h-8 gap-1.5 text-xs font-semibold"
-                >
-                  <Globe aria-hidden="true" className="size-3.5" />
-                  <span>Phát hành kỳ thi</span>
-                </Button>
-              ) : null}
-
-              {canStart ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => setLifecycleAction('start')}
-                  className="h-8 gap-1.5 text-xs font-semibold"
-                >
-                  <PlayCircle aria-hidden="true" className="size-3.5" />
-                  <span>Bắt đầu kỳ thi</span>
-                </Button>
-              ) : null}
-
-              {canAdjustCloseTime ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTimingAction('change-close')}
-                  className="h-8 gap-1.5 text-xs font-medium"
-                >
-                  <Clock3 aria-hidden="true" className="size-3.5" />
-                  <span>Điều chỉnh giờ đóng</span>
-                </Button>
-              ) : null}
-
-              {canEndEarly ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTimingAction('end-early')}
-                  className="h-8 gap-1.5 text-xs font-medium text-semantic-danger hover:bg-semantic-danger-bg hover:text-semantic-danger"
-                >
-                  <Octagon aria-hidden="true" className="size-3.5" />
-                  <span>Kết thúc sớm</span>
-                </Button>
-              ) : null}
-
-              {canArchive ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLifecycleAction('archive')}
-                  className="h-8 gap-1.5 text-xs font-medium"
-                >
-                  <Archive aria-hidden="true" className="size-3.5" />
-                  <span>Lưu trữ</span>
-                </Button>
-              ) : null}
-
-              {canCancel ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLifecycleAction('cancel')}
-                  className="h-8 gap-1.5 text-xs font-medium text-semantic-danger hover:bg-semantic-danger-bg hover:text-semantic-danger"
-                >
-                  <Ban aria-hidden="true" className="size-3.5" />
-                  <span>Hủy kỳ thi</span>
-                </Button>
-              ) : null}
-
-              {canManage && isDraft ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setLifecycleAction('delete')}
-                  className="h-8 gap-1.5 text-xs font-medium text-semantic-danger hover:bg-semantic-danger-bg hover:text-semantic-danger"
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                  <span>Xóa nháp</span>
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 border-t border-surface-border pt-3 text-xs text-text-secondary sm:grid-cols-3">
-            <div className="tabular-nums">
-              Mở đề:{' '}
-              <span className="font-medium text-text-primary">
-                {formatExamDateTime(exam.opens_at)}
-              </span>
-            </div>
-            <div className="tabular-nums">
-              Đóng đề:{' '}
-              <span className="font-medium text-text-primary">
-                {formatExamDateTime(exam.closes_at)}
-              </span>
-            </div>
-            <div>
-              Hiển thị kết quả:{' '}
-              <span className="font-medium text-text-primary">
-                {VISIBILITY_MODE_LABELS[exam.result_visibility_mode] ||
-                  exam.result_visibility_mode}
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {failedSections.length > 0 && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-semantic-warning/30 bg-semantic-warning-bg px-4 py-2 text-xs text-semantic-warning">
+          <span>Không tải được {failedSections.join(', ')}. Dữ liệu có thể chưa đầy đủ.</span>
+          <Button size="sm" variant="outline" disabled={isRefreshing} onClick={() => loadExamWorkspace(undefined, { silent: true })}>
+            Thử lại
+          </Button>
+        </div>
+      )}
 
       {feedbackBanner ? (
         <div
@@ -463,66 +295,55 @@ export function ExamDetailPage() {
           className="flex items-center justify-between gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-4 py-2.5 text-xs font-medium text-semantic-success"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+            <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
             <span>{feedbackBanner}</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="text-[11px] font-semibold underline hover:opacity-80"
+            className="text-[12px] font-semibold underline hover:opacity-80"
           >
             Đóng
           </button>
         </div>
       ) : null}
 
-      {!isDraft ? (
-        <div
-          role="status"
-          className="flex items-start gap-2.5 rounded-lg border border-surface-border bg-surface-muted/40 px-4 py-3 text-xs text-text-secondary"
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
+        <TabsList
+          aria-label="Quản lý kỳ thi"
+          className="grid w-full grid-cols-3 gap-0 rounded-xl border border-surface-border bg-surface-card p-0 shadow-sm sm:grid-cols-6"
         >
-          <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          <span>
-            Kỳ thi không còn ở trạng thái Bản nháp nên cấu hình thông tin chung, ma trận đề, đề gốc và quy tắc chấm điểm đã bị khóa sửa để đảm bảo tính nhất quán dữ liệu thi.
-          </span>
-        </div>
-      ) : null}
-
-      {/* Main Workspace Tabs */}
-      <Tabs
-        value={activeTab}
-        onValueChange={handleTabChange}
-        className="space-y-4"
-      >
-        <TabsList className="h-auto w-full flex-wrap justify-start gap-1 bg-surface-muted p-1 sm:w-fit">
-          <TabsTrigger value="matrix" className="text-xs font-medium">
-            1. Ma trận &amp; Đề gốc
-          </TabsTrigger>
-          <TabsTrigger value="generate" className="gap-1.5 text-xs font-medium">
-            <span>2. Quy tắc &amp; Sinh mã đề</span>
-            {variants.length > 0 ? (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-                {variants.length}
-              </Badge>
-            ) : null}
-          </TabsTrigger>
-          <TabsTrigger value="participants" className="text-xs font-medium">
-            3. Danh sách thí sinh
-          </TabsTrigger>
-          <TabsTrigger value="results" className="text-xs font-medium">
-            4. Kết quả &amp; Thống kê
-          </TabsTrigger>
+          {detailTabs.map(({ value, label, icon: Icon }) => (
+            <TabsTrigger
+              key={value}
+              ref={value === 'generate' ? variantsTabRef : undefined}
+              value={value}
+              className="group relative min-h-12 flex-col gap-1 rounded-lg px-1 py-1.5 text-xs text-text-secondary transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 hover:bg-surface-muted focus-visible:z-10 data-[state=active]:bg-semantic-info-bg data-[state=active]:font-semibold data-[state=active]:text-brand-700 data-[state=active]:shadow-none data-[state=active]:after:bg-brand-600 dark:data-[state=active]:text-brand-200 xl:flex-row xl:gap-2 xl:text-sm"
+            >
+              <Icon aria-hidden="true" className="size-5 shrink-0" />
+              <span className="inline-flex items-center gap-1.5">
+                {value === 'matrix' && !isDraft ? 'Đề thi' : label}
+                {value === 'generate' && variantCount > 0 && (
+                  <span className="rounded bg-surface-muted px-1.5 text-[12px] tabular-nums group-data-[state=active]:bg-surface-card">
+                    {variantCount}
+                  </span>
+                )}
+              </span>
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent value="matrix">
-          <ExamMatrixAndRootTab
-            exam={exam}
-            isDraft={isDraft}
-            questionTypes={questionTypes}
-            rootData={rootData}
-            onRootDataUpdated={(nextRoot) => setRootData(nextRoot)}
-            onMatrixRowsChanged={setMatrixRowsSnapshot}
-          />
+          {!missingRoot && (
+            <ExamMatrixAndRootTab
+              exam={exam}
+              isDraft={isDraft}
+              questionTypes={questionTypes}
+              rootData={rootData}
+              onRootDataUpdated={(nextRoot) => setRootData(nextRoot)}
+              onMatrixRowsChanged={setMatrixRowsSnapshot}
+            />
+          )}
         </TabsContent>
 
         <TabsContent value="generate">
@@ -541,6 +362,21 @@ export function ExamDetailPage() {
 
         <TabsContent value="participants">
           <ExamParticipantsTab exam={exam} />
+        </TabsContent>
+        <TabsContent value="paper">
+          {!missingVariants && (
+            <ExamPaperTab
+              onOpenVariants={() => variantsTabRef.current?.focus()}
+              exam={exam}
+              variants={variants}
+              canManage={canManage}
+              questionTypes={questionTypes}
+              rootData={rootData}
+            />
+          )}
+        </TabsContent>
+        <TabsContent value="omr">
+          <ExamOmrScansTab exam={exam} variants={variants} canManage={canManage} />
         </TabsContent>
         <TabsContent value="results">
           <ExamResultsTab exam={exam} canManage={canManage} onExamUpdated={setExam} />

@@ -85,8 +85,10 @@ export function CountdownClock({
   return (
     <>
       <div
+        role="timer"
+        aria-label="Thời gian còn lại"
         className={cn(
-          'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold tabular-nums transition-colors',
+          'inline-flex items-center gap-1.5 rounded-lg border px-2 py-2 sm:px-3 font-mono text-sm font-semibold tabular-nums transition-colors',
           urgency === 'danger' &&
             'border-semantic-danger/45 bg-semantic-danger-bg text-semantic-danger',
           urgency === 'warning' &&
@@ -96,7 +98,7 @@ export function CountdownClock({
         )}
         title="Thời gian còn lại theo đồng hồ máy chủ"
       >
-        <Clock aria-hidden="true" className="size-4 shrink-0" />
+        <Clock aria-hidden="true" className="size-5 shrink-0" />
         <span aria-live="off">{formatCountdownSeconds(remainingSeconds)}</span>
       </div>
 

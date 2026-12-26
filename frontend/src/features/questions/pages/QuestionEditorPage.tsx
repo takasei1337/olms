@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Loader2, Plus, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -42,6 +42,7 @@ import {
   getSubjectsApi,
 } from '../../catalog/catalog.api';
 import type { Chapter, Lesson, LessonTopic, Subject } from '../../catalog/types';
+import { TopicModal } from '../../catalog/components/TopicModal';
 import { SingleChoiceEditor } from '../components/editor/SingleChoiceEditor';
 import { MultiChoiceEditor } from '../components/editor/MultiChoiceEditor';
 import { DropdownEditor } from '../components/editor/DropdownEditor';
@@ -62,6 +63,7 @@ export function QuestionEditorPage() {
   const presetLessonId = searchParams.get('lesson_id') || '';
 
   // Form IDs
+  const formId = useId();
   const contentId = useId();
   const mediaUrlId = useId();
   const explanationId = useId();
@@ -106,6 +108,8 @@ export function QuestionEditorPage() {
 
   // State flags
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingTopics, setIsLoadingTopics] = useState(false);
+  const [isQuickTopicOpen, setIsQuickTopicOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -132,8 +136,13 @@ export function QuestionEditorPage() {
           setAnswerSpec(createDefaultAnswerSpec(sc.code));
         }
       })
-      .catch(() => {
-        // Handled via error state
+      .catch((err) => {
+        if (!isMounted) return;
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải danh mục dạng câu hỏi hoặc môn học.'
+        );
       })
       .finally(() => {
         if (isMounted && !isEdit) {
@@ -168,6 +177,14 @@ export function QuestionEditorPage() {
 
         if (q.answer_spec) {
           setAnswerSpec(q.answer_spec);
+        }
+
+        if (q.subject_id) {
+          setSelectedSubjectId(q.subject_id);
+        }
+
+        if (q.chapter_id) {
+          setSelectedChapterId(q.chapter_id);
         }
 
         if (q.lesson_id) {
@@ -228,15 +245,26 @@ export function QuestionEditorPage() {
 
   // Load topics when selectedLessonId changes
   useEffect(() => {
+    let active = true;
     if (!selectedLessonId) {
       setLessonTopics([]);
+      setIsLoadingTopics(false);
       return;
     }
+    setIsLoadingTopics(true);
     getLessonTopicsApi(selectedLessonId)
       .then((res) => {
-        setLessonTopics(res.data ?? []);
+        if (active) setLessonTopics(res.data ?? []);
       })
-      .catch(() => setLessonTopics([]));
+      .catch(() => {
+        if (active) setLessonTopics([]);
+      })
+      .finally(() => {
+        if (active) setIsLoadingTopics(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedLessonId]);
 
   // Warn on page unload if draft has unsaved changes
@@ -286,13 +314,16 @@ export function QuestionEditorPage() {
       setErrorMessage('Nội dung câu hỏi không được để trống.');
       return;
     }
-    // Nếu đã chọn Môn học hoặc Chương nhưng chưa chọn Bài học,
-    // câu hỏi sẽ bị lưu với lesson_id = null và không thể dùng trong kỳ thi.
-    if ((selectedSubjectId || selectedChapterId) && !selectedLessonId) {
+    if (!selectedSubjectId || !selectedChapterId || !selectedLessonId) {
       setErrorMessage(
-        'Vui lòng chọn Bài học để gắn câu hỏi vào đúng vị trí trong cây kiến thức. ' +
-          'Câu hỏi chưa gắn bài học sẽ không thể sử dụng trong ma trận kỳ thi.'
+        'Vui lòng chọn đầy đủ Môn học, Chương và Bài học cho câu hỏi.'
       );
+      return;
+    }
+
+    const normalizedTopicTag = topicTag.trim();
+    if (!normalizedTopicTag) {
+      setErrorMessage('Vui lòng chọn Chủ đề từ danh sách của bài học.');
       return;
     }
 
@@ -304,7 +335,6 @@ export function QuestionEditorPage() {
     }
 
     const sanitizedSpec = sanitizeAnswerSpecPayload(answerSpec);
-    const normalizedTopicTag = topicTag.trim() || null;
     const normalizedMediaUrl = mediaUrl.trim() || null;
     if (normalizedMediaUrl) {
       if (normalizedMediaUrl.length > 500) {
@@ -365,6 +395,10 @@ export function QuestionEditorPage() {
       if (err instanceof ApiError) {
         if (err.code === 'CONFLICT') {
           setErrorMessage('Phát hiện xung đột hoặc câu hỏi trùng lặp.');
+        } else if (err.code === 'TOPIC_NOT_IN_LESSON') {
+          setErrorMessage(
+            'Chủ đề đã chọn không thuộc danh sách chủ đề chuẩn của bài học này. Vui lòng chọn lại từ danh sách.'
+          );
         } else if (err.code === 'FORBIDDEN') {
           setErrorMessage('Bạn không có quyền chỉnh sửa câu hỏi này.');
         } else {
@@ -387,10 +421,52 @@ export function QuestionEditorPage() {
 
   if (isLoading) {
     return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex flex-col items-center justify-center space-y-4 py-16 text-center"
+      >
+        <Loader2 aria-hidden="true" className="size-8 animate-spin text-brand-600" />
+        <p className="text-sm font-medium text-text-primary">
+          Đang tải biểu mẫu soạn câu hỏi...
+        </p>
+        <div className="w-full max-w-3xl space-y-3 pt-2">
+          <Skeleton className="mx-auto min-h-9 w-2/3 rounded-md" />
+          <Skeleton className="h-32 w-full rounded-md" />
+          <Skeleton className="h-44 w-full rounded-md" />
+        </div>
+      </div>
+    );
+  }
+
+  if (questionTypes.length === 0 && errorMessage) {
+    return (
       <div className="space-y-4 py-8">
-        <Skeleton className="h-8 w-60 rounded-md" />
-        <Skeleton className="h-40 w-full rounded-md" />
-        <Skeleton className="h-60 w-full rounded-md" />
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => navigate('/questions')}
+          className="min-h-9 text-xs"
+        >
+          <ArrowLeft aria-hidden="true" className="mr-1.5 size-5" />
+          Về danh sách câu hỏi
+        </Button>
+        <div
+          role="alert"
+          className="rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg p-4 text-xs text-semantic-danger"
+        >
+          <p className="font-semibold">{errorMessage}</p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => window.location.reload()}
+            className="mt-3 min-h-9 text-xs"
+          >
+            Tải lại trang
+          </Button>
+        </div>
       </div>
     );
   }
@@ -398,30 +474,20 @@ export function QuestionEditorPage() {
   const selectedSubject = subjects.find((s) => s.id === selectedSubjectId);
   const selectedChapter = chapters.find((c) => c.id === selectedChapterId);
   const selectedLesson = lessons.find((l) => l.id === selectedLessonId);
+  const canManageLessonTopics =
+    Boolean(selectedLessonId) &&
+    isOwnerOrAdmin &&
+    (user?.role === 'ADMIN' ||
+      (user?.role === 'TEACHER' && selectedSubject?.created_by === user?.id));
 
   return (
     <div className="space-y-5">
       {/* Header bar */}
-      <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => navigate('/questions')}
-            aria-label="Quay lại ngân hàng câu hỏi"
-            className="size-9 shrink-0"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-              {isEdit ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}
-            </h1>
-            <p className="text-xs text-text-secondary sm:text-sm">
-              Hỗ trợ 5 dạng câu hỏi chuẩn khảo thí, kiểm tra tính hợp lệ và xem trước kết quả trực tiếp.
-            </p>
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
+            {isEdit ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}
+          </h1>
         </div>
 
         <div className="flex items-center gap-2">
@@ -431,7 +497,7 @@ export function QuestionEditorPage() {
             size="sm"
             onClick={() => navigate('/questions')}
             disabled={isSubmitting}
-            className="h-9 text-xs"
+            className="min-h-10 text-xs"
           >
             Hủy bỏ
           </Button>
@@ -440,16 +506,16 @@ export function QuestionEditorPage() {
             form="question-editor-form"
             size="sm"
             disabled={isSubmitting || (isEdit && !isOwnerOrAdmin)}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isSubmitting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>Đang lưu...</span>
               </>
             ) : (
               <>
-                <Save aria-hidden="true" className="size-3.5" />
+                <Save aria-hidden="true" className="size-5" />
                 <span>{isEdit ? 'Lưu thay đổi' : 'Tạo câu hỏi'}</span>
               </>
             )}
@@ -475,7 +541,7 @@ export function QuestionEditorPage() {
           role="status"
           className="flex items-center gap-2 rounded-md border border-semantic-success/30 bg-semantic-success-bg p-3 text-xs font-semibold text-semantic-success"
         >
-          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+          <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
           <span>{successBanner} Đang chuyển hướng...</span>
         </div>
       ) : null}
@@ -511,7 +577,7 @@ export function QuestionEditorPage() {
             <Card className="border-surface-border bg-surface-card shadow-sm">
               <CardHeader className="border-b border-surface-border p-3.5">
                 <CardTitle className="text-sm font-bold text-text-primary">
-                  1. Phân loại &amp; Thông tin chung
+                  1. Phân loại câu hỏi
                 </CardTitle>
               </CardHeader>
 
@@ -519,17 +585,20 @@ export function QuestionEditorPage() {
                 {/* Subject -> Chapter -> Lesson selectors */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-primary">
-                      Môn học
+                    <label htmlFor={formId + '-subject'} className="mb-1 block text-xs font-semibold text-text-primary">
+                      Môn học <span className="text-semantic-error">*</span>
                     </label>
                     <Select
                       value={selectedSubjectId || 'NONE'}
                       onValueChange={(val) => {
                         setSelectedSubjectId(val === 'NONE' ? '' : val);
+                        setSelectedChapterId('');
+                        setSelectedLessonId('');
+                        setTopicTag('');
                         setIsDirty(true);
                       }}
                     >
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger id={formId + '-subject'} className="min-h-10 text-xs">
                         <SelectValue placeholder="Chọn môn học" />
                       </SelectTrigger>
                       <SelectContent>
@@ -544,18 +613,20 @@ export function QuestionEditorPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-primary">
-                      Chương
+                    <label htmlFor={formId + '-chapter'} className="mb-1 block text-xs font-semibold text-text-primary">
+                      Chương <span className="text-semantic-error">*</span>
                     </label>
                     <Select
                       value={selectedChapterId || 'NONE'}
                       onValueChange={(val) => {
                         setSelectedChapterId(val === 'NONE' ? '' : val);
+                        setSelectedLessonId('');
+                        setTopicTag('');
                         setIsDirty(true);
                       }}
                       disabled={!selectedSubjectId}
                     >
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger id={formId + '-chapter'} className="min-h-10 text-xs">
                         <SelectValue placeholder="Chọn chương" />
                       </SelectTrigger>
                       <SelectContent>
@@ -570,25 +641,21 @@ export function QuestionEditorPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-primary">
-                      Bài học
-                      {selectedChapterId && !selectedLessonId && (
-                        <span className="ml-1 font-normal text-semantic-warning">
-                          — cần chọn để dùng trong kỳ thi
-                        </span>
-                      )}
+                    <label htmlFor={formId + '-lesson'} className="mb-1 block text-xs font-semibold text-text-primary">
+                      Bài học <span className="text-semantic-error">*</span>
                     </label>
                     <Select
                       value={selectedLessonId || 'NONE'}
                       onValueChange={(val) => {
                         setSelectedLessonId(val === 'NONE' ? '' : val);
+                        setTopicTag('');
                         setIsDirty(true);
                       }}
                       disabled={!selectedChapterId}
                     >
-                      <SelectTrigger
+                      <SelectTrigger id={formId + '-lesson'}
                         className={cn(
-                          'h-9 text-xs',
+                          'min-h-10 text-xs',
                           selectedChapterId && !selectedLessonId
                             ? 'border-semantic-warning/60 ring-semantic-warning/20'
                             : ''
@@ -606,7 +673,7 @@ export function QuestionEditorPage() {
                       </SelectContent>
                     </Select>
                     {selectedChapterId && !selectedLessonId && (
-                      <p className="mt-1 text-[11px] text-semantic-warning">
+                      <p className="mt-1 text-[12px] text-semantic-warning">
                         Câu hỏi chưa gắn bài học sẽ không xuất hiện trong ma trận kỳ thi.
                       </p>
                     )}
@@ -616,7 +683,7 @@ export function QuestionEditorPage() {
                 {/* Question Type, Difficulty & Topic Tag */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-primary">
+                    <label htmlFor={formId + '-type'} className="mb-1 block text-xs font-semibold text-text-primary">
                       Dạng câu hỏi <span className="text-semantic-error">*</span>
                     </label>
                     <Select
@@ -624,7 +691,7 @@ export function QuestionEditorPage() {
                       onValueChange={handleTypeChange}
                       disabled={isSubmitting}
                     >
-                      <SelectTrigger className="h-9 text-xs font-semibold text-brand-700 dark:text-brand-300">
+                      <SelectTrigger id={formId + '-type'} className="min-h-10 text-xs font-semibold text-brand-700 dark:text-brand-300">
                         <SelectValue placeholder="Chọn dạng câu hỏi" />
                       </SelectTrigger>
                       <SelectContent>
@@ -638,7 +705,7 @@ export function QuestionEditorPage() {
                   </div>
 
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-text-primary">
+                    <label htmlFor={formId + '-difficulty'} className="mb-1 block text-xs font-semibold text-text-primary">
                       Độ khó <span className="text-semantic-error">*</span>
                     </label>
                     <Select
@@ -648,60 +715,88 @@ export function QuestionEditorPage() {
                         setIsDirty(true);
                       }}
                     >
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger id={formId + '-difficulty'} className="min-h-10 text-xs">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="EASY">Dễ (EASY)</SelectItem>
-                        <SelectItem value="MEDIUM">Trung bình (MEDIUM)</SelectItem>
-                        <SelectItem value="HARD">Khó (HARD)</SelectItem>
+                        <SelectItem value="EASY">Dễ</SelectItem>
+                        <SelectItem value="MEDIUM">Trung bình</SelectItem>
+                        <SelectItem value="HARD">Khó</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
 
                   <div>
-                    <label
-                      htmlFor={topicTagId}
-                      className="mb-1 block text-xs font-semibold text-text-primary"
-                    >
-                      Chủ đề (Topic Tag)
-                    </label>
-                    <Input
-                      id={topicTagId}
+                    <div className="mb-1 flex items-center justify-between gap-2">
+                      <label
+                        htmlFor={topicTagId}
+                        className="block text-xs font-semibold text-text-primary"
+                      >
+                        Chủ đề <span className="text-semantic-error">*</span>
+                      </label>
+                      {canManageLessonTopics ? (
+                        <button
+                          type="button"
+                          onClick={() => setIsQuickTopicOpen(true)}
+                          disabled={isSubmitting}
+                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50 dark:text-brand-300"
+                        >
+                          <Plus aria-hidden="true" className="size-3" />
+                          <span>Tạo nhanh chủ đề</span>
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <Select
                       value={topicTag}
-                      onChange={(e) => {
-                        setTopicTag(e.target.value);
+                      onValueChange={(val) => {
+                        setTopicTag(val);
                         setIsDirty(true);
                       }}
-                      placeholder="Ví dụ: gioihan_hamso..."
-                      maxLength={100}
-                      className="h-9 text-xs font-mono"
-                    />
-
-                    {/* Suggestions from existing lesson topics */}
-                    {lessonTopics.length > 0 ? (
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {lessonTopics.slice(0, 4).map((t) => (
-                          <button
-                            key={t.topic_tag}
-                            type="button"
-                            onClick={() => {
-                              setTopicTag(t.topic_tag);
-                              setIsDirty(true);
-                            }}
-                            className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-mono text-text-secondary hover:text-text-primary"
-                          >
-                            #{t.topic_tag}
-                          </button>
+                      disabled={
+                        !selectedLessonId ||
+                        isLoadingTopics ||
+                        lessonTopics.length === 0 ||
+                        isSubmitting
+                      }
+                    >
+                      <SelectTrigger id={topicTagId} className="min-h-10 text-xs">
+                        <SelectValue
+                          placeholder={
+                            !selectedLessonId
+                              ? 'Chọn bài học trước'
+                              : isLoadingTopics
+                                ? 'Đang tải danh sách chủ đề...'
+                                : lessonTopics.length === 0
+                                  ? 'Bài học chưa có chủ đề'
+                                  : 'Chọn chủ đề từ danh sách'
+                          }
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {lessonTopics.map((t) => (
+                          <SelectItem key={t.id || t.code} value={t.code}>
+                            {t.name && t.name !== t.code
+                              ? `${t.name} (#${t.code})`
+                              : t.code}
+                          </SelectItem>
                         ))}
-                      </div>
+                      </SelectContent>
+                    </Select>
+
+                    {selectedLessonId && !isLoadingTopics && lessonTopics.length === 0 ? (
+                      <p className="mt-1 text-[12px] text-semantic-warning">
+                        {canManageLessonTopics
+                          ? 'Bài học chưa có chủ đề chuẩn. Nhấn "Tạo nhanh chủ đề" hoặc thêm tại mục Môn & Bài học.'
+                          : 'Bài học chưa có chủ đề chuẩn. Liên hệ giảng viên phụ trách môn hoặc quản trị viên để tạo chủ đề.'}
+                      </p>
                     ) : null}
                   </div>
                 </div>
 
                 {/* Initial Status selector */}
                 <div className="w-full sm:w-1/3">
-                  <label className="mb-1 block text-xs font-semibold text-text-primary">
+                  <label htmlFor={formId + '-status'} className="mb-1 block text-xs font-semibold text-text-primary">
                     Trạng thái ban đầu
                   </label>
                   <Select
@@ -711,12 +806,12 @@ export function QuestionEditorPage() {
                       setIsDirty(true);
                     }}
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id={formId + '-status'} className="min-h-10 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="DRAFT">Bản nháp (DRAFT)</SelectItem>
-                      <SelectItem value="ACTIVE">Kích hoạt sử dụng (ACTIVE)</SelectItem>
+                      <SelectItem value="DRAFT">Bản nháp</SelectItem>
+                      <SelectItem value="ACTIVE">Đang sử dụng</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -727,7 +822,7 @@ export function QuestionEditorPage() {
             <Card className="border-surface-border bg-surface-card shadow-sm">
               <CardHeader className="border-b border-surface-border p-3.5">
                 <CardTitle className="text-sm font-bold text-text-primary">
-                  2. Nội dung câu hỏi &amp; Lời giải
+                  2. Nội dung và lời giải
                 </CardTitle>
               </CardHeader>
 
@@ -756,7 +851,7 @@ export function QuestionEditorPage() {
                     required
                   />
                   {currentKind === 'DROPDOWN' ? (
-                    <p className="mt-1 text-[11px] text-text-secondary">
+                    <p className="mt-1 text-[12px] text-text-secondary">
                       Lưu ý: Dạng câu hỏi Chọn vào chỗ trống yêu cầu mỗi thẻ {'{{mã_blank}}'} phải có mặt trong đề bài.
                     </p>
                   ) : null}
@@ -777,7 +872,7 @@ export function QuestionEditorPage() {
                       setIsDirty(true);
                     }}
                     placeholder="https://example.com/hinh-anh-minh-hoa.png"
-                    className="h-9 text-xs"
+                    className="min-h-10 text-xs"
                   />
                 </div>
 
@@ -786,7 +881,7 @@ export function QuestionEditorPage() {
                     htmlFor={explanationId}
                     className="mb-1 block text-xs font-semibold text-text-primary"
                   >
-                    Lời giải chi tiết &amp; Hướng dẫn chấm <span className="font-normal text-text-secondary">(tùy chọn)</span>
+                    Lời giải và hướng dẫn chấm <span className="font-normal text-text-secondary">(tùy chọn)</span>
                   </label>
                   <Textarea
                     id={explanationId}
@@ -897,6 +992,25 @@ export function QuestionEditorPage() {
           </div>
         </div>
       </div>
+      {selectedLesson ? (
+        <TopicModal
+          isOpen={isQuickTopicOpen}
+          onClose={() => setIsQuickTopicOpen(false)}
+          lessonId={selectedLesson.id}
+          lessonName={selectedLesson.name}
+          topic={null}
+          defaultOrderNo={lessonTopics.length + 1}
+          onSuccess={(saved) => {
+            setLessonTopics((prev) =>
+              [...prev.filter((t) => t.id !== saved.id), saved].sort(
+                (a, b) => a.order_no - b.order_no || a.code.localeCompare(b.code)
+              )
+            );
+            setTopicTag(saved.code);
+            setIsDirty(true);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

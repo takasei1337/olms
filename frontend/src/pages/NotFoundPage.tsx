@@ -14,7 +14,7 @@ export function NotFoundPage() {
         <Card className="border-surface-border bg-surface-card shadow-sm">
           <CardContent className="p-6 sm:p-8">
             <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-surface-border bg-surface-muted px-2.5 py-1 text-xs font-semibold text-text-secondary">
-              <FileQuestion aria-hidden="true" className="size-4 shrink-0" />
+              <FileQuestion aria-hidden="true" className="size-6 shrink-0" />
               <span>Không tìm thấy trang (404)</span>
             </div>
 
@@ -33,19 +33,19 @@ export function NotFoundPage() {
               {isAuthenticated ? (
                 <>
                   <Link to="/" className={buttonVariants({ variant: 'default' })}>
-                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    <ArrowLeft aria-hidden="true" className="size-6" />
                     <span>Quay về Tổng quan</span>
                   </Link>
                   {user?.role === 'ADMIN' ? (
                     <Link to="/admin/users" className={buttonVariants({ variant: 'outline' })}>
-                      <Users aria-hidden="true" className="size-4" />
+                      <Users aria-hidden="true" className="size-6" />
                       <span>Quản lý tài khoản</span>
                     </Link>
                   ) : null}
                 </>
               ) : (
                 <Link to="/login" className={buttonVariants({ variant: 'default' })}>
-                  <LogIn aria-hidden="true" className="size-4" />
+                  <LogIn aria-hidden="true" className="size-6" />
                   <span>Đến trang Đăng nhập</span>
                 </Link>
               )}

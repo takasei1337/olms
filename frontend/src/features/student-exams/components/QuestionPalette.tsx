@@ -32,19 +32,19 @@ export function QuestionPalette({
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2 rounded-lg border border-surface-border bg-surface-panel px-2.5 py-2 text-center text-xs">
         <div>
-          <p className="text-[11px] text-text-secondary">Đã trả lời</p>
+          <p className="text-[12px] text-text-secondary">Đã trả lời</p>
           <p className="font-semibold tabular-nums text-text-primary">
             {answeredCount}/{questions.length}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-text-secondary">Chưa làm</p>
+          <p className="text-[12px] text-text-secondary">Chưa làm</p>
           <p className="font-semibold tabular-nums text-text-primary">
             {unansweredCount}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-text-secondary">Xem lại</p>
+          <p className="text-[12px] text-text-secondary">Xem lại</p>
           <p className="font-semibold tabular-nums text-semantic-warning">
             {flaggedIds.size}
           </p>
@@ -113,7 +113,7 @@ export function QuestionPalette({
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-text-secondary">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px] text-text-secondary">
         <div className="flex items-center gap-1.5">
           <span className="size-3 rounded-[3px] border border-semantic-success/60 bg-semantic-success/20" />
           <span>Đã trả lời</span>

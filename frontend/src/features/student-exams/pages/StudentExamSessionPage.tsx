@@ -468,8 +468,8 @@ export function StudentExamSessionPage() {
     return (
       <div className="mx-auto max-w-6xl space-y-5">
         <div className="flex items-center justify-between border-b border-surface-border pb-4">
-          <Skeleton className="h-7 w-72" />
-          <Skeleton className="h-9 w-36" />
+          <Skeleton className="min-h-10 h-auto py-1 w-72" />
+          <Skeleton className="min-h-10 w-36" />
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-4 rounded-xl border border-surface-border bg-surface-card p-6">
@@ -512,7 +512,7 @@ export function StudentExamSessionPage() {
                   onClick={() => navigate('/my-exams')}
                   className="gap-2 bg-brand-600 text-white hover:bg-brand-700"
                 >
-                  <ArrowLeft aria-hidden="true" className="size-4" />
+                  <ArrowLeft aria-hidden="true" className="size-6" />
                   <span>Về danh sách kỳ thi</span>
                 </Button>
                 <Button
@@ -546,7 +546,7 @@ export function StudentExamSessionPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {/* Slim sticky exam header */}
-      <header className="sticky top-2 z-20 rounded-xl border border-surface-border bg-surface-card/95 px-4 py-3 shadow-sm backdrop-blur lg:top-3">
+      <header className="top-2 [@media(min-height:36rem)]:sticky z-20 rounded-xl border border-surface-border bg-surface-card p-3 shadow-sm sm:px-4 lg:top-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <Button
@@ -556,16 +556,16 @@ export function StudentExamSessionPage() {
               onClick={() => void handleBackToList()}
               disabled={isSubmitting || isFlushingBeforeSubmit}
               aria-label="Quay lại danh sách kỳ thi"
-              className="h-8 gap-1.5 px-2.5"
+              className="min-h-9 gap-1.5 px-2.5"
             >
-              <ArrowLeft aria-hidden="true" className="size-4" />
+              <ArrowLeft aria-hidden="true" className="size-6" />
               <span className="hidden sm:inline">Danh sách</span>
             </Button>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 {examMeta?.code ? (
-                  <span className="rounded border border-surface-border bg-surface-panel px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+                  <span className="rounded border border-surface-border bg-surface-panel px-1.5 py-0.5 font-mono text-[12px] font-semibold text-text-primary">
                     {examMeta.code}
                   </span>
                 ) : null}
@@ -586,7 +586,7 @@ export function StudentExamSessionPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:gap-2">
             <CountdownClock
               deadlineIso={session.deadline_at}
               clockOffsetMs={clockOffsetMs}
@@ -600,10 +600,10 @@ export function StudentExamSessionPage() {
               variant="outline"
               size="sm"
               onClick={() => setIsMobilePaletteOpen(true)}
-              className="h-9 gap-1.5 lg:hidden"
+              className="min-h-10 gap-1.5 px-2.5 lg:hidden"
             >
-              <LayoutGrid aria-hidden="true" className="size-4" />
-              <span>Bảng câu hỏi</span>
+              <LayoutGrid aria-hidden="true" className="size-6" />
+              <span className="sr-only sm:not-sr-only">Bảng câu hỏi</span>
             </Button>
 
             <Button
@@ -613,9 +613,9 @@ export function StudentExamSessionPage() {
                 setIsSubmitModalOpen(true);
               }}
               disabled={isSubmitting || isFlushingBeforeSubmit}
-              className="h-9 gap-2 bg-brand-600 text-white hover:bg-brand-700"
+              className="min-h-10 px-3 text-sm"
             >
-              <Send aria-hidden="true" className="size-4" />
+              <Send aria-hidden="true" className="size-6" />
               <span>Nộp bài</span>
             </Button>
           </div>
@@ -634,9 +634,9 @@ export function StudentExamSessionPage() {
         >
           <div className="flex items-center gap-2">
             {!isOnline ? (
-              <WifiOff aria-hidden="true" className="size-4 shrink-0" />
+              <WifiOff aria-hidden="true" className="size-6 shrink-0" />
             ) : (
-              <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="size-6 shrink-0" />
             )}
             <span>
               {noticeBanner ||
@@ -652,7 +652,7 @@ export function StudentExamSessionPage() {
                 void submitFinal(session.submission_id, { isAutoExpiry: true })
               }
               disabled={isSubmitting}
-              className="h-7 bg-brand-600 px-3 text-xs text-white hover:bg-brand-700"
+              className="min-h-10 h-auto py-1 bg-brand-600 px-3 text-xs text-white hover:bg-brand-700"
             >
               {isSubmitting ? 'Đang thu bài...' : 'Hoàn tất nộp bài'}
             </Button>
@@ -662,7 +662,7 @@ export function StudentExamSessionPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
         {/* Primary Question Card */}
-        <main className="rounded-xl border border-surface-border bg-surface-card p-5 shadow-sm sm:p-6">
+        <section aria-label="Câu hỏi hiện tại" className="min-w-0 rounded-xl border border-surface-border bg-surface-card p-4 shadow-sm sm:p-6">
           {currentQuestion && currentState ? (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-4">
@@ -693,11 +693,11 @@ export function StudentExamSessionPage() {
                     >
                       {currentState.status === 'saving' ||
                       currentState.status === 'retrying' ? (
-                        <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                        <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                       ) : currentState.status === 'saved' ? (
-                        <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                        <CheckCircle2 aria-hidden="true" className="size-5" />
                       ) : currentState.status === 'error' ? (
-                        <CloudOff aria-hidden="true" className="size-3.5" />
+                        <CloudOff aria-hidden="true" className="size-5" />
                       ) : null}
                       <span>{currentSaveBadge.text}</span>
                     </span>
@@ -711,7 +711,7 @@ export function StudentExamSessionPage() {
                       onClick={() =>
                         void retryQuestion(currentQuestion.exam_variant_question_id)
                       }
-                      className="h-7 px-2.5 text-xs"
+                      className="min-h-10 h-auto py-1 px-2.5 text-xs"
                     >
                       Thử lưu lại
                     </Button>
@@ -724,7 +724,7 @@ export function StudentExamSessionPage() {
                     onClick={toggleFlagCurrent}
                     aria-pressed={currentIsFlagged}
                     className={cn(
-                      'h-8 gap-1.5 text-xs',
+                      'min-h-9 gap-1.5 text-xs',
                       currentIsFlagged &&
                         'border-semantic-warning/45 bg-semantic-warning-bg text-semantic-warning hover:bg-semantic-warning-bg'
                     )}
@@ -732,7 +732,7 @@ export function StudentExamSessionPage() {
                     <Bookmark
                       aria-hidden="true"
                       className={cn(
-                        'size-3.5',
+                        'size-5',
                         currentIsFlagged && 'fill-semantic-warning'
                       )}
                     />
@@ -742,7 +742,7 @@ export function StudentExamSessionPage() {
               </div>
 
               <div className="max-w-3xl space-y-4">
-                <div className="text-base leading-relaxed font-medium whitespace-pre-wrap text-text-primary">
+                <div className="break-words text-base leading-relaxed font-medium whitespace-pre-wrap text-text-primary">
                   {currentQuestion.content}
                 </div>
 
@@ -771,7 +771,7 @@ export function StudentExamSessionPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
                     type="button"
                     variant="outline"
@@ -779,7 +779,7 @@ export function StudentExamSessionPage() {
                     disabled={currentIndex === 0}
                     className="gap-1.5"
                   >
-                    <ArrowLeft aria-hidden="true" className="size-4" />
+                    <ArrowLeft aria-hidden="true" className="size-6" />
                     <span>Câu trước</span>
                   </Button>
 
@@ -791,11 +791,11 @@ export function StudentExamSessionPage() {
                     className="gap-1.5"
                   >
                     <span>Câu tiếp theo</span>
-                    <ArrowRight aria-hidden="true" className="size-4" />
+                    <ArrowRight aria-hidden="true" className="size-6" />
                   </Button>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {currentHasAnswer && !isLockedByExpiryOrClose ? (
                     <Button
                       type="button"
@@ -804,7 +804,7 @@ export function StudentExamSessionPage() {
                       onClick={handleClearCurrentAnswer}
                       className="gap-1.5 text-xs text-text-secondary hover:text-text-primary"
                     >
-                      <Eraser aria-hidden="true" className="size-3.5" />
+                      <Eraser aria-hidden="true" className="size-5" />
                       <span>Xóa đáp án</span>
                     </Button>
                   ) : null}
@@ -818,7 +818,7 @@ export function StudentExamSessionPage() {
                       }}
                       className="gap-1.5 bg-brand-600 text-white hover:bg-brand-700"
                     >
-                      <Send aria-hidden="true" className="size-4" />
+                      <Send aria-hidden="true" className="size-6" />
                       <span>Nộp bài thi</span>
                     </Button>
                   ) : null}
@@ -826,7 +826,7 @@ export function StudentExamSessionPage() {
               </div>
             </div>
           ) : null}
-        </main>
+        </section>
 
         {/* Desktop Sticky Question Palette Sidebar */}
         <aside className="hidden space-y-4 rounded-xl border border-surface-border bg-surface-card p-4 shadow-sm lg:sticky lg:top-24 lg:block">
@@ -840,12 +840,12 @@ export function StudentExamSessionPage() {
               size="sm"
               onClick={() => void handleManualResync()}
               disabled={isResyncing}
-              className="h-7 gap-1 px-2 text-xs text-text-secondary hover:text-text-primary"
+              className="min-h-10 h-auto py-1 gap-1 px-2 text-xs text-text-secondary hover:text-text-primary"
               title="Đồng bộ lại đồng hồ và đáp án với máy chủ"
             >
               <RefreshCw
                 aria-hidden="true"
-                className={`size-3.5 ${isResyncing ? 'animate-spin' : ''}`}
+                className={`size-5 ${isResyncing ? 'animate-spin' : ''}`}
               />
               <span>Đồng bộ</span>
             </Button>
@@ -869,7 +869,7 @@ export function StudentExamSessionPage() {
               disabled={isSubmitting || isFlushingBeforeSubmit}
               className="w-full gap-2 bg-brand-600 text-white hover:bg-brand-700"
             >
-              <Send aria-hidden="true" className="size-4" />
+              <Send aria-hidden="true" className="size-6" />
               <span>Nộp bài thi</span>
             </Button>
           </div>
@@ -901,11 +901,11 @@ export function StudentExamSessionPage() {
                     size="sm"
                     onClick={() => void handleManualResync()}
                     disabled={isResyncing}
-                    className="h-8 gap-1 px-2 text-xs"
+                    className="min-h-9 gap-1 px-2 text-xs"
                   >
                     <RefreshCw
                       aria-hidden="true"
-                      className={`size-3.5 ${isResyncing ? 'animate-spin' : ''}`}
+                      className={`size-5 ${isResyncing ? 'animate-spin' : ''}`}
                     />
                     <span>Đồng bộ</span>
                   </Button>
@@ -915,7 +915,7 @@ export function StudentExamSessionPage() {
                     aria-label="Đóng bảng câu hỏi"
                     className="inline-flex size-8 items-center justify-center rounded-md text-text-secondary hover:bg-surface-muted hover:text-text-primary"
                   >
-                    <X aria-hidden="true" className="size-4" />
+                    <X aria-hidden="true" className="size-6" />
                   </button>
                 </div>
               </div>
@@ -939,7 +939,7 @@ export function StudentExamSessionPage() {
                 }}
                 className="w-full gap-2 bg-brand-600 text-white hover:bg-brand-700"
               >
-                <Send aria-hidden="true" className="size-4" />
+                <Send aria-hidden="true" className="size-6" />
                 <span>Nộp bài thi</span>
               </Button>
             </div>

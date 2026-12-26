@@ -161,7 +161,7 @@ export function DropdownEditor({
           <span className="text-xs font-semibold text-text-primary">
             Quản lý các vị trí chỗ trống (Blanks)
           </span>
-          <p className="text-[11px] text-text-secondary">
+          <p className="text-[12px] text-text-secondary">
             Mỗi chỗ trống cần có thẻ dạng <code className="font-mono font-bold text-brand-600">{'{{tên_chỗ_trống}}'}</code> xuất hiện đúng một lần trong nội dung đề.
           </p>
         </div>
@@ -171,7 +171,7 @@ export function DropdownEditor({
           variant="outline"
           onClick={handleAddBlank}
           disabled={disabled}
-          className="h-7 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3" />
           <span>Thêm chỗ trống</span>
@@ -202,7 +202,7 @@ export function DropdownEditor({
                       }
                       disabled={disabled}
                       placeholder="b1, b2..."
-                      className="h-7 w-20 font-mono text-xs"
+                      className="min-h-10 h-auto py-1 w-20 font-mono text-xs"
                     />
                   </div>
 
@@ -212,7 +212,7 @@ export function DropdownEditor({
                     variant={isPresentInContent ? 'secondary' : 'default'}
                     onClick={() => handleInsertPlaceholder(blank.blank_id)}
                     disabled={disabled || isPresentInContent || !blank.blank_id}
-                    className="h-7 gap-1 px-2 text-[11px] font-semibold"
+                    className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-semibold"
                   >
                     <Code2 aria-hidden="true" className="size-3" />
                     <span>
@@ -230,7 +230,7 @@ export function DropdownEditor({
                     size="sm"
                     onClick={() => handleRemoveBlank(blankIndex)}
                     disabled={disabled}
-                    className="h-7 gap-1 px-2 text-xs text-semantic-error hover:bg-semantic-error-bg"
+                    className="min-h-10 h-auto py-1 gap-1 px-2 text-xs text-semantic-error hover:bg-semantic-error-bg"
                   >
                     <Trash2 aria-hidden="true" className="size-3" />
                     <span>Xóa chỗ trống</span>
@@ -241,7 +241,7 @@ export function DropdownEditor({
               {/* Choices in blank */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-text-secondary">
+                  <span className="text-[12px] font-semibold text-text-secondary">
                     Các lựa chọn cho menu thả xuống (Tối thiểu 2):
                   </span>
                   <Button
@@ -250,7 +250,7 @@ export function DropdownEditor({
                     variant="ghost"
                     onClick={() => handleAddChoice(blankIndex)}
                     disabled={disabled}
-                    className="h-6 gap-1 px-1.5 text-[11px] text-brand-600 hover:text-brand-700"
+                    className="h-6 gap-1 px-1.5 text-[12px] text-brand-600 hover:text-brand-700"
                   >
                     <Plus aria-hidden="true" className="size-2.5" />
                     <span>Thêm lựa chọn</span>
@@ -271,7 +271,7 @@ export function DropdownEditor({
                         }`}
                       >
                         <label
-                          className="flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-text-primary"
+                          className="flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-text-primary"
                           title="Chọn làm đáp án đúng"
                         >
                           <input
@@ -282,7 +282,7 @@ export function DropdownEditor({
                               handleSelectCorrect(blankIndex, choice.value_id)
                             }
                             disabled={disabled}
-                            className="size-3.5 accent-brand-600"
+                            className="size-5 accent-brand-600"
                           />
                           <span>Đúng</span>
                         </label>
@@ -298,7 +298,7 @@ export function DropdownEditor({
                           }
                           disabled={disabled}
                           placeholder={`Lựa chọn ${choiceIndex + 1}...`}
-                          className="h-7 flex-1 text-xs"
+                          className="min-h-10 h-auto py-1 flex-1 text-xs"
                         />
 
                         <Button

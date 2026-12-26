@@ -73,7 +73,7 @@ export function MultiChoiceEditor({
           variant="outline"
           onClick={handleAddChoice}
           disabled={disabled}
-          className="h-7 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3" />
           <span>Thêm lựa chọn</span>
@@ -103,7 +103,7 @@ export function MultiChoiceEditor({
                   checked={choice.is_correct}
                   onChange={() => handleToggleCorrect(index)}
                   disabled={disabled}
-                  className="size-4 rounded accent-brand-600 focus:ring-1 focus:ring-brand-500"
+                  className="size-6 rounded accent-brand-600 focus:ring-1 focus:ring-brand-500"
                 />
                 <span className="font-mono text-xs">{letter}.</span>
               </label>
@@ -114,7 +114,7 @@ export function MultiChoiceEditor({
                 onChange={(e) => handleTextChange(index, e.target.value)}
                 disabled={disabled}
                 placeholder={`Nội dung lựa chọn ${letter}...`}
-                className="h-8 flex-1 bg-surface-card text-xs text-text-primary"
+                className="min-h-9 flex-1 bg-surface-card text-xs text-text-primary"
               />
 
               {/* Reorder and Delete controls */}

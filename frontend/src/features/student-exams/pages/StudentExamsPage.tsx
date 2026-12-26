@@ -11,11 +11,11 @@ import {
   Loader2,
   Play,
   RefreshCw,
-  Search,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SummaryStrip } from '@/components/ui/SummaryStrip';
+import { SearchInput } from '@/components/ui/SearchInput';
 import {
   Select,
   SelectContent,
@@ -51,7 +51,14 @@ export function StudentExamsPage() {
     traceId?: string;
   } | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') ?? '';
+  const setSearchQuery = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('q', value);
+    else next.delete('q');
+    setSearchParams(next, { replace: true });
+  };
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -191,15 +198,12 @@ export function StudentExamsPage() {
   }, [exams]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col gap-4 border-b border-surface-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-6xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-text-primary">
+          <h1 className="text-xl font-bold sm:text-2xl text-text-primary">
             Kỳ thi của tôi
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Theo dõi lịch thi được phân công và vào làm bài trực tuyến trong khung giờ hợp lệ.
-          </p>
         </div>
 
         <Button
@@ -212,49 +216,30 @@ export function StudentExamsPage() {
         >
           <RefreshCw
             aria-hidden="true"
-            className={`size-4 ${isLoading ? 'animate-spin' : ''}`}
+            className={`size-6 ${isLoading ? 'animate-spin' : ''}`}
           />
           <span>Làm mới</span>
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4">
-          <p className="text-xs font-medium text-text-secondary">Đang diễn ra</p>
-          <p className="mt-1 font-display text-2xl font-bold tabular-nums text-semantic-warning">
-            {countByStatus.activeCount}
-          </p>
-        </div>
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4">
-          <p className="text-xs font-medium text-text-secondary">Sắp mở</p>
-          <p className="mt-1 font-display text-2xl font-bold tabular-nums text-semantic-success">
-            {countByStatus.upcomingCount}
-          </p>
-        </div>
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4">
-          <p className="text-xs font-medium text-text-secondary">Đã kết thúc</p>
-          <p className="mt-1 font-display text-2xl font-bold tabular-nums text-text-primary">
-            {countByStatus.endedCount}
-          </p>
-        </div>
-      </div>
+      {!error && (
+        <SummaryStrip items={[
+          { label: 'Đang diễn ra', value: isLoading ? '…' : countByStatus.activeCount, className: 'text-semantic-warning' },
+          { label: 'Sắp mở', value: isLoading ? '…' : countByStatus.upcomingCount, className: 'text-semantic-success' },
+          { label: 'Đã kết thúc', value: isLoading ? '…' : countByStatus.endedCount },
+        ]} />
+      )}
 
-      <section className="rounded-xl border border-surface-border bg-surface-card shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-surface-border p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative flex-1 sm:max-w-sm">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-muted"
-            />
-            <Input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm theo mã hoặc tên kỳ thi..."
-              aria-label="Tìm theo mã hoặc tên kỳ thi"
-              className="h-9 bg-surface-panel pl-9 text-sm"
-            />
-          </div>
+      <section aria-label="Danh sách kỳ thi" className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <SearchInput
+            wrapperClassName="flex-1 sm:max-w-sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm theo mã hoặc tên kỳ thi..."
+            aria-label="Tìm theo mã hoặc tên kỳ thi"
+            className="bg-surface-panel"
+          />
 
           <div className="flex items-center gap-2">
             <Select
@@ -263,7 +248,7 @@ export function StudentExamsPage() {
             >
               <SelectTrigger
                 aria-label="Lọc theo trạng thái kỳ thi"
-                className="h-9 w-full bg-surface-panel text-sm sm:w-48"
+                className="min-h-10 w-full bg-surface-panel text-sm sm:w-48"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -278,7 +263,7 @@ export function StudentExamsPage() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[1, 2].map((idx) => (
               <div
                 key={idx}
@@ -290,7 +275,7 @@ export function StudentExamsPage() {
                 </div>
                 <Skeleton className="h-6 w-3/4" />
                 <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-9 w-36" />
+                <Skeleton className="min-h-10 w-36" />
               </div>
             ))}
           </div>
@@ -298,7 +283,7 @@ export function StudentExamsPage() {
           <div className="p-6">
             <div className="rounded-lg border border-semantic-danger/35 bg-semantic-danger-bg p-4 text-sm text-semantic-danger">
               <div className="flex items-start gap-2.5">
-                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
                 <div className="space-y-2">
                   <p className="font-medium">{error.message}</p>
                   <TechnicalDetails code={error.code} traceId={error.traceId} />
@@ -324,7 +309,7 @@ export function StudentExamsPage() {
                 ? 'Bạn chưa được ghi danh vào kỳ thi nào'
                 : 'Không tìm thấy kỳ thi phù hợp'}
             </h2>
-            <p className="mt-1 max-w-md text-sm text-text-secondary">
+            <p className="mt-1 max-w-2xl text-sm text-text-secondary">
               {exams.length === 0
                 ? 'Khi giáo viên phát hành kỳ thi và ghi danh bạn vào phòng thi, thông tin kỳ thi sẽ hiển thị tại đây.'
                 : 'Thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc trạng thái khác.'}
@@ -345,18 +330,25 @@ export function StudentExamsPage() {
             ) : null}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {paginatedExams.map((exam) => {
               const isPaperOnly = exam.delivery_mode === 'PAPER';
               const canEnterOnline = exam.status === 'IN_PROGRESS' && !isPaperOnly;
               const isCompletedLocally = completedExamIds[exam.id] === true;
+              const isSubmitted =
+                isCompletedLocally ||
+                exam.participant_status === 'COMPLETED' ||
+                (exam.submission_status !== null &&
+                  exam.submission_status !== undefined &&
+                  exam.submission_status !== 'IN_PROGRESS');
+              const isInProgressAttempt = !isSubmitted && exam.submission_status === 'IN_PROGRESS';
               const isEntering = enteringExamId === exam.id;
               const cardErr = examActionError[exam.id];
 
               return (
                 <article
                   key={exam.id}
-                  className="flex flex-col justify-between rounded-xl border border-surface-border bg-surface-card p-5 transition-colors hover:border-brand-500/40"
+                  className="flex flex-col justify-between rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5"
                 >
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -373,9 +365,9 @@ export function StudentExamsPage() {
                       {exam.name}
                     </h2>
 
-                    <dl className="mt-4 space-y-2 text-xs text-text-secondary">
+                    <div className="mt-4 space-y-2 text-xs text-text-secondary">
                       <div className="flex items-center gap-2">
-                        <BookOpen aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" />
+                        <BookOpen aria-hidden="true" className="size-5 shrink-0 text-text-muted" />
                         <span>
                           Quy mô:{' '}
                           <strong className="font-semibold tabular-nums text-text-primary">
@@ -393,7 +385,7 @@ export function StudentExamsPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <Clock aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" />
+                        <Clock aria-hidden="true" className="size-5 shrink-0 text-text-muted" />
                         <span>
                           Thời lượng:{' '}
                           <strong className="font-semibold tabular-nums text-text-primary">
@@ -403,37 +395,39 @@ export function StudentExamsPage() {
                       </div>
 
                       <div className="flex items-start gap-2">
-                        <CalendarClock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-text-muted" />
+                        <CalendarClock aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-text-muted" />
                         <span className="tabular-nums">
                           Mở: <strong className="font-medium text-text-primary">{formatExamDateTime(exam.opens_at)}</strong>
                           <br />
                           Đóng: <strong className="font-medium text-text-primary">{formatExamDateTime(exam.closes_at)}</strong>
                         </span>
                       </div>
-                    </dl>
+                    </div>
                   </div>
 
                   <div className="mt-5 space-y-2.5 border-t border-surface-border pt-4">
                     {isPaperOnly ? (
                       <div className="flex items-start gap-2 rounded-lg border border-surface-border bg-surface-panel px-3 py-2 text-xs text-text-secondary">
-                        <FileText aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                        <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                         <span>
-                          Kỳ thi này thực hiện trên giấy (phiếu OMR), không mở phiên làm bài trực tuyến trên hệ thống.
+                          Bạn làm bài trên phiếu giấy tại phòng thi.
                         </span>
                       </div>
                     ) : exam.status === 'PUBLISHED' ? (
                       <div className="flex items-start gap-2 rounded-lg border border-semantic-info/30 bg-semantic-info-bg px-3 py-2 text-xs text-semantic-info">
-                        <Clock aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                        <Clock aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                         <span>
-                          Chưa đến thời gian mở đề. Vui lòng quay lại khi kỳ thi chuyển sang trạng thái Đang diễn ra.
+                          {new Date() >= new Date(exam.opens_at)
+                            ? 'Đã đến giờ thi. Vui lòng chờ giáo viên mở đề.'
+                            : 'Vui lòng quay lại khi kỳ thi bắt đầu.'}
                         </span>
                       </div>
                     ) : exam.status === 'RESULT_PUBLISHED' ? (
                       <div className="flex flex-col gap-2.5 rounded-lg border border-semantic-success/30 bg-semantic-success-bg/60 px-3 py-2.5 text-xs text-semantic-success sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-2">
-                          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                           <span>
-                            Kỳ thi đã công bố kết quả. Bạn có thể xem điểm và chi tiết bài làm.
+                            Kết quả đã được công bố.
                           </span>
                         </div>
                         <Button
@@ -441,18 +435,18 @@ export function StudentExamsPage() {
                           size="sm"
                           variant="outline"
                           onClick={() => navigate(`/my-results/${exam.id}`)}
-                          className="h-7 shrink-0 border-semantic-success/40 bg-surface-card text-xs font-semibold text-semantic-success hover:bg-surface-muted"
+                          className="min-h-10 h-auto py-1 shrink-0 border-semantic-success/40 bg-surface-card text-xs font-semibold text-semantic-success hover:bg-surface-muted"
                         >
-                          <Award aria-hidden="true" className="size-3.5" />
+                          <Award aria-hidden="true" className="size-5" />
                           <span>Xem kết quả</span>
                         </Button>
                       </div>
                     ) : exam.status === 'ENDED' || exam.status === 'ARCHIVED' ? (
                       <div className="flex flex-col gap-2 rounded-lg border border-surface-border bg-surface-panel px-3 py-2 text-xs text-text-secondary sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-start gap-2">
-                          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                           <span>
-                            Kỳ thi đã kết thúc. Kết quả sẽ hiển thị sau khi giảng viên công bố.
+                            Đang chờ công bố kết quả.
                           </span>
                         </div>
                         <Button
@@ -460,9 +454,9 @@ export function StudentExamsPage() {
                           size="sm"
                           variant="ghost"
                           onClick={() => navigate(`/my-results/${exam.id}`)}
-                          className="h-7 shrink-0 text-xs font-medium text-text-primary hover:bg-surface-muted"
+                          className="min-h-10 h-auto py-1 shrink-0 text-xs font-medium text-text-primary hover:bg-surface-muted"
                         >
-                          <Award aria-hidden="true" className="size-3.5" />
+                          <Award aria-hidden="true" className="size-5" />
                           <span>Tra cứu kết quả</span>
                         </Button>
                       </div>
@@ -488,29 +482,48 @@ export function StudentExamsPage() {
                     ) : null}
 
                     {canEnterOnline ? (
-                      <div className="flex items-center justify-end">
-                        <Button
-                          type="button"
-                          onClick={() => void handleEnterExam(exam)}
-                          disabled={isEntering || isCompletedLocally || enteringExamId !== null}
-                          className="w-full gap-2 bg-brand-600 text-white hover:bg-brand-700 sm:w-auto"
-                        >
-                          {isEntering ? (
-                            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                          ) : isCompletedLocally ? (
-                            <CheckCircle2 aria-hidden="true" className="size-4" />
-                          ) : (
-                            <Play aria-hidden="true" className="size-4" />
-                          )}
-                          <span>
-                            {isCompletedLocally
-                              ? 'Đã nộp bài thi'
-                              : isEntering
-                              ? 'Đang mở phòng thi...'
-                              : 'Vào làm bài'}
-                          </span>
-                        </Button>
-                      </div>
+                      isSubmitted ? (
+                        <div className="flex flex-col gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg/60 px-3 py-2 text-xs text-semantic-success sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-2">
+                            <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+                            <span>
+                              Bạn đã nộp bài thi. Kết quả sẽ hiển thị sau khi giảng viên công bố.
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => navigate(`/my-results/${exam.id}`)}
+                            className="min-h-10 h-auto py-1 shrink-0 border-semantic-success/40 bg-surface-card text-xs font-semibold text-semantic-success hover:bg-surface-muted"
+                          >
+                            <Award aria-hidden="true" className="size-5" />
+                            <span>Tra cứu kết quả</span>
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-end">
+                          <Button
+                            type="button"
+                            onClick={() => void handleEnterExam(exam)}
+                            disabled={isEntering || enteringExamId !== null}
+                            className="w-full gap-2 bg-brand-600 text-white hover:bg-brand-700 sm:w-auto"
+                          >
+                            {isEntering ? (
+                              <Loader2 aria-hidden="true" className="size-6 animate-spin" />
+                            ) : (
+                              <Play aria-hidden="true" className="size-6" />
+                            )}
+                            <span>
+                              {isEntering
+                                ? 'Đang mở phòng thi...'
+                                : isInProgressAttempt
+                                ? 'Tiếp tục làm bài'
+                                : 'Vào làm bài'}
+                            </span>
+                          </Button>
+                        </div>
+                      )
                     ) : null}
                   </div>
                 </article>

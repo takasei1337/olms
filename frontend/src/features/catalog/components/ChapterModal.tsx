@@ -131,7 +131,7 @@ export function ChapterModal({
       title={isEdit ? 'Chỉnh sửa chương' : 'Thêm chương mới'}
       description={`Môn học: ${subjectName}`}
       isBusy={isSubmitting}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage ? (
@@ -165,7 +165,7 @@ export function ChapterModal({
             disabled={isSubmitting}
             placeholder="Ví dụ: Chương 1: Giới hạn và liên tục..."
             maxLength={150}
-            className="h-9 bg-surface-card text-sm text-text-primary placeholder:text-text-secondary"
+            className="min-h-10 bg-surface-card text-sm text-text-primary placeholder:text-text-secondary"
             required
           />
         </div>
@@ -185,7 +185,7 @@ export function ChapterModal({
               disabled={isSubmitting}
               placeholder="Ví dụ: CH1, CH01..."
               maxLength={20}
-              className="h-9 bg-surface-card text-sm text-text-primary placeholder:text-text-secondary"
+              className="min-h-10 bg-surface-card text-sm text-text-primary placeholder:text-text-secondary"
             />
           </div>
 
@@ -203,7 +203,7 @@ export function ChapterModal({
               value={orderNo}
               onChange={(e) => setOrderNo(Number(e.target.value))}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-sm text-text-primary"
+              className="min-h-10 bg-surface-card text-sm text-text-primary"
             />
           </div>
         </div>
@@ -215,7 +215,7 @@ export function ChapterModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-9 text-xs"
+            className="min-h-10 text-xs"
           >
             Hủy
           </Button>
@@ -223,11 +223,11 @@ export function ChapterModal({
             type="submit"
             size="sm"
             disabled={isSubmitting}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isSubmitting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>Đang lưu...</span>
               </>
             ) : (

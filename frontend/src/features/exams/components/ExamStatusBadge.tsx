@@ -66,7 +66,7 @@ export function ExamStatusBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
         EXAM_STATUS_CLASSES[status],
         className
       )}
@@ -79,7 +79,7 @@ export function ExamStatusBadge({
 
 export function DeliveryModeBadge({ mode }: { mode: ExamDeliveryMode }) {
   return (
-    <span className="inline-flex items-center rounded-md border border-surface-border bg-surface-canvas px-2 py-0.5 text-[11px] font-medium text-text-secondary whitespace-nowrap">
+    <span className="inline-flex items-center rounded-md border border-surface-border bg-surface-canvas px-2 py-0.5 text-[12px] font-medium text-text-secondary whitespace-nowrap">
       {DELIVERY_MODE_LABELS[mode] || mode}
     </span>
   );
@@ -103,7 +103,7 @@ export function ParticipantStatusBadge({ status }: { status: ParticipantStatus }
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
         tone
       )}
     >
@@ -131,7 +131,7 @@ export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
         tone
       )}
     >

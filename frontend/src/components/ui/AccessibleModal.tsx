@@ -13,8 +13,15 @@ export interface AccessibleModalProps {
   children: React.ReactNode;
 }
 
+// Radix Select renders a hidden form control next to its visible trigger.
+const FIELD_SELECTOR = [
+  'input:not([disabled]):not([type="hidden"]):not(.hidden)',
+  'button[role="combobox"]:not([disabled])',
+  'select:not([disabled]):not([aria-hidden="true"])',
+  'textarea:not([disabled])',
+].join(', ');
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  `button:not([disabled]), [href], ${FIELD_SELECTOR}, [tabindex]:not([tabindex="-1"])`;
 
 export function AccessibleModal({
   isOpen,
@@ -22,7 +29,7 @@ export function AccessibleModal({
   title,
   description,
   isBusy = false,
-  maxWidthClass = 'max-w-lg',
+  maxWidthClass = 'max-w-3xl',
   children,
 }: AccessibleModalProps) {
   const titleId = useId();
@@ -47,9 +54,7 @@ export function AccessibleModal({
     const focusTimer = window.setTimeout(() => {
       const container = dialogRef.current;
       if (!container) return;
-      const firstInput = container.querySelector<HTMLElement>(
-        'input:not([disabled]), select:not([disabled]), textarea:not([disabled])'
-      );
+      const firstInput = container.querySelector<HTMLElement>(FIELD_SELECTOR);
       if (firstInput) {
         firstInput.focus();
         return;
@@ -131,11 +136,11 @@ export function AccessibleModal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`relative max-h-[90vh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-lg border border-surface-border bg-surface-card shadow-lg focus:outline-none`}
+        className={`relative max-h-[85dvh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-xl bg-surface-card shadow-lg focus:outline-none`}
       >
         {/* Header */}
-        <div className="flex items-start justify-between border-b border-surface-border px-5 py-4">
-          <div>
+        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-surface-border px-5 py-4">
+          <div className="min-w-0 break-words">
             <h2
               id={titleId}
               className="text-base font-bold text-text-primary sm:text-lg"
@@ -160,12 +165,12 @@ export function AccessibleModal({
             aria-label="Đóng cửa sổ"
             className="size-8 shrink-0 text-text-secondary hover:text-text-primary"
           >
-            <X aria-hidden="true" className="size-4" />
+            <X aria-hidden="true" className="size-6" />
           </Button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-h-0 flex-1 scroll-pb-20 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
       </div>
     </div>
   );

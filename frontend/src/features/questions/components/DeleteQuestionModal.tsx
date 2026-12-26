@@ -71,7 +71,7 @@ export function DeleteQuestionModal({
       onClose={onClose}
       title="Xác nhận xóa câu hỏi"
       isBusy={isDeleting}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         {errorMessage ? (
@@ -94,13 +94,13 @@ export function DeleteQuestionModal({
         <div className="flex items-start gap-3 rounded-md border border-semantic-warning/30 bg-semantic-warning-bg p-3.5 text-xs text-semantic-warning">
           <AlertTriangle
             aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-semantic-warning"
+            className="mt-0.5 size-6 shrink-0 text-semantic-warning"
           />
           <div className="space-y-1">
             <p className="font-semibold text-text-primary">
               Bạn có chắc chắn muốn xóa câu hỏi này khỏi ngân hàng câu hỏi?
             </p>
-            <p className="line-clamp-2 rounded bg-surface-card p-2 font-mono text-[11px] text-text-secondary border border-surface-border">
+            <p className="line-clamp-2 rounded bg-surface-card p-2 font-mono text-[12px] text-text-secondary border border-surface-border">
               {question.content}
             </p>
             <p className="text-text-secondary">
@@ -116,7 +116,7 @@ export function DeleteQuestionModal({
             size="sm"
             onClick={onClose}
             disabled={isDeleting}
-            className="h-9 text-xs"
+            className="min-h-10 text-xs"
           >
             Hủy
           </Button>
@@ -126,11 +126,11 @@ export function DeleteQuestionModal({
             size="sm"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isDeleting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>Đang xóa...</span>
               </>
             ) : (

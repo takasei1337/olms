@@ -3455,6 +3455,47 @@ paths:
       security:
         - bearerAuth: []
   /exams/{examId}/grading-rules:
+    get:
+      tags:
+        - Exams
+      summary: Lấy cấu hình quy tắc chấm điểm của kỳ thi
+      operationId: get_exams__examId__grading_rules
+      description: >-
+        Lấy danh sách quy tắc chấm điểm (exam_grading_rules) đã cấu hình cho kỳ thi.
+      x-roles:
+        - ADMIN
+        - TEACHER
+      x-use-case: Exams
+      parameters:
+        - in: path
+          name: examId
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: ID examId (UUID v7 hoặc UUID hợp lệ)
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GradingRuleItem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
     put:
       tags:
         - Exams
@@ -4306,7 +4347,9 @@ paths:
         - Exams
       summary: Tạo link tải PDF đề/phiếu giấy
       operationId: post_exams__examId__print_files
-      description: Xuất đề giấy tạm hoãn. API trả HTTP 501 NOT_IMPLEMENTED.
+      description: >-
+        Sinh file đề thi và phiếu trả lời thực tế từ snapshot mã đề đã tạo. Dùng đúng thứ tự câu, đáp án
+        và ánh xạ của từng mã đề.
       x-roles:
         - ADMIN
         - TEACHER
@@ -4319,24 +4362,91 @@ paths:
             type: string
             format: uuid
           description: ID examId (UUID v7 hoặc UUID hợp lệ)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                variant_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                include_booklets:
+                  type: boolean
+                  default: true
+                include_bubble_sheets:
+                  type: boolean
+                  default: true
+                include_answer_key:
+                  type: boolean
+                  default: false
       responses:
+        '200':
+          description: Đã sinh tệp in PDF thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/PrintFilesResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '501':
-          description: NOT_IMPLEMENTED
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 5
+        status: implemented
+        source: backend/src/routes/omr.routes.js
       x-current-role-gate:
         - ADMIN
         - TEACHER
+  /exams/{examId}/print-files/download:
+    get:
+      tags:
+        - Exams
+      summary: Tải tệp PDF đề thi hoặc phiếu trả lời trắc nghiệm
+      operationId: get_exams__examId__print_files_download
+      parameters:
+        - in: path
+          name: examId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+        - in: query
+          name: file
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tệp PDF nhị phân
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /exams/{examId}/participants:
     get:
       tags:
@@ -5504,8 +5614,7 @@ paths:
       summary: 'P-07: upload ảnh OMR chưa biết thí sinh/mã đề (staging)'
       operationId: post_exams__examId__omr_scans
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Đi qua middleware ADMIN/TEACHER. Các
-        DTO/thành công x-target-responses là thiết kế tương lai.
+        P-07: upload ảnh bài thi giấy OMR. Hỗ trợ tải nhiều file, trích xuất điểm đen và phân tích mã thí sinh / mã đề.
       x-roles:
         - ADMIN
         - TEACHER
@@ -5525,30 +5634,52 @@ paths:
             schema:
               type: object
               properties:
-                file:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                template_code:
                   type: string
-                  format: binary
-                page_no:
-                  type: integer
-                  minimum: 1
-                  default: 1
+                  default: OLMS_STANDARD_40
               required:
-                - file
+                - files
       responses:
+        '201':
+          description: Đã tải lên và nhận dạng ảnh scan thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          uploaded_count:
+                            type: integer
+                          scans:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/OmrScan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '501':
-          description: NOT_IMPLEMENTED scaffold
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 25
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -5604,8 +5735,6 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security:
-        - bearerAuth: []
       x-current-role-gate:
         - ADMIN
         - TEACHER
@@ -5615,8 +5744,7 @@ paths:
       summary: Danh sách ảnh trong hàng đợi theo trạng thái DB
       operationId: get_exams__examId__omr_scans
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Đi qua middleware ADMIN/TEACHER. Các
-        DTO/thành công x-target-responses là thiết kế tương lai.
+        Danh sách ảnh quét trong hàng đợi hoặc đã nhận dạng, hỗ trợ phân trang và lọc theo trạng thái.
       x-roles:
         - ADMIN
         - TEACHER
@@ -5657,20 +5785,45 @@ paths:
               - LINKED
               - REJECTED
       responses:
+        '200':
+          description: Lấy danh sách ảnh quét thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                          page:
+                            type: integer
+                          page_size:
+                            type: integer
+                          total_pages:
+                            type: integer
+                          data:
+                            type: array
+                            items:
+                              $ref: '#/components/schemas/OmrScan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '501':
-          description: NOT_IMPLEMENTED scaffold
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 26
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -5726,11 +5879,53 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security:
-        - bearerAuth: []
       x-current-role-gate:
         - ADMIN
         - TEACHER
+  /omr/templates:
+    get:
+      tags:
+        - OMR
+      summary: Danh sách mẫu phiếu trắc nghiệm OMR khả dụng
+      operationId: get_omr_templates
+      description: >-
+        Lấy danh sách các mẫu phiếu trả lời trắc nghiệm (form_templates) có thể dùng cho kỳ thi giấy.
+      x-roles:
+        - ADMIN
+        - TEACHER
+      x-use-case: OMR
+      responses:
+        '200':
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            code:
+                              type: string
+                            name:
+                              type: string
+                            num_questions:
+                              type: integer
+                            is_active:
+                              type: boolean
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+        - bearerAuth: []
   /omr/scans/{scanId}:
     get:
       tags:
@@ -5738,8 +5933,7 @@ paths:
       summary: Chi tiết nhận diện và các ô nghi vấn
       operationId: get_omr_scans__scanId
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Scaffold hiện chưa có middleware xác thực
-        tương ứng; không phải API dữ liệu đã mở. Các DTO/thành công x-target-responses là thiết kế tương lai.
+        Chi tiết kết quả nhận diện OMR, chất lượng ảnh, danh sách câu trả lời phát hiện và link xem trước ảnh.
       x-roles:
         - ADMIN
         - TEACHER
@@ -5753,16 +5947,67 @@ paths:
             format: uuid
           description: ID scanId (UUID v7 hoặc UUID hợp lệ)
       responses:
-        '501':
-          description: NOT_IMPLEMENTED scaffold
+        '200':
+          description: Lấy chi tiết nhận diện OMR thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OmrScanDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 27
+        status: implemented
+        source: backend/src/routes/omr.routes.js
+      x-current-role-gate:
+        - ADMIN
+        - TEACHER
+  /omr/scans/{scanId}/image:
+    get:
+      tags:
+        - OMR
+      summary: Xem trước hình ảnh bài thi quét
+      operationId: get_omr_scans__scanId__image
+      parameters:
+        - in: path
+          name: scanId
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: query
+          name: token
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Tệp ảnh bài thi quét (JPEG/PNG)
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -5826,8 +6071,7 @@ paths:
       summary: Thay ảnh quét, tăng image_revision
       operationId: post_omr_scans__scanId__rescan
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Scaffold hiện chưa có middleware xác thực
-        tương ứng; không phải API dữ liệu đã mở. Các DTO/thành công x-target-responses là thiết kế tương lai.
+        Thực hiện quét lại ảnh OMR, tăng image_revision để vô hiệu hóa kết quả cũ và cập nhật bảng nhận dạng.
       x-roles:
         - ADMIN
         - TEACHER
@@ -5841,28 +6085,47 @@ paths:
             format: uuid
           description: ID scanId (UUID v7 hoặc UUID hợp lệ)
       requestBody:
-        required: true
+        required: false
         content:
-          multipart/form-data:
+          application/json:
             schema:
               type: object
               properties:
-                file:
+                force:
+                  type: boolean
+                  default: false
+                template_code:
                   type: string
-                  format: binary
-              required:
-                - file
+                  default: OLMS_STANDARD_40
       responses:
-        '501':
-          description: NOT_IMPLEMENTED scaffold
+        '200':
+          description: Đã quét lại và nhận diện thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OmrScanDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 28
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -5921,8 +6184,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security: []
-      x-current-role-gate: []
+      x-current-role-gate: [ADMIN, TEACHER]
   /omr/scans/{scanId}/detected-answers/{detectedAnswerId}:
     patch:
       tags:
@@ -5930,8 +6192,7 @@ paths:
       summary: Teacher sửa đáp án OMR nghi vấn
       operationId: patch_omr_scans__scanId__detected_answers__detectedAnswerId
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Scaffold hiện chưa có middleware xác thực
-        tương ứng; không phải API dữ liệu đã mở. Các DTO/thành công x-target-responses là thiết kế tương lai.
+        Sửa đổi thủ công đáp án câu hỏi nghi vấn hoặc bị nhận diện nhầm, lưu vết người sửa và lý do.
       x-roles:
         - ADMIN
         - TEACHER
@@ -5949,25 +6210,52 @@ paths:
           required: true
           schema:
             type: string
-            format: uuid
-          description: ID detectedAnswerId (UUID v7 hoặc UUID hợp lệ)
+          description: ID detectedAnswerId hoặc số thứ tự câu hỏi
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/OmrCorrectionRequest'
+              type: object
+              properties:
+                selected_value:
+                  type: string
+                  nullable: true
+                  example: B
+                manual_override_note:
+                  type: string
+                  example: Đã kiểm tra phiếu gốc, thí sinh tô B rõ ràng
+              required:
+                - selected_value
       responses:
-        '501':
-          description: NOT_IMPLEMENTED scaffold
+        '200':
+          description: Sửa đáp án thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DetectedAnswer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 29
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -6019,8 +6307,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security: []
-      x-current-role-gate: []
+      x-current-role-gate: [ADMIN, TEACHER]
   /omr/scans/{scanId}/approve:
     post:
       tags:
@@ -6028,8 +6315,7 @@ paths:
       summary: Xác nhận hoàn tất đối soát ảnh
       operationId: post_omr_scans__scanId__approve
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Scaffold hiện chưa có middleware xác thực
-        tương ứng; không phải API dữ liệu đã mở. Các DTO/thành công x-target-responses là thiết kế tương lai.
+        Xác nhận hoàn tất đối soát ảnh bài thi, chuyển trạng thái duyệt và tự động kích hoạt tính điểm bài làm (PAPER submission).
       x-roles:
         - ADMIN
         - TEACHER
@@ -6042,17 +6328,45 @@ paths:
             type: string
             format: uuid
           description: ID scanId (UUID v7 hoặc UUID hợp lệ)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                approval_note:
+                  type: string
+                  example: Đã đối soát xong và duyệt kết quả
       responses:
-        '501':
-          description: NOT_IMPLEMENTED scaffold
+        '200':
+          description: Phê duyệt và chấm điểm thành công
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OmrScan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 30
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -6107,8 +6421,7 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security: []
-      x-current-role-gate: []
+      x-current-role-gate: [ADMIN, TEACHER]
   /exams/{examId}/omr/zipgrade/import:
     post:
       tags:
@@ -6116,8 +6429,7 @@ paths:
       summary: Yêu cầu đồng bộ dữ liệu từ adapter ZipGrade
       operationId: post_exams__examId__omr_zipgrade_import
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Đi qua middleware ADMIN/TEACHER. Các
-        DTO/thành công x-target-responses là thiết kế tương lai.
+        Nhập dữ liệu điểm thi và câu trả lời từ file CSV xuất từ ứng dụng ZipGrade, tự động liên kết thí sinh và chấm điểm.
       x-roles:
         - ADMIN
         - TEACHER
@@ -6133,24 +6445,45 @@ paths:
       requestBody:
         required: true
         content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+                - file
           application/json:
             schema:
               $ref: '#/components/schemas/ZipGradeImportRequest'
       responses:
+        '200':
+          description: Nhập dữ liệu ZipGrade thành công
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ZipGradeImportSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
-        '501':
-          description: NOT_IMPLEMENTED scaffold
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 31
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -6173,7 +6506,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/ImportSummary'
+                        $ref: '#/components/schemas/ZipGradeImportSummary'
               example:
                 success: true
                 code: SUCCESS
@@ -6201,8 +6534,6 @@ paths:
           $ref: '#/components/responses/InternalError'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
-      security:
-        - bearerAuth: []
       x-current-role-gate:
         - ADMIN
         - TEACHER
@@ -6490,8 +6821,7 @@ paths:
       summary: 'P-07: xác minh SBD/mã đề và liên kết ảnh vào PAPER submission'
       operationId: post_omr_scans__scanId__resolve
       description: >-
-        Chưa triển khai nghiệp vụ. Handler hiện trả HTTP 501 NOT_IMPLEMENTED. Scaffold hiện chưa có middleware xác thực
-        tương ứng; không phải API dữ liệu đã mở. Các DTO/thành công x-target-responses là thiết kế tương lai.
+        P-07: xác minh mã thí sinh, mã đề và liên kết ảnh quét vào PAPER submission, chuyển đáp án vào bảng detected_answers.
       x-roles:
         - ADMIN
         - TEACHER
@@ -6511,16 +6841,34 @@ paths:
             schema:
               $ref: '#/components/schemas/OmrResolveRequest'
       responses:
-        '501':
-          description: NOT_IMPLEMENTED scaffold
+        '200':
+          description: Ảnh đã liên kết thành công vào bài làm
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponse'
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/OmrScanDetail'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalError'
+      security:
+        - bearerAuth: []
       x-implementation:
-        status: not_implemented
-        source: backend/src/routes/pending.routes.js
-        line: 36
+        status: implemented
+        source: backend/src/routes/omr.routes.js
         source-commit: b7721318db957f9a2ba31103bcf0e8ea99a4e116
         schema-contract-validation: not-comprehensively-runtime-verified
       x-target-description: >-
@@ -6559,8 +6907,7 @@ paths:
           description: Không tìm thấy định danh hợp lệ, sai phạm vi kỳ thi hoặc không đúng cấu trúc
         '500':
           $ref: '#/components/responses/InternalError'
-      security: []
-      x-current-role-gate: []
+      x-current-role-gate: [ADMIN, TEACHER]
   /health:
     get:
       tags:
@@ -8210,24 +8557,74 @@ components:
             type: string
           nullable: true
       required:
-        - id
         - question_position
         - detected_options
         - detection_status
       additionalProperties: false
+    OmrBubbleMark:
+      type: object
+      description: Vị trí ô máy nhận dạng trên ảnh gốc sau khi xoay theo EXIF, trước khi sửa tay.
+      properties:
+        x:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Tâm ô tính từ trái theo tỷ lệ chiều rộng ảnh.
+        y:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Tâm ô tính từ trên theo tỷ lệ chiều cao ảnh.
+        radius:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: Bán kính ô theo tỷ lệ chiều rộng ảnh.
+        field:
+          type: string
+          enum: [student_code, variant_code, page_number, answer]
+        position:
+          type: integer
+          minimum: 1
+          description: Số thứ tự câu hỏi hoặc cột chữ số, bắt đầu từ 1.
+        value:
+          type: string
+        status:
+          type: string
+          enum: [SELECTED, AMBIGUOUS, MULTIPLE]
+      required: [x, y, radius, field, position, value, status]
     OmrScanDetail:
       type: object
       properties:
-        scan:
-          $ref: '#/components/schemas/OmrScan'
+        id:
+          type: string
+          format: uuid
+        exam_id:
+          type: string
+          format: uuid
+        image_url:
+          type: string
+          nullable: true
+        has_source_image:
+          type: boolean
+        recognition_payload:
+          type: object
+          nullable: true
+          properties:
+            marks:
+              type: array
+              description: Các ô nhận dạng của trang này. Có thể thiếu khi ảnh cũ không thể khôi phục tọa độ.
+              items:
+                $ref: '#/components/schemas/OmrBubbleMark'
         detected_answers:
           type: array
           items:
             $ref: '#/components/schemas/DetectedAnswer'
       required:
-        - scan
+        - id
+        - exam_id
         - detected_answers
-      additionalProperties: false
+      additionalProperties: true
     OmrCorrectionRequest:
       type: object
       properties:
@@ -8247,9 +8644,66 @@ components:
         source_reference:
           type: string
           description: Mã đợt đồng bộ từ adapter tích hợp
-      required:
-        - source_reference
-      additionalProperties: false
+        csv_text:
+          type: string
+          description: Nội dung tệp CSV ZipGrade thô
+      additionalProperties: true
+    ZipGradeImportSummary:
+      type: object
+      properties:
+        total_rows:
+          type: integer
+        imported_count:
+          type: integer
+        skipped_count:
+          type: integer
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              row:
+                type: integer
+              student_code:
+                type: string
+              reason:
+                type: string
+    PrintFilesResponse:
+      type: object
+      properties:
+        exam_id:
+          type: string
+          format: uuid
+        generated_at:
+          type: string
+          format: date-time
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                enum:
+                  - BOOKLET
+                  - BUBBLE_SHEET
+                  - ANSWER_KEY
+              variant_id:
+                type: string
+                format: uuid
+                nullable: true
+              variant_code:
+                type: string
+                nullable: true
+              file_name:
+                type: string
+              file_size:
+                type: integer
+              download_url:
+                type: string
+              expires_at:
+                type: string
+                format: date-time
     ExamStats:
       type: object
       properties:

@@ -110,7 +110,7 @@ export function SubmissionReceiptView({
             to="/my-results"
             className={buttonVariants({ variant: 'outline', size: 'default', className: 'gap-2' })}
           >
-            <Award aria-hidden="true" className="size-4" />
+            <Award aria-hidden="true" className="size-6" />
             <span>Kết quả thi của tôi</span>
           </Link>
           <Button
@@ -118,7 +118,7 @@ export function SubmissionReceiptView({
             onClick={onBackToExams}
             className="gap-2 bg-brand-600 text-white hover:bg-brand-700"
           >
-            <ArrowLeft aria-hidden="true" className="size-4" />
+            <ArrowLeft aria-hidden="true" className="size-6" />
             <span>Về danh sách kỳ thi</span>
           </Button>
         </div>

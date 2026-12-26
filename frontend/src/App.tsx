@@ -11,6 +11,7 @@ import { LoginPage } from './features/auth/pages/LoginPage';
 import { CatalogPage } from './features/catalog/pages/CatalogPage';
 import { ExamDetailPage } from './features/exams/pages/ExamDetailPage';
 import { ExamsPage } from './features/exams/pages/ExamsPage';
+import { OmrScanDetailPage } from './features/omr/pages/OmrScanDetailPage';
 import { QuestionBankPage } from './features/questions/pages/QuestionBankPage';
 import { QuestionEditorPage } from './features/questions/pages/QuestionEditorPage';
 import { StudentExamSessionPage } from './features/student-exams/pages/StudentExamSessionPage';
@@ -91,6 +92,14 @@ export function AppRoutes() {
             element={
               <RequireRole allowedRoles={['ADMIN', 'TEACHER']}>
                 <ExamDetailPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="exams/:examId/omr/scans/:scanId"
+            element={
+              <RequireRole allowedRoles={['ADMIN', 'TEACHER']}>
+                <OmrScanDetailPage />
               </RequireRole>
             }
           />

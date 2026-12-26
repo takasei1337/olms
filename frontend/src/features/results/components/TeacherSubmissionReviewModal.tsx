@@ -94,7 +94,7 @@ export function TeacherSubmissionReviewModal({
             className="rounded-xl border border-semantic-error/30 bg-semantic-error-bg p-4 text-xs text-semantic-error"
           >
             <div className="flex items-start gap-2.5">
-              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div className="flex-1 space-y-2">
                 <p className="font-medium">
                   {getReadableErrorMessage(error, 'Không thể tải chi tiết bài chấm.')}
@@ -109,7 +109,7 @@ export function TeacherSubmissionReviewModal({
                   onClick={() => setReloadTick((v) => v + 1)}
                   className="bg-surface-card text-text-primary"
                 >
-                  <RefreshCw aria-hidden="true" className="size-3.5" />
+                  <RefreshCw aria-hidden="true" className="size-5" />
                   <span>Tải lại bài chấm</span>
                 </Button>
               </div>

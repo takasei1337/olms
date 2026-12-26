@@ -122,6 +122,8 @@ export type AnswerSpec =
 export interface QuestionRecord {
   id: string;
   lesson_id: string | null;
+  chapter_id?: string | null;
+  subject_id?: string | null;
   type_id: string;
   status: QuestionStatus;
   ai_check_status: string;

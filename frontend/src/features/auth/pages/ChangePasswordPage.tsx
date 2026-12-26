@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Info, KeyRound, Loader2 } from 'lucide-react';
+import { AlertCircle, Info, KeyRound, Loader2 } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
 import { ApiError } from '../../../api/client';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
 import { changePasswordApi } from '../auth.api';
@@ -116,39 +115,29 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <div className="flex flex-col justify-between gap-2 border-b border-surface-border pb-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
-            Đổi mật khẩu cá nhân
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Cập nhật mật khẩu cho tài khoản{' '}
-            <strong className="font-mono font-semibold text-text-primary">
-              @{user?.username}
-            </strong>
-          </p>
-        </div>
-        <Link
-          to="/"
-          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'self-start sm:self-auto')}
-        >
-          <ArrowLeft aria-hidden="true" className="size-3.5" />
-          <span>Quay về Tổng quan</span>
-        </Link>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <div className="border-b border-surface-border pb-4">
+        <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
+          Đổi mật khẩu cá nhân
+        </h1>
+        <p className="mt-1 text-sm text-text-secondary">
+          Cập nhật mật khẩu cho tài khoản{' '}
+          <strong className="break-all font-mono font-semibold text-text-primary">
+            @{user?.username}
+          </strong>
+        </p>
       </div>
 
       <section aria-label="Biểu mẫu đổi mật khẩu">
         <Card className="border-surface-border bg-surface-card shadow-sm">
-          <CardContent className="p-6">
+          <CardContent className="p-4 sm:p-6">
             <div className="mb-5 flex items-start gap-2.5 rounded-md border border-brand-500/30 bg-semantic-info-bg p-3.5 text-xs leading-relaxed text-text-primary">
               <Info
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-200"
+                className="mt-0.5 size-6 shrink-0 text-brand-600 dark:text-brand-200"
               />
               <div>
-                <p className="font-semibold">Lưu ý khi đổi mật khẩu:</p>
-                <p className="mt-1 text-pretty text-text-secondary">
+                <p className="leading-relaxed text-pretty text-text-secondary">
                   Bạn sẽ bị đăng xuất khỏi mọi thiết bị và cần đăng nhập lại bằng mật khẩu mới.
                 </p>
               </div>
@@ -160,7 +149,7 @@ export function ChangePasswordPage() {
                 className="mb-5 rounded-md border border-semantic-error/30 bg-semantic-error-bg p-3.5 text-xs text-semantic-error"
               >
                 <div className="flex items-start gap-2">
-                  <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-pretty">{submitError.message}</p>
                     <TechnicalDetails code={submitError.code} traceId={submitError.traceId} />
@@ -170,39 +159,45 @@ export function ChangePasswordPage() {
             ) : null}
 
             <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <PasswordInput
-                label="Mật khẩu hiện tại"
-                name="current_password"
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => {
-                  setCurrentPassword(e.target.value);
-                  if (fieldErrors.currentPassword) {
-                    setFieldErrors((prev) => ({ ...prev, currentPassword: undefined }));
-                  }
-                }}
-                disabled={isSubmitting}
-                placeholder="Nhập mật khẩu đang sử dụng"
-                error={fieldErrors.currentPassword}
-              />
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start">
+                <div className="space-y-4 md:col-span-7">
+                  <PasswordInput
+                    label="Mật khẩu hiện tại"
+                    name="current_password"
+                    autoComplete="current-password"
+                    value={currentPassword}
+                    onChange={(e) => {
+                      setCurrentPassword(e.target.value);
+                      if (fieldErrors.currentPassword) {
+                        setFieldErrors((prev) => ({ ...prev, currentPassword: undefined }));
+                      }
+                    }}
+                    disabled={isSubmitting}
+                    placeholder="Nhập mật khẩu đang sử dụng"
+                    error={fieldErrors.currentPassword}
+                  />
 
-              <PasswordInput
-                label="Mật khẩu mới"
-                name="new_password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(e) => {
-                  setNewPassword(e.target.value);
-                  if (fieldErrors.newPassword) {
-                    setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
-                  }
-                }}
-                disabled={isSubmitting}
-                placeholder="Nhập mật khẩu mới"
-                error={fieldErrors.newPassword}
-              />
+                  <PasswordInput
+                    label="Mật khẩu mới"
+                    name="new_password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (fieldErrors.newPassword) {
+                        setFieldErrors((prev) => ({ ...prev, newPassword: undefined }));
+                      }
+                    }}
+                    disabled={isSubmitting}
+                    placeholder="Nhập mật khẩu mới"
+                    error={fieldErrors.newPassword}
+                  />
+                </div>
 
-              <PasswordRequirements password={newPassword} />
+                <div className="md:col-span-5 md:pt-1">
+                  <PasswordRequirements password={newPassword} />
+                </div>
+              </div>
 
               <PasswordInput
                 label="Xác nhận mật khẩu mới"
@@ -230,12 +225,12 @@ export function ChangePasswordPage() {
                 <Button type="submit" disabled={isSubmitting} className="font-semibold">
                   {isSubmitting ? (
                     <>
-                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      <Loader2 aria-hidden="true" className="size-6 animate-spin" />
                       <span>Đang đổi mật khẩu...</span>
                     </>
                   ) : (
                     <>
-                      <KeyRound aria-hidden="true" className="size-4" />
+                      <KeyRound aria-hidden="true" className="size-6" />
                       <span>Đổi mật khẩu</span>
                     </>
                   )}

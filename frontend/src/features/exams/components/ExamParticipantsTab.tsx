@@ -8,7 +8,6 @@ import {
   Loader2,
   Lock,
   RotateCcw,
-  Search,
   Trash2,
   Upload,
   UserPlus,
@@ -17,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import {
   Select,
   SelectContent,
@@ -101,6 +101,8 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
     outcome: ParticipantCredentialOutcome;
     mode: 'enroll' | 'reset';
   } | null>(null);
+  const [pendingExportFormat, setPendingExportFormat] =
+    useState<ExportCredentialsFormat | null>(null);
 
   // Reset Password Reason Modal
   const [resetTarget, setResetTarget] = useState<ParticipantRecord | null>(
@@ -155,13 +157,16 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
           },
           signal
         );
+        if (signal?.aborted) return;
         setParticipants(res.data || []);
         setMeta(res.meta || null);
       } catch (err) {
-        if ((err as { name?: string })?.name === 'AbortError') return;
+        if ((err as { name?: string })?.name === 'AbortError' || signal?.aborted) return;
         setLoadError(err);
       } finally {
-        setIsLoading(false);
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [exam.id, debouncedQuery, statusFilter, page, pageSize]
@@ -278,6 +283,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
     setExportingFormat(format);
     try {
       const res = await exportParticipantsCredentialsApi(exam.id, format);
+      setPendingExportFormat(null);
       const downloadHref = resolveApiDownloadUrl(res.data.download_url);
       const link = document.createElement('a');
       link.href = downloadHref;
@@ -289,7 +295,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
 
       setFeedbackBanner({
         type: 'success',
-        message: `Đang tải xuống tệp danh sách tài khoản (${format}): ${res.data.file_name}. Lưu ý tệp xuất không bao gồm mật khẩu đã mã hóa.`,
+        message: `Đã cấp lại mật khẩu mới cho toàn bộ thí sinh và đang tải xuống tệp (${format}): ${res.data.file_name}.`,
       });
     } catch (err) {
       setExportError(err);
@@ -316,9 +322,9 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
           role="status"
           className="flex items-start gap-2.5 rounded-lg border border-surface-border bg-surface-muted/40 px-4 py-3 text-xs text-text-secondary"
         >
-          <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <Lock aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <span>
-            Kỳ thi đã qua giai đoạn chuẩn bị trước giờ thi, nên chức năng ghi danh, import, đặt lại mật khẩu và xóa thí sinh đã được khóa. Bạn vẫn có thể theo dõi và xuất danh sách đối chiếu.
+            Đã khóa ghi danh, xóa thí sinh và cấp lại mật khẩu.
           </span>
         </div>
       ) : null}
@@ -336,12 +342,12 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
             {feedbackBanner.type === 'success' ? (
               <CheckCircle2
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
             ) : (
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
             )}
             <span className="font-medium leading-relaxed">
@@ -351,7 +357,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="shrink-0 text-[11px] font-semibold underline hover:opacity-80"
+            className="shrink-0 text-[12px] font-semibold underline hover:opacity-80"
           >
             Đóng
           </button>
@@ -363,7 +369,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
           role="alert"
           className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
         >
-          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="font-medium">
               {exportError instanceof ApiError
@@ -380,10 +386,25 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
         </div>
       ) : null}
 
-      {/* Filter + Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-text-primary">Danh sách thí sinh</h2>
+          <p className="text-xs text-text-secondary">Mỗi thí sinh có một tài khoản riêng để thi và xem kết quả.</p>
+        </div>
+        {canMutatePreStart && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsImportOpen(true)} className="min-h-10 bg-surface-card">
+              <Upload aria-hidden="true" /> Nhập CSV/XLSX
+            </Button>
+            <Button size="sm" onClick={handleOpenEnroll} className="min-h-10">
+              <UserPlus aria-hidden="true" /> Ghi danh
+            </Button>
+          </div>
+        )}
+      </div>
       <Card className="border-surface-border bg-surface-card shadow-sm">
         <CardContent className="space-y-3 p-4">
-          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-end">
+          <div className="flex flex-col justify-between gap-3 xl:flex-row xl:items-end">
             <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label
@@ -392,19 +413,13 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                 >
                   Tìm kiếm thí sinh
                 </label>
-                <div className="relative">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-text-muted"
-                  />
-                  <Input
-                    id={`${idPrefix}-search`}
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Tìm theo MSSV hoặc họ tên..."
-                    className="h-9 bg-surface-card pl-8 text-xs text-text-primary"
-                  />
-                </div>
+                <SearchInput
+                  id={`${idPrefix}-search`}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Tìm theo MSSV hoặc họ tên..."
+                  className="text-xs"
+                />
               </div>
 
               <div>
@@ -426,7 +441,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                   >
                     <SelectTrigger
                       id={`${idPrefix}-status`}
-                      className="h-9 bg-surface-card text-xs text-text-primary"
+                      className="min-h-10 bg-surface-card text-xs text-text-primary"
                     >
                       <SelectValue placeholder="Tất cả trạng thái" />
                     </SelectTrigger>
@@ -455,85 +470,43 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                         setPage(1);
                       }}
                       aria-label="Đặt lại bộ lọc thí sinh"
-                      className="h-9 shrink-0 px-2.5 text-xs"
+                      className="min-h-10 shrink-0 px-2.5 text-xs"
                     >
-                      <RotateCcw aria-hidden="true" className="size-3.5" />
+                      <RotateCcw aria-hidden="true" className="size-5" />
                     </Button>
                   ) : null}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              {canMutatePreStart ? (
-                <>
+            {canMutatePreStart && participants.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {(['XLSX', 'PDF'] as const).map((format) => (
                   <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleOpenEnroll}
-                    className="h-9 gap-1.5 text-xs font-semibold"
-                  >
-                    <UserPlus aria-hidden="true" className="size-3.5" />
-                    <span>Ghi danh thí sinh</span>
-                  </Button>
-                  <Button
-                    type="button"
+                    key={format}
                     variant="outline"
                     size="sm"
-                    onClick={() => setIsImportOpen(true)}
-                    className="h-9 gap-1.5 text-xs font-medium"
+                    disabled={exportingFormat !== null}
+                    onClick={() => setPendingExportFormat(format)}
+                    className="min-h-12 bg-surface-card"
                   >
-                    <Upload aria-hidden="true" className="size-3.5" />
-                    <span>Import CSV / XLSX</span>
+                    {exportingFormat === format ? (
+                      <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+                    ) : (
+                      <Download aria-hidden="true" />
+                    )}
+                    Xuất {format}
                   </Button>
-                </>
-              ) : null}
-
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={exportingFormat !== null || participants.length === 0}
-                onClick={() => handleExportCredentials('XLSX')}
-                className="h-9 gap-1.5 text-xs font-medium"
-              >
-                {exportingFormat === 'XLSX' ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin"
-                  />
-                ) : (
-                  <Download aria-hidden="true" className="size-3.5" />
-                )}
-                <span>Xuất XLSX</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={exportingFormat !== null || participants.length === 0}
-                onClick={() => handleExportCredentials('PDF')}
-                className="h-9 gap-1.5 text-xs font-medium"
-              >
-                {exportingFormat === 'PDF' ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin"
-                  />
-                ) : (
-                  <Download aria-hidden="true" className="size-3.5" />
-                )}
-                <span>Xuất PDF</span>
-              </Button>
-            </div>
+                ))}
+              </div>
+            )}
           </div>
-
-          <p className="flex items-center gap-1.5 text-[11px] text-text-secondary">
-            <Info aria-hidden="true" className="size-3.5 shrink-0" />
-            <span>
-              Tệp xuất XLSX/PDF dùng để đối chiếu tên đăng nhập và mã đề phòng thi (không bao gồm mật khẩu khởi tạo theo chuẩn P-01).
-            </span>
-          </p>
+          {canMutatePreStart && participants.length > 0 && (
+            <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <Info aria-hidden="true" className="size-4 shrink-0" />
+              Xuất tài khoản ra XLSX hoặc PDF sẽ cấp mật khẩu mới cho tất cả thí sinh.
+            </p>
+          )}
         </CardContent>
       </Card>
 
@@ -550,7 +523,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               variant="outline"
               size="sm"
               onClick={() => loadParticipants()}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Thử lại
             </Button>
@@ -562,7 +535,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
       <Card className="overflow-hidden border-surface-border bg-surface-card shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+            <thead className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
               <tr>
                 <th scope="col" className="w-32 px-4 py-3">
                   MSSV
@@ -598,7 +571,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                       <Skeleton className="h-5 w-24" />
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <Skeleton className="ml-auto h-7 w-36" />
+                      <Skeleton className="ml-auto min-h-10 h-auto py-1 w-36" />
                     </td>
                   </tr>
                 ))
@@ -617,7 +590,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                       <p className="text-xs text-text-secondary">
                         {hasFilters
                           ? 'Hãy thử thay đổi từ khóa MSSV/họ tên hoặc trạng thái.'
-                          : 'Ghi danh lẻ từng thí sinh hoặc import hàng loạt từ tệp CSV/XLSX.'}
+                          : !canMutatePreStart ? null : 'Ghi danh từng người hoặc nhập danh sách từ tệp CSV/XLSX.'}
                       </p>
                     </div>
                   </td>
@@ -631,8 +604,17 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                       key={p.id}
                       className="transition-colors hover:bg-surface-muted/30"
                     >
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-text-primary">
-                        {p.student_code}
+                      <td className="px-4 py-3 text-xs font-semibold text-text-primary">
+                        <div className="font-mono">{p.student_code}</div>
+                        {p.username ? (
+                          <div
+                            className="mt-1 flex items-center gap-1 font-mono text-[12px] font-normal text-text-secondary"
+                            title="Tên đăng nhập phòng thi của thí sinh"
+                          >
+                            <span className="text-[11px] uppercase text-text-muted">TK:</span>
+                            <span className="select-all font-semibold text-brand">{p.username}</span>
+                          </div>
+                        ) : null}
                       </td>
                       <td className="px-3 py-3 text-xs font-medium text-text-primary">
                         {p.full_name_snapshot}
@@ -649,16 +631,17 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                             <Button
                               type="button"
                               variant="outline"
-                              size="sm"
+                              size="icon"
                               onClick={() => {
                                 setResetTarget(p);
                                 setResetReason('');
                                 setResetError(null);
                               }}
-                              className="h-7 gap-1 px-2.5 text-[11px] font-medium"
+                              aria-label={`Đặt lại mật khẩu thí sinh ${p.full_name_snapshot}`}
+                              title="Đặt lại mật khẩu"
+                              className="size-9"
                             >
-                              <KeyRound aria-hidden="true" className="size-3" />
-                              <span>Đặt lại mật khẩu</span>
+                              <KeyRound aria-hidden="true" className="size-4" />
                             </Button>
                             <Button
                               type="button"
@@ -675,13 +658,13 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                                   ? 'Xóa thí sinh khỏi kỳ thi'
                                   : 'Chỉ xóa được thí sinh ở trạng thái Đã ghi danh'
                               }
-                              className="h-7 w-7 p-0 text-text-secondary hover:text-semantic-danger"
+                              className="h-10 w-10 p-0 text-text-secondary hover:text-semantic-danger"
                             >
-                              <Trash2 aria-hidden="true" className="size-3.5" />
+                              <Trash2 aria-hidden="true" className="size-5" />
                             </Button>
                           </div>
                         ) : (
-                          <span className="text-[11px] text-text-muted">
+                          <span className="text-[12px] text-text-muted">
                             Chỉ xem
                           </span>
                         )}
@@ -713,7 +696,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
         isOpen={isEnrollOpen}
         onClose={() => setIsEnrollOpen(false)}
         isBusy={isEnrolling}
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-2xl"
         title="Ghi danh thí sinh mới"
         description="Hệ thống tự động tạo hoặc liên kết tài khoản sinh viên và cấp mật khẩu khởi tạo 1 lần."
       >
@@ -725,7 +708,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
             >
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium">
@@ -758,7 +741,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               placeholder="Ví dụ: 20225001"
               maxLength={30}
               disabled={isEnrolling}
-              className="h-9 bg-surface-card font-mono text-xs"
+              className="min-h-10 bg-surface-card font-mono text-xs"
             />
           </div>
 
@@ -776,7 +759,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               placeholder="Ví dụ: Nguyễn Văn An"
               maxLength={150}
               disabled={isEnrolling}
-              className="h-9 bg-surface-card text-xs"
+              className="min-h-10 bg-surface-card text-xs"
             />
           </div>
 
@@ -795,7 +778,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               placeholder="sinhvien@example.edu.vn"
               maxLength={150}
               disabled={isEnrolling}
-              className="h-9 bg-surface-card text-xs"
+              className="min-h-10 bg-surface-card text-xs"
             />
           </div>
 
@@ -806,7 +789,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               size="sm"
               onClick={() => setIsEnrollOpen(false)}
               disabled={isEnrolling}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Hủy
             </Button>
@@ -814,10 +797,10 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               type="submit"
               size="sm"
               disabled={isEnrolling}
-              className="h-8 gap-1.5 text-xs font-semibold"
+              className="min-h-9 gap-1.5 text-xs font-semibold"
             >
               {isEnrolling ? (
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
               ) : null}
               <span>Xác nhận ghi danh</span>
             </Button>
@@ -830,7 +813,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
         isOpen={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
         isBusy={isResetting}
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-2xl"
         title="Đặt lại mật khẩu thí sinh"
         description="Hệ thống sẽ cấp một mật khẩu mới duy nhất cho thí sinh và ghi nhận nhật ký kiểm toán."
       >
@@ -840,7 +823,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               <p className="font-semibold text-text-primary">
                 {resetTarget.full_name_snapshot}
               </p>
-              <p className="font-mono text-[11px] text-text-secondary">
+              <p className="font-mono text-[12px] text-text-secondary">
                 MSSV: {resetTarget.student_code}
               </p>
             </div>
@@ -852,7 +835,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               >
                 <AlertCircle
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
+                  className="mt-0.5 size-6 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
@@ -892,7 +875,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                 size="sm"
                 onClick={() => setResetTarget(null)}
                 disabled={isResetting}
-                className="h-8 text-xs font-medium"
+                className="min-h-9 text-xs font-medium"
               >
                 Quay lại
               </Button>
@@ -900,12 +883,12 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                 type="submit"
                 size="sm"
                 disabled={isResetting}
-                className="h-8 gap-1.5 text-xs font-semibold"
+                className="min-h-9 gap-1.5 text-xs font-semibold"
               >
                 {isResetting ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-3.5 animate-spin"
+                    className="size-5 animate-spin"
                   />
                 ) : null}
                 <span>Cấp mật khẩu mới</span>
@@ -920,7 +903,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         isBusy={isDeleting}
-        maxWidthClass="max-w-md"
+        maxWidthClass="max-w-2xl"
         title="Xóa thí sinh khỏi kỳ thi"
         description="Thao tác chỉ thành công khi thí sinh chưa làm bài hoặc chưa phát sinh bài nộp."
       >
@@ -930,7 +913,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               <p className="font-semibold text-text-primary">
                 {deleteTarget.full_name_snapshot}
               </p>
-              <p className="font-mono text-[11px] text-text-secondary">
+              <p className="font-mono text-[12px] text-text-secondary">
                 MSSV: {deleteTarget.student_code}
               </p>
             </div>
@@ -942,7 +925,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               >
                 <AlertCircle
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
+                  className="mt-0.5 size-6 shrink-0"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
@@ -967,7 +950,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                 size="sm"
                 onClick={() => setDeleteTarget(null)}
                 disabled={isDeleting}
-                className="h-8 text-xs font-medium"
+                className="min-h-9 text-xs font-medium"
               >
                 Quay lại
               </Button>
@@ -976,12 +959,12 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                 size="sm"
                 variant="destructive"
                 disabled={isDeleting}
-                className="h-8 gap-1.5 text-xs font-semibold"
+                className="min-h-9 gap-1.5 text-xs font-semibold"
               >
                 {isDeleting ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-3.5 animate-spin"
+                    className="size-5 animate-spin"
                   />
                 ) : null}
                 <span>Xóa thí sinh</span>
@@ -1004,6 +987,63 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
         mode={credentialOutcome?.mode || 'enroll'}
         onClose={() => setCredentialOutcome(null)}
       />
+
+      <AccessibleModal
+        isOpen={Boolean(pendingExportFormat)}
+        onClose={() => {
+          if (!exportingFormat) setPendingExportFormat(null);
+        }}
+        title={`Cấp lại mật khẩu & Xuất ${pendingExportFormat || ''}`}
+        description="Thao tác này sẽ đổi mật khẩu mới cho toàn bộ thí sinh trong kỳ thi."
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg p-3 text-xs text-text-primary">
+            <p className="font-semibold text-semantic-warning">
+              Lưu ý trước khi xuất
+            </p>
+            <p className="mt-1 leading-relaxed">
+              Mật khẩu cũ của toàn bộ thí sinh sẽ được thay bằng mật khẩu mới. Tệp{' '}
+              <strong>{pendingExportFormat}</strong> tải xuống chỉ gồm 3 cột:{' '}
+              <strong>Họ và tên</strong>, <strong>Tài khoản</strong>,{' '}
+              <strong>Mật khẩu</strong>.
+            </p>
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={exportingFormat !== null}
+              onClick={() => setPendingExportFormat(null)}
+              className="min-h-10 text-xs font-medium"
+            >
+              Hủy
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={exportingFormat !== null || !pendingExportFormat}
+              onClick={() => {
+                if (pendingExportFormat) {
+                  void handleExportCredentials(pendingExportFormat);
+                }
+              }}
+              className="min-h-10 gap-2 text-sm font-semibold"
+            >
+              {exportingFormat ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-5 animate-spin"
+                />
+              ) : (
+                <Download aria-hidden="true" className="size-5" />
+              )}
+              <span>Xác nhận đổi MK &amp; Tải {pendingExportFormat}</span>
+            </Button>
+          </div>
+        </div>
+      </AccessibleModal>
     </div>
   );
 }

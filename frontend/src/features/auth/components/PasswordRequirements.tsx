@@ -33,7 +33,7 @@ export function PasswordRequirements({ password, id }: PasswordRequirementsProps
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="font-medium text-text-primary">Yêu cầu mật khẩu</span>
         <span
-          className={`font-mono text-[11px] tabular-nums ${
+          className={`font-mono text-[12px] tabular-nums ${
             hasTyped && checks.isValid
               ? 'font-semibold text-semantic-success'
               : 'text-text-secondary'
@@ -60,12 +60,12 @@ export function PasswordRequirements({ password, id }: PasswordRequirementsProps
               {hasTyped && rule.passed ? (
                 <Check
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 text-semantic-success"
+                  className="size-5 shrink-0 text-semantic-success"
                 />
               ) : (
                 <Circle
                   aria-hidden="true"
-                  className="size-3.5 shrink-0 text-text-secondary/70"
+                  className="size-5 shrink-0 text-text-secondary/70"
                 />
               )}
               <span>

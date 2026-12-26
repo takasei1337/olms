@@ -21,6 +21,9 @@ export interface StudentExamListItem {
   total_score: number | null;
   result_visibility_mode: ExamResultVisibilityMode;
   created_by: string;
+  participant_status?: string | null;
+  submission_status?: string | null;
+  submitted_at?: string | null;
 }
 
 export interface StudentChoiceOption {

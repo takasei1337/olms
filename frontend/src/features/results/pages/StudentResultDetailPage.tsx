@@ -1,22 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
   AlertCircle,
-  ArrowLeft,
-  CheckCircle2,
-  CircleDot,
   EyeOff,
   Info,
   Lock,
-  MinusCircle,
   RefreshCw,
-  XCircle,
 } from 'lucide-react';
 import { ApiError } from '../../../api/client';
-import { Button, buttonVariants } from '../../../components/ui/button';
+import { Button } from '../../../components/ui/button';
+import { SummaryStrip } from '@/components/ui/SummaryStrip';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
-import { cn } from '../../../lib/utils';
 import { getMyResultByExamApi, getMyResultReviewApi } from '../results.api';
 import type {
   ExamResultParticipantStatus,
@@ -148,14 +143,7 @@ export function StudentResultDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
-          <Link
-            to="/my-results"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary"
-          >
-            <ArrowLeft aria-hidden="true" className="size-3.5" />
-            <span>Quay lại Kết quả thi của tôi</span>
-          </Link>
-          <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
             {effectiveSummary?.exam_name || 'Chi tiết kết quả kỳ thi'}
           </h1>
         </div>
@@ -169,7 +157,7 @@ export function StudentResultDetailPage() {
         >
           <RefreshCw
             aria-hidden="true"
-            className={`size-3.5 ${loading || reviewLoading ? 'animate-spin' : ''}`}
+            className={`size-5 ${loading || reviewLoading ? 'animate-spin' : ''}`}
           />
           <span>Làm mới</span>
         </Button>
@@ -212,7 +200,7 @@ export function StudentResultDetailPage() {
           {/* Summary / Policy Banner */}
           {!isAvailable ? (
             <div className="rounded-xl border border-surface-border bg-surface-card p-6 shadow-xs sm:p-8">
-              <div className="mx-auto max-w-lg text-center">
+              <div className="mx-auto max-w-3xl text-center">
                 <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-surface-border bg-surface-muted text-text-secondary">
                   {effectiveSummary.result_published ? (
                     <EyeOff aria-hidden="true" className="size-6" />
@@ -240,20 +228,13 @@ export function StudentResultDetailPage() {
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                  <Link
-                    to="/my-results"
-                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-                  >
-                    <ArrowLeft aria-hidden="true" className="size-3.5" />
-                    <span>Về danh sách kết quả</span>
-                  </Link>
                   <Button
                     type="button"
                     size="sm"
                     onClick={() => setReloadTick((v) => v + 1)}
                     className="bg-brand-600 text-white hover:bg-brand-700"
                   >
-                    <RefreshCw aria-hidden="true" className="size-3.5" />
+                    <RefreshCw aria-hidden="true" className="size-5" />
                     <span>Kiểm tra lại</span>
                   </Button>
                 </div>
@@ -272,16 +253,16 @@ export function StudentResultDetailPage() {
                   </div>
                   <p className="text-xs leading-relaxed text-text-secondary">
                     {visibility === 'SCORE_ONLY'
-                      ? 'Giảng viên hiện chỉ mở xem tổng điểm cho kỳ thi này.'
+                      ? 'Nếu cần phúc khảo, hãy liên hệ giảng viên phụ trách.'
                       : visibility === 'SCORE_AND_STATUS'
-                        ? 'Bạn có thể xem tổng điểm và trạng thái Đúng / Sai từng câu; đáp án chi tiết đang được ẩn.'
+                        ? 'Bạn có thể xem kết quả từng câu. Nội dung câu hỏi và đáp án đang được ẩn.'
                         : 'Bạn có thể xem đầy đủ điểm số, bài làm đã chọn, đáp án đúng và giải thích từng câu.'}
                   </p>
                 </div>
 
-                <div className="shrink-0 rounded-xl border border-brand-500/25 bg-semantic-info-bg/50 px-5 py-3 text-left sm:text-right">
-                  <span className="block text-[11px] font-medium text-text-secondary">
-                    Tổng điểm đạt được
+                <div className="shrink-0 text-left sm:text-right">
+                  <span className="block text-[12px] font-medium text-text-secondary">
+                    Tổng điểm
                   </span>
                   <div className="mt-0.5 flex items-baseline gap-1 font-mono">
                     <span className="text-3xl font-bold tabular-nums text-brand-600 dark:text-brand-300">
@@ -294,18 +275,9 @@ export function StudentResultDetailPage() {
                 </div>
               </div>
 
-              {visibility === 'SCORE_ONLY' ? (
-                <div className="flex items-start gap-3 rounded-xl border border-semantic-info/30 bg-semantic-info-bg px-4 py-3.5 text-xs text-semantic-info">
-                  <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-                  <p className="leading-relaxed">
-                    Chế độ <strong className="font-semibold">Chỉ hiện tổng điểm</strong> không hiển thị danh sách câu hỏi và đáp án. Nếu cần phúc khảo chi tiết, vui lòng liên hệ trực tiếp giảng viên phụ trách.
-                  </p>
-                </div>
-              ) : null}
-
               {reviewNotice ? (
                 <div className="flex items-start gap-3 rounded-xl border border-semantic-warning/30 bg-semantic-warning-bg px-4 py-3.5 text-xs text-semantic-warning">
-                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                  <Info aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
                   <p>{reviewNotice}</p>
                 </div>
               ) : null}
@@ -321,66 +293,24 @@ export function StudentResultDetailPage() {
                   </div>
                 ) : review ? (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                      <div className="rounded-xl border border-semantic-success/30 bg-semantic-success-bg/50 px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-semantic-success">
-                          <CheckCircle2 aria-hidden="true" className="size-3.5" />
-                          <span>Câu đúng</span>
-                        </div>
-                        <p className="mt-1 font-mono text-xl font-bold tabular-nums text-text-primary">
-                          {statusCounts.CORRECT}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-semantic-warning/30 bg-semantic-warning-bg/50 px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-semantic-warning">
-                          <CircleDot aria-hidden="true" className="size-3.5" />
-                          <span>Đúng một phần</span>
-                        </div>
-                        <p className="mt-1 font-mono text-xl font-bold tabular-nums text-text-primary">
-                          {statusCounts.PARTIAL}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-semantic-error/30 bg-semantic-error-bg/50 px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-semantic-error">
-                          <XCircle aria-hidden="true" className="size-3.5" />
-                          <span>Câu sai</span>
-                        </div>
-                        <p className="mt-1 font-mono text-xl font-bold tabular-nums text-text-primary">
-                          {statusCounts.WRONG}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-surface-border bg-surface-card px-4 py-3">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
-                          <MinusCircle aria-hidden="true" className="size-3.5" />
-                          <span>Bỏ trống</span>
-                        </div>
-                        <p className="mt-1 font-mono text-xl font-bold tabular-nums text-text-primary">
-                          {statusCounts.BLANK}
-                        </p>
-                      </div>
-                    </div>
+                    <SummaryStrip items={[
+                      { label: 'Đúng', value: statusCounts.CORRECT, className: 'text-semantic-success' },
+                      { label: 'Đúng một phần', value: statusCounts.PARTIAL, className: 'text-semantic-warning' },
+                      { label: 'Sai', value: statusCounts.WRONG, className: 'text-semantic-error' },
+                      { label: 'Bỏ trống', value: statusCounts.BLANK },
+                    ]} />
 
                     {visibility === 'SCORE_AND_STATUS' ? (
                       <div className="space-y-4">
-                        <div className="flex items-start gap-2.5 rounded-xl border border-surface-border bg-surface-muted/70 px-4 py-3 text-xs text-text-secondary">
-                          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-muted" />
-                          <p className="leading-relaxed">
-                            Kỳ thi đang bật chế độ <strong className="text-text-primary">Điểm &amp; trạng thái câu</strong>: hiển thị tổng điểm và kết quả Đúng / Sai từng câu; nội dung câu hỏi, đáp án đúng và giải thích đang được ẩn.
-                          </p>
-                        </div>
-
-                        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs sm:p-5">
+                        <div className="rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5">
                           <h2 className="text-sm font-semibold text-text-primary">
                             Trạng thái từng câu ({review.answers.length} câu)
                           </h2>
-                          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+                          <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
                             {review.answers.map((ans) => (
                               <div
                                 key={ans.position}
-                                className="flex flex-col items-start justify-between gap-2 rounded-lg border border-surface-border bg-surface-canvas p-3"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted p-3 sm:flex-col sm:items-start"
                               >
                                 <span className="font-mono text-xs font-semibold tabular-nums text-text-primary">
                                   Câu {ans.position}

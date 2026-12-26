@@ -1,4 +1,5 @@
 const crypto = require('node:crypto');
+const path = require('node:path');
 const ExcelJS = require('exceljs');
 const PDFDocument = require('pdfkit');
 const supabase = require('../config/supabase');
@@ -9,6 +10,16 @@ const PRE_START_EXAM_STATUSES = ['DRAFT', 'GENERATED', 'PUBLISHED'];
 const VALID_PARTICIPANT_STATUSES = ['REGISTERED', 'IN_PROGRESS', 'COMPLETED'];
 const IMPORT_PREVIEW_TTL_MS = 15 * 60 * 1000;
 const EXPORT_URL_TTL_MS = 5 * 60 * 1000;
+const ONE_TIME_CREDENTIAL_EXPORTS = new Map();
+
+function purgeExpiredCredentialExports() {
+    const now = Date.now();
+    for (const [key, entry] of ONE_TIME_CREDENTIAL_EXPORTS.entries()) {
+        if (!entry || entry.expiresAtMs <= now) {
+            ONE_TIME_CREDENTIAL_EXPORTS.delete(key);
+        }
+    }
+}
 
 function getSigningSecret() {
     return process.env.JWT_ACCESS_SECRET || 'olms-dev-export-signing-secret';
@@ -26,6 +37,7 @@ async function cleanupExpiredPreviewsAsync() {
 }
 
 function formatParticipant(row) {
+    const user = Array.isArray(row.users) ? row.users[0] : row.users;
     return {
         id: row.id,
         exam_id: row.exam_id,
@@ -33,6 +45,7 @@ function formatParticipant(row) {
         student_profile_id: row.student_profile_id,
         student_code: row.student_code,
         full_name_snapshot: row.full_name_snapshot,
+        username: user?.username ?? row.username ?? null,
         variant_id: row.variant_id ?? null,
         status: row.status,
         attendance_status: row.attendance_status ?? 'NOT_MARKED'
@@ -199,7 +212,7 @@ async function listParticipants(examId, {q = '', status = null, page = 1, pageSi
     let query = supabase
         .from('participants')
         .select(
-            'id, exam_id, student_user_id, student_profile_id, student_code, full_name_snapshot, variant_id, status, attendance_status',
+            'id, exam_id, student_user_id, student_profile_id, student_code, full_name_snapshot, variant_id, status, attendance_status, users:student_user_id(username)',
             {count: 'exact'}
         )
         .eq('exam_id', examId)
@@ -360,7 +373,7 @@ async function enrollParticipant(exam, {student_code, full_name, email = null}, 
     });
 
     return {
-        participant: formatParticipant(participantRow),
+        participant: formatParticipant({ ...participantRow, username }),
         username,
         initial_password
     };
@@ -646,6 +659,7 @@ async function commitParticipantImport(exam, importToken, actorUserId, requestMe
     let createdCount = 0;
     let skippedDuplicateCount = 0;
     let invalidCount = 0;
+    const issuedCredentials = [];
 
     try {
         const validRows = [];
@@ -871,6 +885,14 @@ async function commitParticipantImport(exam, importToken, actorUserId, requestMe
                     // Non-blocking audit fallback
                 }
                 createdCount += participantRecords.length;
+                for (let i = 0; i < participantRecords.length; i++) {
+                    issuedCredentials.push({
+                        student_code: participantRecords[i].student_code,
+                        full_name: participantRecords[i].full_name_snapshot,
+                        username: userRecords[i].username,
+                        initial_password: passwords[i]
+                    });
+                }
             }
         }
     } catch (err) {
@@ -903,7 +925,8 @@ async function commitParticipantImport(exam, importToken, actorUserId, requestMe
     return {
         created_count: createdCount,
         skipped_duplicate_count: skippedDuplicateCount,
-        invalid_count: invalidCount
+        invalid_count: invalidCount,
+        issued_credentials: issuedCredentials
     };
 }
 
@@ -1033,15 +1056,242 @@ function verifyExportToken(token) {
     }
 }
 
+async function buildBulkResetCredentialsFile(exam, format, records) {
+    const examTitle = exam?.name
+        ? `${exam.code ? `[${exam.code}] ` : ''}${exam.name}`
+        : `Kỳ thi ${exam.id}`;
+
+    if (format === 'PDF') {
+        const fontRegularPath = path.resolve(__dirname, '../../assets/fonts/DejaVuSans.ttf');
+        const fontBoldPath = path.resolve(__dirname, '../../assets/fonts/DejaVuSans-Bold.ttf');
+
+        const buffer = await new Promise((resolve, reject) => {
+            const doc = new PDFDocument({margin: 36, size: 'A4'});
+            const chunks = [];
+            doc.on('data', chunk => chunks.push(chunk));
+            doc.on('end', () => resolve(Buffer.concat(chunks)));
+            doc.on('error', reject);
+
+            doc.registerFont('DejaVu', fontRegularPath);
+            doc.registerFont('DejaVu-Bold', fontBoldPath);
+
+            const pageLeft = 36;
+            const tableWidth = 523;
+            const cols = [
+                {label: 'Họ và tên', key: 'full_name', width: 193, align: 'left'},
+                {label: 'Tài khoản', key: 'username', width: 205, align: 'left'},
+                {label: 'Mật khẩu', key: 'password', width: 125, align: 'left'}
+            ];
+
+            doc.font('DejaVu-Bold').fontSize(13).fillColor('#0F172A')
+                .text('DANH SÁCH TÀI KHOẢN & MẬT KHẨU THÍ SINH', pageLeft, 36);
+            doc.font('DejaVu').fontSize(9.5).fillColor('#334155')
+                .text(examTitle, pageLeft, 55, {width: tableWidth});
+            doc.fontSize(8.5).fillColor('#64748B')
+                .text(`Tổng số: ${records.length} thí sinh · Mật khẩu mới đã được cấp lại cho toàn bộ danh sách.`, pageLeft, 71, {width: tableWidth});
+
+            let y = 94;
+            const rowHeight = 22;
+            const headerHeight = 24;
+
+            const drawTableHeader = (startY) => {
+                doc.save();
+                doc.rect(pageLeft, startY, tableWidth, headerHeight).fill('#1E3A8A');
+                doc.font('DejaVu-Bold').fontSize(9).fillColor('#FFFFFF');
+                let x = pageLeft;
+                for (const col of cols) {
+                    doc.text(col.label, x + 6, startY + 7, {
+                        width: col.width - 12,
+                        align: col.align,
+                        lineBreak: false,
+                        ellipsis: true
+                    });
+                    x += col.width;
+                }
+                doc.restore();
+                return startY + headerHeight;
+            };
+
+            y = drawTableHeader(y);
+
+            records.forEach((rec, rowIdx) => {
+                if (y + rowHeight > doc.page.height - 36) {
+                    doc.addPage();
+                    y = drawTableHeader(36);
+                }
+
+                if (rowIdx % 2 === 1) {
+                    doc.save();
+                    doc.rect(pageLeft, y, tableWidth, rowHeight).fill('#F8FAFC');
+                    doc.restore();
+                }
+
+                doc.save();
+                doc.rect(pageLeft, y, tableWidth, rowHeight).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
+                doc.font('DejaVu').fontSize(8.5).fillColor('#0F172A');
+                let x = pageLeft;
+                for (const col of cols) {
+                    const val = rec[col.key] !== undefined && rec[col.key] !== '' ? String(rec[col.key]) : '—';
+                    doc.text(val, x + 6, y + 6, {
+                        width: col.width - 12,
+                        align: col.align,
+                        lineBreak: false,
+                        ellipsis: true
+                    });
+                    x += col.width;
+                }
+                doc.restore();
+                y += rowHeight;
+            });
+
+            doc.end();
+        });
+
+        return {
+            buffer,
+            contentType: 'application/pdf',
+            fileName: `credentials_${sanitizeSlug(exam.code, 20) || 'exam'}.pdf`
+        };
+    }
+
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'OLMS';
+    const sheet = workbook.addWorksheet('Tài khoản thí sinh', {
+        views: [{state: 'frozen', ySplit: 1}]
+    });
+    sheet.columns = [
+        {header: 'Họ và tên', key: 'full_name', width: 32},
+        {header: 'Tài khoản', key: 'username', width: 32},
+        {header: 'Mật khẩu', key: 'password', width: 20}
+    ];
+    sheet.getColumn(3).numFmt = '@';
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+        cell.font = {name: 'Calibri', size: 11, bold: true, color: {argb: 'FFFFFFFF'}};
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1E3A8A'}};
+        cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+        cell.border = {
+            top: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            bottom: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            left: {style: 'thin', color: {argb: 'FF3B5998'}},
+            right: {style: 'thin', color: {argb: 'FF3B5998'}}
+        };
+    });
+
+    records.forEach((rec, index) => {
+        const row = sheet.addRow(rec);
+        row.height = 22;
+        const fillColor = index % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+        row.eachCell((cell) => {
+            cell.font = {name: 'Calibri', size: 11, color: {argb: 'FF0F172A'}};
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: fillColor}};
+            cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+            cell.border = {
+                top: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                bottom: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                left: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                right: {style: 'thin', color: {argb: 'FFE2E8F0'}}
+            };
+        });
+    });
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    return {
+        buffer,
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileName: `credentials_${sanitizeSlug(exam.code, 20) || 'exam'}.xlsx`
+    };
+}
+
 async function createCredentialsExportLink(exam, format, actorUserId, baseUrl, requestMeta = {}) {
+    if (!PRE_START_EXAM_STATUSES.includes(exam.status)) {
+        const err = new Error(`Chỉ có thể cấp lại mật khẩu mới và xuất danh sách khi kỳ thi ở trạng thái trước khi bắt đầu (${exam.status}).`);
+        err.code = 'INVALID_EXAM_STATUS';
+        err.status = 409;
+        throw err;
+    }
+
+    const {data: rows, error} = await supabase
+        .from('participants')
+        .select(`
+            id,
+            student_user_id,
+            student_code,
+            full_name_snapshot,
+            users!fk_participants_student_user_id ( id, username )
+        `)
+        .eq('exam_id', exam.id)
+        .is('deleted_at', null)
+        .order('student_code', {ascending: true});
+
+    if (error) throw error;
+
+    const participants = rows ?? [];
+    if (participants.length === 0) {
+        const err = new Error('Kỳ thi chưa có thí sinh nào để cấp mật khẩu và xuất danh sách.');
+        err.code = 'NO_PARTICIPANTS';
+        err.status = 400;
+        throw err;
+    }
+
+    const passwords = participants.map(() => generateRandomPassword(12));
+    const passwordHashes = new Array(participants.length);
+    for (let start = 0; start < passwords.length; start += 8) {
+        const chunk = passwords.slice(start, start + 8);
+        const hashedChunk = await Promise.all(chunk.map(pw => hashPassword(pw)));
+        for (let j = 0; j < hashedChunk.length; j++) {
+            passwordHashes[start + j] = hashedChunk[j];
+        }
+    }
+
+    const now = new Date().toISOString();
+    for (let start = 0; start < participants.length; start += 8) {
+        const end = Math.min(participants.length, start + 8);
+        await Promise.all(
+            Array.from({length: end - start}, (_, offset) => {
+                const idx = start + offset;
+                const p = participants[idx];
+                return supabase
+                    .from('users')
+                    .update({
+                        password_hash: passwordHashes[idx],
+                        updated_at: now
+                    })
+                    .eq('id', p.student_user_id)
+                    .is('deleted_at', null)
+                    .then(({error: updErr}) => {
+                        if (updErr) throw updErr;
+                    });
+            })
+        );
+    }
+
+    const exportRecords = participants.map((p, idx) => {
+        const userObj = Array.isArray(p.users) ? p.users[0] : p.users;
+        return {
+            full_name: p.full_name_snapshot || '',
+            username: userObj?.username || '',
+            password: passwords[idx]
+        };
+    });
+
+    const builtFile = await buildBulkResetCredentialsFile(exam, format, exportRecords);
+
+    purgeExpiredCredentialExports();
     const expiresAtMs = Date.now() + EXPORT_URL_TTL_MS;
     const expiresAt = new Date(expiresAtMs).toISOString();
-    const ext = format === 'PDF' ? 'pdf' : 'xlsx';
-    const safeExamCode = sanitizeSlug(exam.code, 20) || 'exam';
-    const fileName = `credentials_${safeExamCode}.${ext}`;
+    const exportId = crypto.randomUUID();
+    ONE_TIME_CREDENTIAL_EXPORTS.set(exportId, {
+        ...builtFile,
+        examId: exam.id,
+        expiresAtMs
+    });
 
     const token = signExportPayload({
         exam_id: exam.id,
+        export_id: exportId,
         format,
         actor_id: actorUserId,
         exp: expiresAtMs
@@ -1051,12 +1301,13 @@ async function createCredentialsExportLink(exam, format, actorUserId, baseUrl, r
 
     await recordAuditLog({
         actorUserId,
-        action: 'PARTICIPANTS_CREDENTIALS_EXPORTED',
+        action: 'PARTICIPANTS_CREDENTIALS_BULK_RESET_EXPORT',
         entityName: 'exams',
         entityId: exam.id,
         newValue: {
             format,
-            file_name: fileName,
+            file_name: builtFile.fileName,
+            reset_count: participants.length,
             expires_at: expiresAt
         },
         requestMeta
@@ -1065,97 +1316,34 @@ async function createCredentialsExportLink(exam, format, actorUserId, baseUrl, r
     return {
         download_url: downloadUrl,
         expires_at: expiresAt,
-        file_name: fileName
+        file_name: builtFile.fileName
     };
 }
 
 async function buildCredentialsExportFile(examId, token) {
+    purgeExpiredCredentialExports();
     const payload = verifyExportToken(token);
-    if (!payload || payload.exam_id !== examId) {
+    if (!payload || payload.exam_id !== examId || !payload.export_id) {
         const err = new Error('Invalid or expired download token.');
         err.code = 'INVALID_DOWNLOAD_TOKEN';
         err.status = 401;
         throw err;
     }
 
-    const {data: rows, error} = await supabase
-        .from('participants')
-        .select(`
-            student_code,
-            full_name_snapshot,
-            seat_no,
-            status,
-            users!fk_participants_student_user_id ( username ),
-            exam_variants ( variant_code )
-        `)
-        .eq('exam_id', examId)
-        .is('deleted_at', null)
-        .order('student_code', {ascending: true});
-
-    if (error) throw error;
-
-    // P-01: NEVER include password or password_hash
-    const records = (rows ?? []).map(r => {
-        const userObj = Array.isArray(r.users) ? r.users[0] : r.users;
-        const variantObj = Array.isArray(r.exam_variants) ? r.exam_variants[0] : r.exam_variants;
-        return {
-            username: userObj?.username ?? '',
-            student_code: r.student_code,
-            full_name: r.full_name_snapshot,
-            seat_no: r.seat_no ?? '',
-            variant_code: variantObj?.variant_code ?? '',
-            status: r.status
-        };
-    });
-
-    if (payload.format === 'PDF') {
-        const buffer = await new Promise((resolve, reject) => {
-            const doc = new PDFDocument({margin: 40, size: 'A4'});
-            const chunks = [];
-            doc.on('data', chunk => chunks.push(chunk));
-            doc.on('end', () => resolve(Buffer.concat(chunks)));
-            doc.on('error', reject);
-
-            doc.fontSize(14).text('OLMS Exam Participant Credentials (No Passwords)', {align: 'left'});
-            doc.moveDown(0.5);
-            doc.fontSize(10).text(`Exam ID: ${examId}`);
-            doc.text(`Generated at: ${new Date().toISOString()}`);
-            doc.moveDown(1);
-
-            doc.fontSize(9).text('username | student_code | full_name | seat_no | variant_code | status');
-            doc.moveDown(0.3);
-            for (const rec of records) {
-                doc.text(`${rec.username} | ${rec.student_code} | ${rec.full_name} | ${rec.seat_no || '-'} | ${rec.variant_code || '-'} | ${rec.status}`);
-            }
-            doc.end();
-        });
-
-        return {
-            buffer,
-            contentType: 'application/pdf',
-            fileName: 'credentials.pdf'
-        };
+    const cached = ONE_TIME_CREDENTIAL_EXPORTS.get(payload.export_id);
+    if (!cached || cached.examId !== examId) {
+        const err = new Error('Liên kết tải tệp mật khẩu đã hết hạn hoặc đã được sử dụng. Vui lòng bấm Xuất lại.');
+        err.code = 'DOWNLOAD_LINK_EXPIRED';
+        err.status = 410;
+        throw err;
     }
 
-    const workbook = new ExcelJS.Workbook();
-    const sheet = workbook.addWorksheet('Credentials');
-    sheet.columns = [
-        {header: 'username', key: 'username', width: 32},
-        {header: 'student_code', key: 'student_code', width: 18},
-        {header: 'full_name', key: 'full_name', width: 28},
-        {header: 'seat_no', key: 'seat_no', width: 12},
-        {header: 'variant_code', key: 'variant_code', width: 15},
-        {header: 'status', key: 'status', width: 15}
-    ];
-    for (const rec of records) {
-        sheet.addRow(rec);
-    }
-    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    ONE_TIME_CREDENTIAL_EXPORTS.delete(payload.export_id);
 
     return {
-        buffer,
-        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        fileName: 'credentials.xlsx'
+        buffer: cached.buffer,
+        contentType: cached.contentType,
+        fileName: cached.fileName
     };
 }
 
@@ -1226,9 +1414,278 @@ async function resetParticipantCredentials(exam, participantId, reason, actorUse
     });
 
     return {
-        participant: formatParticipant(participant),
+        participant: formatParticipant({ ...participant, username: user.username }),
         username: user.username,
         initial_password: newPassword
+    };
+}
+
+async function buildParticipantImportTemplateWorkbook(exam) {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'OLMS';
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Danh sách thí sinh', {
+        views: [{state: 'frozen', ySplit: 1}]
+    });
+
+    sheet.columns = [
+        {header: 'student_code', key: 'student_code', width: 20},
+        {header: 'full_name', key: 'full_name', width: 32},
+        {header: 'email', key: 'email', width: 34}
+    ];
+
+    // Keep student_code as text so leading zeroes are never stripped by Excel
+    sheet.getColumn(1).numFmt = '@';
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+        cell.font = {name: 'Calibri', size: 11, bold: true, color: {argb: 'FFFFFFFF'}};
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1E3A8A'}};
+        cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+        cell.border = {
+            top: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            bottom: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            left: {style: 'thin', color: {argb: 'FF3B5998'}},
+            right: {style: 'thin', color: {argb: 'FF3B5998'}}
+        };
+    });
+
+    const sampleRows = [
+        {student_code: 'SV2026001', full_name: 'Nguyễn Văn An', email: 'an.sv@example.edu.vn'},
+        {student_code: 'SV2026002', full_name: 'Trần Thị Bình', email: 'binh.sv@example.edu.vn'}
+    ];
+
+    sampleRows.forEach((item, index) => {
+        const row = sheet.addRow(item);
+        row.height = 22;
+        const fillColor = index % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+        row.eachCell((cell) => {
+            cell.font = {name: 'Calibri', size: 11, color: {argb: 'FF0F172A'}};
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: fillColor}};
+            cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+            cell.border = {
+                top: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                bottom: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                left: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                right: {style: 'thin', color: {argb: 'FFE2E8F0'}}
+            };
+        });
+    });
+
+    const guideSheet = workbook.addWorksheet('Hướng dẫn');
+    guideSheet.columns = [
+        {header: 'Cột / Quy tắc', key: 'field', width: 28},
+        {header: 'Mô tả chi tiết', key: 'desc', width: 92}
+    ];
+    const guideHeader = guideSheet.getRow(1);
+    guideHeader.height = 26;
+    guideHeader.eachCell((cell) => {
+        cell.font = {name: 'Calibri', size: 11, bold: true, color: {argb: 'FFFFFFFF'}};
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF334155'}};
+        cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+    });
+    [
+        {field: 'student_code (Bắt buộc)', desc: 'Mã số sinh viên (ví dụ: SV2026001 hoặc 20225123). Giữ định dạng văn bản để không mất số 0 đầu.'},
+        {field: 'full_name (Bắt buộc)', desc: 'Họ và tên đầy đủ của thí sinh (hỗ trợ tiếng Việt có dấu UTF-8).'},
+        {field: 'email (Tùy chọn)', desc: 'Email sinh viên; có thể để trống nếu chưa có.'},
+        {field: 'Lưu ý khi nhập', desc: 'Giữ nguyên tên 3 cột ở dòng 1 của sheet "Danh sách thí sinh" và xóa 2 dòng mẫu trước khi tải lên.'}
+    ].forEach((entry) => {
+        const r = guideSheet.addRow(entry);
+        const lineCount = Math.max(1, Math.ceil(entry.desc.length / 82));
+        r.height = Math.max(26, lineCount * 18 + 10);
+        r.eachCell((cell) => {
+            cell.font = {name: 'Calibri', size: 11};
+            cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1, wrapText: true};
+            cell.border = {
+                top: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                bottom: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                left: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                right: {style: 'thin', color: {argb: 'FFE2E8F0'}}
+            };
+        });
+    });
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const safeExamCode = sanitizeSlug(exam?.code, 20) || 'exam';
+
+    return {
+        buffer,
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileName: `mau-thi-sinh-${safeExamCode}.xlsx`
+    };
+}
+
+async function buildIssuedCredentialsWorkbook(examCode, credentials = []) {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = 'OLMS';
+    workbook.created = new Date();
+
+    const sheet = workbook.addWorksheet('Tài khoản mới', {
+        views: [{state: 'frozen', ySplit: 1}]
+    });
+
+    sheet.columns = [
+        {header: 'MSSV', key: 'student_code', width: 18},
+        {header: 'Họ và tên', key: 'full_name', width: 30},
+        {header: 'Tài khoản đăng nhập', key: 'username', width: 36},
+        {header: 'Mật khẩu tạm thời', key: 'initial_password', width: 24}
+    ];
+
+    // Force text format on all columns so Excel never strips leading zeros or turns @ passwords into links
+    for (let c = 1; c <= 4; c++) {
+        sheet.getColumn(c).numFmt = '@';
+    }
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 26;
+    headerRow.eachCell((cell) => {
+        cell.font = {name: 'Calibri', size: 11, bold: true, color: {argb: 'FFFFFFFF'}};
+        cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: 'FF1E3A8A'}};
+        cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+        cell.border = {
+            top: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            bottom: {style: 'thin', color: {argb: 'FF1E3A8A'}},
+            left: {style: 'thin', color: {argb: 'FF3B5998'}},
+            right: {style: 'thin', color: {argb: 'FF3B5998'}}
+        };
+    });
+
+    credentials.forEach((cred, index) => {
+        const row = sheet.addRow({
+            student_code: String(cred.student_code ?? ''),
+            full_name: String(cred.full_name ?? ''),
+            username: String(cred.username ?? ''),
+            initial_password: String(cred.initial_password ?? '')
+        });
+        row.height = 22;
+        const fillColor = index % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+        row.eachCell((cell, colNumber) => {
+            cell.font = {
+                name: colNumber === 2 ? 'Calibri' : 'Consolas',
+                size: colNumber === 2 ? 11 : 10.5,
+                bold: colNumber === 4,
+                color: {argb: colNumber === 4 ? 'FF1E3A8A' : 'FF0F172A'}
+            };
+            cell.fill = {type: 'pattern', pattern: 'solid', fgColor: {argb: fillColor}};
+            cell.alignment = {vertical: 'middle', horizontal: 'left', indent: 1};
+            cell.border = {
+                top: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                bottom: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                left: {style: 'thin', color: {argb: 'FFE2E8F0'}},
+                right: {style: 'thin', color: {argb: 'FFE2E8F0'}}
+            };
+        });
+    });
+
+    const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+    const safeExamCode = sanitizeSlug(examCode, 20) || 'exam';
+
+    return {
+        buffer,
+        contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileName: `tai-khoan-moi-${safeExamCode}.xlsx`
+    };
+}
+
+async function buildIssuedCredentialsPdf(exam, credentials = []) {
+    const fontRegularPath = path.resolve(__dirname, '../../assets/fonts/DejaVuSans.ttf');
+    const fontBoldPath = path.resolve(__dirname, '../../assets/fonts/DejaVuSans-Bold.ttf');
+    const examTitle = exam?.name
+        ? `${exam.code ? `[${exam.code}] ` : ''}${exam.name}`
+        : `Kỳ thi ${exam?.code || ''}`;
+
+    const buffer = await new Promise((resolve, reject) => {
+        const doc = new PDFDocument({margin: 36, size: 'A4'});
+        const chunks = [];
+        doc.on('data', chunk => chunks.push(chunk));
+        doc.on('end', () => resolve(Buffer.concat(chunks)));
+        doc.on('error', reject);
+
+        doc.registerFont('DejaVu', fontRegularPath);
+        doc.registerFont('DejaVu-Bold', fontBoldPath);
+
+        const pageLeft = 36;
+        const tableWidth = 523;
+        const cols = [
+            {label: 'MSSV', key: 'student_code', width: 90, align: 'left'},
+            {label: 'Họ và tên', key: 'full_name', width: 153, align: 'left'},
+            {label: 'Tài khoản đăng nhập', key: 'username', width: 165, align: 'left'},
+            {label: 'Mật khẩu tạm thời', key: 'initial_password', width: 115, align: 'left'}
+        ];
+
+        doc.font('DejaVu-Bold').fontSize(13).fillColor('#0F172A')
+            .text('DANH SÁCH TÀI KHOẢN & MẬT KHẨU MỚI CẤP', pageLeft, 36);
+        doc.font('DejaVu').fontSize(9.5).fillColor('#334155')
+            .text(examTitle, pageLeft, 55, {width: tableWidth});
+        doc.fontSize(8.5).fillColor('#64748B')
+            .text(`Tổng số: ${credentials.length} thí sinh · Mật khẩu tạm thời dùng để đăng nhập lần đầu.`, pageLeft, 71, {width: tableWidth});
+
+        let y = 94;
+        const rowHeight = 22;
+        const headerHeight = 24;
+
+        const drawHeader = (startY) => {
+            doc.save();
+            doc.rect(pageLeft, startY, tableWidth, headerHeight).fill('#1E3A8A');
+            doc.font('DejaVu-Bold').fontSize(8.5).fillColor('#FFFFFF');
+            let x = pageLeft;
+            for (const col of cols) {
+                doc.text(col.label, x + 5, startY + 7, {
+                    width: col.width - 10,
+                    align: col.align,
+                    lineBreak: false,
+                    ellipsis: true
+                });
+                x += col.width;
+            }
+            doc.restore();
+            return startY + headerHeight;
+        };
+
+        y = drawHeader(y);
+
+        credentials.forEach((cred, rowIdx) => {
+            if (y + rowHeight > doc.page.height - 36) {
+                doc.addPage();
+                y = drawHeader(36);
+            }
+
+            if (rowIdx % 2 === 1) {
+                doc.save();
+                doc.rect(pageLeft, y, tableWidth, rowHeight).fill('#F8FAFC');
+                doc.restore();
+            }
+
+            doc.save();
+            doc.rect(pageLeft, y, tableWidth, rowHeight).lineWidth(0.5).strokeColor('#CBD5E1').stroke();
+            let x = pageLeft;
+            cols.forEach((col, cIdx) => {
+                const val = cred[col.key] ? String(cred[col.key]) : '—';
+                doc.font(cIdx === 3 ? 'DejaVu-Bold' : 'DejaVu')
+                    .fontSize(8.2)
+                    .fillColor(cIdx === 3 ? '#1E3A8A' : '#0F172A')
+                    .text(val, x + 5, y + 6, {
+                        width: col.width - 10,
+                        align: col.align,
+                        lineBreak: false,
+                        ellipsis: true
+                    });
+                x += col.width;
+            });
+            doc.restore();
+            y += rowHeight;
+        });
+
+        doc.end();
+    });
+
+    const safeExamCode = sanitizeSlug(exam?.code, 20) || 'exam';
+    return {
+        buffer,
+        contentType: 'application/pdf',
+        fileName: `tai-khoan-moi-${safeExamCode}.pdf`
     };
 }
 
@@ -1243,6 +1700,9 @@ module.exports = {
     removeParticipant,
     createCredentialsExportLink,
     buildCredentialsExportFile,
+    buildParticipantImportTemplateWorkbook,
+    buildIssuedCredentialsWorkbook,
+    buildIssuedCredentialsPdf,
     resetParticipantCredentials,
     formatParticipant
 };

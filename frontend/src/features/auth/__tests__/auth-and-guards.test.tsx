@@ -143,6 +143,45 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
     expect(menuTrigger).toHaveFocus();
   });
 
+  it('opens an assigned exam from the overview without starting a submission', async () => {
+    const user = userEvent.setup();
+    const exam = {
+      id: 'math',
+      name: 'Giải tích',
+      code: 'MI 101',
+      status: 'PUBLISHED',
+      delivery_mode: 'ONLINE',
+      opens_at: '2027-01-14T02:00:00Z',
+      closes_at: '2027-01-14T04:00:00Z',
+      duration_minutes: 90,
+      total_questions: 30,
+      total_score: 10,
+    };
+    const requests: string[] = [];
+    vi.mocked(global.fetch).mockImplementation(async input => {
+      const url = String(input);
+      requests.push(url);
+      const data = url.endsWith('/auth/refresh')
+        ? { access_token: 'test', token_type: 'Bearer', expires_in: 900 }
+        : url.endsWith('/auth/me')
+          ? { id: 'student', username: 'sv', full_name: 'Minh An', role: 'STUDENT', status: 'ACTIVE' }
+          : [exam, { ...exam, id: 'english', code: 'FL102', name: 'Tiếng Anh', status: 'ENDED' }];
+      return createJsonResponse(200, { success: true, code: 'SUCCESS', data });
+    });
+
+    renderAppAt('/');
+    const link = await screen.findByRole('link', { name: /Giải tích/ });
+    expect(screen.queryByText('Tiếng Anh')).not.toBeInTheDocument();
+    await user.click(link);
+    const search = await screen.findByRole('searchbox');
+    expect(search).toHaveValue('MI 101');
+    expect(await screen.findByRole('heading', { name: 'Giải tích' })).toBeInTheDocument();
+    expect(screen.queryByText('Tiếng Anh')).not.toBeInTheDocument();
+    await user.clear(search);
+    expect(await screen.findByRole('heading', { name: 'Tiếng Anh' })).toBeInTheDocument();
+    expect(requests.some(url => url.endsWith('/session'))).toBe(false);
+  });
+
   it('redirects unauthenticated users to /login and logs in successfully', async () => {
     const user = userEvent.setup();
 
@@ -183,10 +222,12 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /Đăng nhập hệ thống OLMS/i })
+        screen.getByRole('heading', { name: /Đăng nhập/i })
       ).toBeInTheDocument();
     });
 
+    await user.click(screen.getByRole('button', { name: /^Đăng nhập$/i }));
+    expect(screen.getByLabelText(/Tên đăng nhập/i)).toHaveFocus();
     await user.type(screen.getByLabelText(/Tên đăng nhập/i), 'teacher01');
     await user.type(screen.getByLabelText(/^Mật khẩu$/i), 'ValidPass!123');
     await user.click(screen.getByRole('button', { name: /^Đăng nhập$/i }));
@@ -309,7 +350,7 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /Đăng nhập hệ thống OLMS/i })
+        screen.getByRole('heading', { name: /Đăng nhập/i })
       ).toBeInTheDocument();
     });
 
@@ -400,7 +441,7 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /Đăng nhập hệ thống OLMS/i })
+        screen.getByRole('heading', { name: /Đăng nhập/i })
       ).toBeInTheDocument();
     });
 

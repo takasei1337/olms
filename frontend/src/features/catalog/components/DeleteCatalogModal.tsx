@@ -8,9 +8,10 @@ import {
   deleteChapterApi,
   deleteLessonApi,
   deleteSubjectApi,
+  deleteTopicApi,
 } from '../catalog.api';
 
-export type CatalogDeleteTargetType = 'subject' | 'chapter' | 'lesson';
+export type CatalogDeleteTargetType = 'subject' | 'chapter' | 'lesson' | 'topic';
 
 export interface CatalogDeleteTarget {
   type: CatalogDeleteTargetType;
@@ -30,6 +31,7 @@ const TYPE_LABELS: Record<CatalogDeleteTargetType, string> = {
   subject: 'môn học',
   chapter: 'chương',
   lesson: 'bài học',
+  topic: 'chủ đề',
 };
 
 export function DeleteCatalogModal({
@@ -60,8 +62,10 @@ export function DeleteCatalogModal({
         await deleteSubjectApi(target.id);
       } else if (target.type === 'chapter') {
         await deleteChapterApi(target.id);
-      } else {
+      } else if (target.type === 'lesson') {
         await deleteLessonApi(target.id);
+      } else {
+        await deleteTopicApi(target.id);
       }
       onSuccess();
       onClose();
@@ -74,6 +78,10 @@ export function DeleteCatalogModal({
         } else if (err.code === 'LESSON_HAS_QUESTIONS') {
           setErrorMessage(
             'Không thể xóa bài học này vì đang có câu hỏi thuộc bài học. Vui lòng chuyển hoặc xóa câu hỏi trước.'
+          );
+        } else if (err.code === 'TOPIC_HAS_QUESTIONS') {
+          setErrorMessage(
+            'Không thể xóa chủ đề này vì đang có câu hỏi thuộc chủ đề. Vui lòng chuyển hoặc xóa câu hỏi trước.'
           );
         } else if (err.code === 'FORBIDDEN') {
           setErrorMessage(`Bạn không có quyền xóa ${typeLabel} này.`);
@@ -101,7 +109,7 @@ export function DeleteCatalogModal({
       onClose={onClose}
       title={`Xác nhận xóa ${typeLabel}`}
       isBusy={isDeleting}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         {errorMessage ? (
@@ -124,7 +132,7 @@ export function DeleteCatalogModal({
         <div className="flex items-start gap-3 rounded-md border border-semantic-warning/30 bg-semantic-warning-bg p-3.5 text-xs text-semantic-warning">
           <AlertTriangle
             aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-semantic-warning"
+            className="mt-0.5 size-6 shrink-0 text-semantic-warning"
           />
           <div className="space-y-1">
             <p className="font-semibold text-text-primary">
@@ -147,7 +155,7 @@ export function DeleteCatalogModal({
             size="sm"
             onClick={onClose}
             disabled={isDeleting}
-            className="h-9 text-xs"
+            className="min-h-10 text-xs"
           >
             Hủy
           </Button>
@@ -157,11 +165,11 @@ export function DeleteCatalogModal({
             size="sm"
             onClick={handleDelete}
             disabled={isDeleting}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isDeleting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>Đang xóa...</span>
               </>
             ) : (

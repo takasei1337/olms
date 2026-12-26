@@ -63,9 +63,9 @@ export function ExamRowActionsMenu({
           variant="outline"
           size="sm"
           aria-label={`Thao tác cho kỳ thi ${exam.name}`}
-          className="h-7 w-7 p-0"
+          className="h-10 w-10 p-0"
         >
-          <MoreHorizontal aria-hidden="true" className="size-3.5" />
+          <MoreHorizontal aria-hidden="true" className="size-5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52 text-xs">
@@ -73,21 +73,21 @@ export function ExamRowActionsMenu({
           onSelect={() => onOpenDetail(exam)}
           className="cursor-pointer text-xs"
         >
-          <FolderOpen aria-hidden="true" className="size-3.5 text-text-secondary" />
+          <FolderOpen aria-hidden="true" className="size-5 text-text-secondary" />
           <span>Chi tiết ma trận &amp; đề thi</span>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => onOpenParticipants(exam)}
           className="cursor-pointer text-xs"
         >
-          <Users aria-hidden="true" className="size-3.5 text-text-secondary" />
+          <Users aria-hidden="true" className="size-5 text-text-secondary" />
           <span>Quản lý thí sinh</span>
         </DropdownMenuItem>
         <DropdownMenuItem
           onSelect={() => onOpenResults(exam)}
           className="cursor-pointer text-xs"
         >
-          <BarChart3 aria-hidden="true" className="size-3.5 text-text-secondary" />
+          <BarChart3 aria-hidden="true" className="size-5 text-text-secondary" />
           <span>Kết quả &amp; Thống kê</span>
         </DropdownMenuItem>
 
@@ -96,7 +96,7 @@ export function ExamRowActionsMenu({
             onSelect={() => onEditDraft(exam)}
             className="cursor-pointer text-xs"
           >
-            <FileEdit aria-hidden="true" className="size-3.5 text-text-secondary" />
+            <FileEdit aria-hidden="true" className="size-5 text-text-secondary" />
             <span>Sửa thông tin kỳ thi</span>
           </DropdownMenuItem>
         ) : null}
@@ -106,7 +106,7 @@ export function ExamRowActionsMenu({
             onSelect={() => onLifecycleAction(exam, 'publish')}
             className="cursor-pointer text-xs text-semantic-success focus:text-semantic-success"
           >
-            <Globe aria-hidden="true" className="size-3.5" />
+            <Globe aria-hidden="true" className="size-5" />
             <span>Phát hành kỳ thi</span>
           </DropdownMenuItem>
         ) : null}
@@ -116,7 +116,7 @@ export function ExamRowActionsMenu({
             onSelect={() => onLifecycleAction(exam, 'start')}
             className="cursor-pointer text-xs text-brand-600 focus:text-brand-600 dark:text-brand-300"
           >
-            <PlayCircle aria-hidden="true" className="size-3.5" />
+            <PlayCircle aria-hidden="true" className="size-5" />
             <span>Bắt đầu kỳ thi</span>
           </DropdownMenuItem>
         ) : null}
@@ -126,7 +126,7 @@ export function ExamRowActionsMenu({
             onSelect={() => onLifecycleAction(exam, 'archive')}
             className="cursor-pointer text-xs"
           >
-            <Archive aria-hidden="true" className="size-3.5 text-text-secondary" />
+            <Archive aria-hidden="true" className="size-5 text-text-secondary" />
             <span>Lưu trữ kỳ thi</span>
           </DropdownMenuItem>
         ) : null}
@@ -139,7 +139,7 @@ export function ExamRowActionsMenu({
                 onSelect={() => onLifecycleAction(exam, 'cancel')}
                 className="cursor-pointer text-xs text-semantic-danger focus:text-semantic-danger"
               >
-                <Ban aria-hidden="true" className="size-3.5" />
+                <Ban aria-hidden="true" className="size-5" />
                 <span>Hủy kỳ thi</span>
               </DropdownMenuItem>
             ) : null}
@@ -148,7 +148,7 @@ export function ExamRowActionsMenu({
                 onSelect={() => onLifecycleAction(exam, 'delete')}
                 className="cursor-pointer text-xs text-semantic-danger focus:text-semantic-danger"
               >
-                <Trash2 aria-hidden="true" className="size-3.5" />
+                <Trash2 aria-hidden="true" className="size-5" />
                 <span>Xóa kỳ thi nháp</span>
               </DropdownMenuItem>
             ) : null}

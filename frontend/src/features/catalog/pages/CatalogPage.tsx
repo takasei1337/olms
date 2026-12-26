@@ -10,15 +10,15 @@ import {
   Pencil,
   Plus,
   RefreshCw,
-  Search,
   Tag,
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { Badge } from '@/components/ui/badge';
-import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingState } from '@/components/ui/LoadingState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,6 +45,7 @@ import {
 import { SubjectModal } from '../components/SubjectModal';
 import { ChapterModal } from '../components/ChapterModal';
 import { LessonModal } from '../components/LessonModal';
+import { TopicModal } from '../components/TopicModal';
 import {
   DeleteCatalogModal,
   type CatalogDeleteTarget,
@@ -108,6 +109,11 @@ export function CatalogPage() {
     isOpen: boolean;
     lesson: Lesson | null;
   }>({ isOpen: false, lesson: null });
+
+  const [topicModalState, setTopicModalState] = useState<{
+    isOpen: boolean;
+    topic: LessonTopic | null;
+  }>({ isOpen: false, topic: null });
 
   const [deleteTarget, setDeleteTarget] = useState<CatalogDeleteTarget | null>(
     null
@@ -309,8 +315,22 @@ export function CatalogPage() {
     user?.role === 'ADMIN' ||
     (user?.role === 'TEACHER' && selectedSubject?.created_by === user?.id);
 
+  const adjustSubjectsTotal = (delta: number) => {
+    setSubjectsMeta((prev) => {
+      if (!prev) return prev;
+      const totalItems = Math.max(0, prev.total_items + delta);
+      return {
+        ...prev,
+        total_items: totalItems,
+        total_pages:
+          prev.page_size > 0 ? Math.ceil(totalItems / prev.page_size) : prev.total_pages,
+      };
+    });
+  };
+
   // Callback after successful Subject save
   const handleSubjectSuccess = (saved: Subject) => {
+    const isExisting = subjects.some((s) => s.id === saved.id);
     setSubjects((prev) => {
       const idx = prev.findIndex((s) => s.id === saved.id);
       if (idx >= 0) {
@@ -320,6 +340,9 @@ export function CatalogPage() {
       }
       return [saved, ...prev];
     });
+    if (!isExisting) {
+      adjustSubjectsTotal(1);
+    }
     setSelectedSubjectId(saved.id);
   };
 
@@ -351,6 +374,19 @@ export function CatalogPage() {
     setSelectedLessonId(saved.id);
   };
 
+  // Callback after successful Topic save
+  const handleTopicSuccess = (saved: LessonTopic) => {
+    setTopics((prev) => {
+      const idx = prev.findIndex((t) => t.id === saved.id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = saved;
+        return next.sort((a, b) => a.order_no - b.order_no || a.code.localeCompare(b.code));
+      }
+      return [...prev, saved].sort((a, b) => a.order_no - b.order_no || a.code.localeCompare(b.code));
+    });
+  };
+
   // Callback after successful deletion
   const handleDeleteSuccess = () => {
     if (!deleteTarget) return;
@@ -358,6 +394,7 @@ export function CatalogPage() {
     if (deleteTarget.type === 'subject') {
       const remaining = subjects.filter((s) => s.id !== deleteTarget.id);
       setSubjects(remaining);
+      adjustSubjectsTotal(-1);
       if (selectedSubjectId === deleteTarget.id) {
         setSelectedSubjectId(remaining[0]?.id || null);
       }
@@ -367,12 +404,14 @@ export function CatalogPage() {
       if (selectedChapterId === deleteTarget.id) {
         setSelectedChapterId(remaining[0]?.id || null);
       }
-    } else {
+    } else if (deleteTarget.type === 'lesson') {
       const remaining = lessons.filter((l) => l.id !== deleteTarget.id);
       setLessons(remaining);
       if (selectedLessonId === deleteTarget.id) {
         setSelectedLessonId(remaining[0]?.id || null);
       }
+    } else {
+      setTopics((prev) => prev.filter((t) => t.id !== deleteTarget.id));
     }
   };
 
@@ -388,14 +427,11 @@ export function CatalogPage() {
   return (
     <div className="space-y-5">
       {/* Page Title & Actions */}
-      <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Môn học, Chương &amp; Bài học
+            Môn học, chương và bài học
           </h1>
-          <p className="mt-1 text-sm text-text-secondary">
-            Cấu trúc cây kiến thức phân cấp phục vụ biên soạn ngân hàng câu hỏi và sinh đề thi.
-          </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -405,12 +441,12 @@ export function CatalogPage() {
             size="sm"
             onClick={() => setReloadTick((value) => value + 1)}
             disabled={isLoadingSubjects}
-            className="h-9 gap-1.5 text-xs font-medium"
+            className="min-h-10 gap-2 text-sm font-medium"
           >
             <RefreshCw
               aria-hidden="true"
               className={cn(
-                'size-3.5 text-text-secondary',
+                'size-5 text-text-secondary',
                 isLoadingSubjects && 'animate-spin'
               )}
             />
@@ -421,9 +457,9 @@ export function CatalogPage() {
             type="button"
             size="sm"
             onClick={() => setSubjectModalState({ isOpen: true, subject: null })}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
-            <Plus aria-hidden="true" className="size-3.5" />
+            <Plus aria-hidden="true" className="size-5" />
             <span>Thêm môn học</span>
           </Button>
         </div>
@@ -442,7 +478,7 @@ export function CatalogPage() {
         className="flex flex-wrap items-center gap-2 rounded-md border border-surface-border bg-surface-card px-4 py-2.5 text-xs text-text-secondary"
       >
         <span className="flex items-center gap-1.5 font-medium text-text-primary">
-          <FolderTree aria-hidden="true" className="size-3.5 text-brand-600" />
+          <FolderTree aria-hidden="true" className="size-5 text-brand-600" />
           <span>Cây kiến thức:</span>
         </span>
 
@@ -542,37 +578,26 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <CardTitle className="flex items-center gap-2 text-sm font-bold text-text-primary">
-                <BookOpen aria-hidden="true" className="size-4 text-brand-600" />
+                <BookOpen aria-hidden="true" className="size-6 text-brand-600" />
                 <span>Môn học</span>
-                <Badge variant="outline" className="ml-1 text-[11px] tabular-nums">
+                <Badge variant="outline" className="ml-1 text-[12px] tabular-nums">
                   {subjectsMeta?.total_items ?? subjects.length}
                 </Badge>
               </CardTitle>
             </CardHeader>
 
             <CardContent className="space-y-3 p-3">
-              <div className="relative">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-3 top-2.5 size-3.5 text-text-secondary"
-                />
-                <Input
-                  type="search"
-                  aria-label="Tìm kiếm môn học"
-                  value={subjectSearch}
-                  onChange={(e) => setSubjectSearch(e.target.value)}
-                  placeholder="Tìm theo tên hoặc mã môn..."
-                  className="h-8 bg-surface-card pl-8 text-xs text-text-primary placeholder:text-text-secondary"
-                />
-              </div>
+              <SearchInput
+                aria-label="Tìm kiếm môn học"
+                value={subjectSearch}
+                onChange={(e) => setSubjectSearch(e.target.value)}
+                placeholder="Tìm theo tên hoặc mã môn..."
+                className="min-h-11 py-1.5 text-xs"
+              />
 
               <div className="max-h-[60vh] space-y-1 overflow-y-auto pr-1">
                 {isLoadingSubjects ? (
-                  <div className="space-y-2 p-1">
-                    <Skeleton className="h-14 w-full rounded-md" />
-                    <Skeleton className="h-14 w-full rounded-md" />
-                    <Skeleton className="h-14 w-full rounded-md" />
-                  </div>
+                  <LoadingState showSkeleton label="Đang tải danh sách môn học" className="min-h-[160px] p-4" />
                 ) : loadErrors.subjects ? (
                   <p className="p-4 text-sm text-text-secondary">Chưa tải được dữ liệu. Chọn “Thử lại” ở thông báo phía trên.</p>
                 ) : subjects.length === 0 ? (
@@ -617,13 +642,17 @@ export function CatalogPage() {
                               {s.code}
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-xs font-semibold text-text-primary">
-                            {s.name}
-                          </p>
-                          {s.description ? (
-                            <p className="mt-0.5 line-clamp-1 text-[11px] text-text-secondary">
-                              {s.description}
+                          <Tooltip content={s.name}>
+                            <p className="mt-0.5 truncate text-xs font-semibold text-text-primary">
+                              {s.name}
                             </p>
+                          </Tooltip>
+                          {s.description ? (
+                            <Tooltip content={s.description}>
+                              <p className="mt-0.5 line-clamp-1 text-[12px] text-text-secondary">
+                                {s.description}
+                              </p>
+                            </Tooltip>
                           ) : null}
                         </div>
 
@@ -639,7 +668,7 @@ export function CatalogPage() {
                                 aria-label={`Thao tác với môn học ${s.name}`}
                                 className="size-7 opacity-75 group-hover:opacity-100"
                               >
-                                <MoreVertical aria-hidden="true" className="size-3.5" />
+                                <MoreVertical aria-hidden="true" className="size-5" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -652,7 +681,7 @@ export function CatalogPage() {
                                 }
                                 disabled={!canEdit}
                               >
-                                <Pencil aria-hidden="true" className="mr-2 size-3.5" />
+                                <Pencil aria-hidden="true" className="mr-2 size-5" />
                                 <span>Chỉnh sửa môn</span>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -668,7 +697,7 @@ export function CatalogPage() {
                                 disabled={!canEdit}
                                 className="text-semantic-error focus:text-semantic-error"
                               >
-                                <Trash2 aria-hidden="true" className="mr-2 size-3.5" />
+                                <Trash2 aria-hidden="true" className="mr-2 size-5" />
                                 <span>Xóa môn học</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -707,11 +736,11 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <div className="flex items-center gap-2">
-                <Layers aria-hidden="true" className="size-4 text-brand-600" />
+                <Layers aria-hidden="true" className="size-6 text-brand-600" />
                 <CardTitle className="text-sm font-bold text-text-primary">
                   Chương
                 </CardTitle>
-                <Badge variant="outline" className="ml-1 text-[11px]">
+                <Badge variant="outline" className="ml-1 text-[12px]">
                   {chapters.length}
                 </Badge>
               </div>
@@ -728,7 +757,7 @@ export function CatalogPage() {
                     })
                   }
                   disabled={!canEditSelectedSubject}
-                  className="h-7 gap-1 px-2 text-[11px] font-semibold"
+                  className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-semibold"
                 >
                   <Plus aria-hidden="true" className="size-3" />
                   <span>Thêm chương</span>
@@ -742,10 +771,7 @@ export function CatalogPage() {
                   Vui lòng chọn một môn học ở cột bên trái để xem danh sách chương.
                 </div>
               ) : isLoadingChapters ? (
-                <div className="space-y-2 p-1">
-                  <Skeleton className="h-12 w-full rounded-md" />
-                  <Skeleton className="h-12 w-full rounded-md" />
-                </div>
+                <LoadingState showSkeleton label="Đang tải danh sách chương" className="min-h-[160px] p-4" />
               ) : loadErrors.chapters ? (
                   <p className="p-4 text-sm text-text-secondary">Chưa tải được dữ liệu. Chọn “Thử lại” ở thông báo phía trên.</p>
                 ) : chapters.length === 0 ? (
@@ -763,9 +789,9 @@ export function CatalogPage() {
                             chapter: null,
                           })
                         }
-                        className="h-8 text-xs font-semibold"
+                        className="min-h-9 text-xs font-semibold"
                       >
-                        <Plus aria-hidden="true" className="mr-1 size-3.5" />
+                        <Plus aria-hidden="true" className="mr-1 size-5" />
                         <span>Thêm chương đầu tiên</span>
                       </Button>
                     </div>
@@ -801,7 +827,7 @@ export function CatalogPage() {
                       >
                         <div className="min-w-0 flex-1 pr-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold text-text-secondary">
+                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-bold text-text-secondary">
                               #{ch.order_no}
                             </span>
                             {ch.code ? (
@@ -810,9 +836,11 @@ export function CatalogPage() {
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1 truncate text-xs font-semibold text-text-primary">
-                            {ch.name}
-                          </p>
+                          <Tooltip content={ch.name}>
+                            <p className="mt-1 truncate text-xs font-semibold text-text-primary">
+                              {ch.name}
+                            </p>
+                          </Tooltip>
                         </div>
 
                         <div
@@ -827,7 +855,7 @@ export function CatalogPage() {
                                 aria-label={`Thao tác với chương ${ch.name}`}
                                 className="size-7 opacity-75 group-hover:opacity-100"
                               >
-                                <MoreVertical aria-hidden="true" className="size-3.5" />
+                                <MoreVertical aria-hidden="true" className="size-5" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
@@ -840,7 +868,7 @@ export function CatalogPage() {
                                 }
                                 disabled={!canEditSelectedSubject}
                               >
-                                <Pencil aria-hidden="true" className="mr-2 size-3.5" />
+                                <Pencil aria-hidden="true" className="mr-2 size-5" />
                                 <span>Chỉnh sửa chương</span>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -856,7 +884,7 @@ export function CatalogPage() {
                                 disabled={!canEditSelectedSubject}
                                 className="text-semantic-error focus:text-semantic-error"
                               >
-                                <Trash2 aria-hidden="true" className="mr-2 size-3.5" />
+                                <Trash2 aria-hidden="true" className="mr-2 size-5" />
                                 <span>Xóa chương</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -883,11 +911,11 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <div className="flex items-center gap-2">
-                <FolderTree aria-hidden="true" className="size-4 text-brand-600" />
+                <FolderTree aria-hidden="true" className="size-6 text-brand-600" />
                 <CardTitle className="text-sm font-bold text-text-primary">
                   Bài học
                 </CardTitle>
-                <Badge variant="outline" className="ml-1 text-[11px]">
+                <Badge variant="outline" className="ml-1 text-[12px]">
                   {lessons.length}
                 </Badge>
               </div>
@@ -904,7 +932,7 @@ export function CatalogPage() {
                     })
                   }
                   disabled={!canEditSelectedSubject}
-                  className="h-7 gap-1 px-2 text-[11px] font-semibold"
+                  className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-semibold"
                 >
                   <Plus aria-hidden="true" className="size-3" />
                   <span>Thêm bài học</span>
@@ -918,10 +946,7 @@ export function CatalogPage() {
                   Vui lòng chọn một chương để xem danh sách bài học.
                 </div>
               ) : isLoadingLessons ? (
-                <div className="space-y-2 p-1">
-                  <Skeleton className="h-12 w-full rounded-md" />
-                  <Skeleton className="h-12 w-full rounded-md" />
-                </div>
+                <LoadingState showSkeleton label="Đang tải danh sách bài học" className="min-h-[160px] p-4" />
               ) : loadErrors.lessons ? (
                   <p className="p-4 text-sm text-text-secondary">Chưa tải được dữ liệu. Chọn “Thử lại” ở thông báo phía trên.</p>
                 ) : lessons.length === 0 ? (
@@ -939,9 +964,9 @@ export function CatalogPage() {
                             lesson: null,
                           })
                         }
-                        className="h-8 text-xs font-semibold"
+                        className="min-h-9 text-xs font-semibold"
                       >
-                        <Plus aria-hidden="true" className="mr-1 size-3.5" />
+                        <Plus aria-hidden="true" className="mr-1 size-5" />
                         <span>Thêm bài học đầu tiên</span>
                       </Button>
                     </div>
@@ -973,7 +998,7 @@ export function CatalogPage() {
                       >
                         <div className="min-w-0 flex-1 pr-2">
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-bold text-text-secondary">
+                            <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-bold text-text-secondary">
                               #{les.order_no}
                             </span>
                             {les.code ? (
@@ -982,9 +1007,11 @@ export function CatalogPage() {
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1 truncate text-xs font-semibold text-text-primary">
-                            {les.name}
-                          </p>
+                          <Tooltip content={les.name}>
+                            <p className="mt-1 truncate text-xs font-semibold text-text-primary">
+                              {les.name}
+                            </p>
+                          </Tooltip>
                         </div>
 
                         <div
@@ -999,14 +1026,14 @@ export function CatalogPage() {
                                 aria-label={`Thao tác với bài học ${les.name}`}
                                 className="size-7 opacity-75 group-hover:opacity-100"
                               >
-                                <MoreVertical aria-hidden="true" className="size-3.5" />
+                                <MoreVertical aria-hidden="true" className="size-5" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem
                                 onSelect={() => handleViewQuestionsOfLesson(les)}
                               >
-                                <HelpCircle aria-hidden="true" className="mr-2 size-3.5" />
+                                <HelpCircle aria-hidden="true" className="mr-2 size-5" />
                                 <span>Xem câu hỏi của bài</span>
                               </DropdownMenuItem>
                               <DropdownMenuItem
@@ -1018,7 +1045,7 @@ export function CatalogPage() {
                                 }
                                 disabled={!canEditSelectedSubject}
                               >
-                                <Pencil aria-hidden="true" className="mr-2 size-3.5" />
+                                <Pencil aria-hidden="true" className="mr-2 size-5" />
                                 <span>Chỉnh sửa bài học</span>
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -1034,7 +1061,7 @@ export function CatalogPage() {
                                 disabled={!canEditSelectedSubject}
                                 className="text-semantic-error focus:text-semantic-error"
                               >
-                                <Trash2 aria-hidden="true" className="mr-2 size-3.5" />
+                                <Trash2 aria-hidden="true" className="mr-2 size-5" />
                                 <span>Xóa bài học</span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
@@ -1049,49 +1076,112 @@ export function CatalogPage() {
               {/* Topics Details Panel for Selected Lesson */}
               {selectedLesson ? (
                 <div className="rounded-md border border-surface-border bg-surface-muted/40 p-3">
-                  <div className="flex items-center justify-between border-b border-surface-border pb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                      <Tag aria-hidden="true" className="size-3.5 text-brand-600" />
+                      <Tag aria-hidden="true" className="size-5 text-brand-600" />
                       <span>Chủ đề trong bài</span>
+                      <Badge variant="outline" className="text-[11px] tabular-nums">
+                        {topics.length}
+                      </Badge>
                     </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="default"
-                      onClick={() => handleViewQuestionsOfLesson(selectedLesson)}
-                      className="h-6 gap-1 px-2 text-[11px] font-semibold"
-                    >
-                      <HelpCircle aria-hidden="true" className="size-3" />
-                      <span>Ngân hàng câu hỏi</span>
-                    </Button>
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          setTopicModalState({ isOpen: true, topic: null })
+                        }
+                        disabled={!canEditSelectedSubject}
+                        className="h-6 gap-1 px-2 text-[12px] font-semibold"
+                      >
+                        <Plus aria-hidden="true" className="size-3" />
+                        <span>Thêm chủ đề</span>
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="default"
+                        onClick={() => handleViewQuestionsOfLesson(selectedLesson)}
+                        className="h-6 gap-1 px-2 text-[12px] font-semibold"
+                      >
+                        <HelpCircle aria-hidden="true" className="size-3" />
+                        <span>Ngân hàng câu hỏi</span>
+                      </Button>
+                    </div>
                   </div>
 
                   <div className="mt-2.5">
                     {isLoadingTopics ? (
-                      <div className="space-y-1.5">
-                        <Skeleton className="h-6 w-full rounded" />
-                        <Skeleton className="h-6 w-3/4 rounded" />
-                      </div>
+                      <LoadingState compact label="Đang tải danh sách chủ đề" />
                     ) : loadErrors.topics ? (
-                  <p className="p-4 text-sm text-text-secondary">Chưa tải được dữ liệu. Chọn “Thử lại” ở thông báo phía trên.</p>
-                ) : topics.length === 0 ? (
-                      <p className="text-center text-[11px] text-text-secondary">
-                        Chưa có chủ đề câu hỏi nào được gán cho bài học này.
+                      <p className="p-2 text-xs text-text-secondary">
+                        Chưa tải được dữ liệu. Chọn “Thử lại” ở thông báo phía trên.
+                      </p>
+                    ) : topics.length === 0 ? (
+                      <p className="py-2 text-center text-[12px] text-text-secondary">
+                        Chưa có chủ đề chuẩn nào cho bài học này.
+                        {canEditSelectedSubject
+                          ? ' Nhấn "Thêm chủ đề" để tạo danh sách cho giảng viên chọn khi soạn câu hỏi.'
+                          : ''}
                       </p>
                     ) : (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="space-y-1.5">
                         {topics.map((t) => (
-                          <span
-                            key={t.topic_tag}
-                            className="inline-flex items-center gap-1 rounded bg-surface-card px-2 py-1 text-[11px] font-medium text-text-primary shadow-sm ring-1 ring-surface-border"
+                          <div
+                            key={t.id || t.code}
+                            className="flex items-center justify-between gap-2 rounded bg-surface-card px-2.5 py-1.5 text-[12px] shadow-xs ring-1 ring-surface-border"
                           >
-                            <span className="font-mono text-brand-600">
-                              #{t.topic_tag}
-                            </span>
-                            <span className="text-text-secondary">
-                              ({t.active_questions}/{t.total_questions})
-                            </span>
-                          </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Tooltip content={t.name}>
+                                  <span className="truncate font-semibold text-text-primary">
+                                    {t.name}
+                                  </span>
+                                </Tooltip>
+                                <span className="font-mono text-[11px] text-brand-600 dark:text-brand-300">
+                                  #{t.code}
+                                </span>
+                                <span className="text-[11px] tabular-nums text-text-secondary">
+                                  ({t.active_questions}/{t.total_questions} câu)
+                                </span>
+                              </div>
+                            </div>
+
+                            {canEditSelectedSubject ? (
+                              <div className="flex shrink-0 items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Chỉnh sửa chủ đề ${t.name}`}
+                                  onClick={() =>
+                                    setTopicModalState({ isOpen: true, topic: t })
+                                  }
+                                  className="size-6 text-text-secondary hover:text-text-primary"
+                                >
+                                  <Pencil aria-hidden="true" className="size-3" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Xóa chủ đề ${t.name}`}
+                                  onClick={() =>
+                                    setDeleteTarget({
+                                      type: 'topic',
+                                      id: t.id,
+                                      name: t.name,
+                                      code: t.code,
+                                    })
+                                  }
+                                  className="size-6 text-text-secondary hover:text-semantic-error"
+                                >
+                                  <Trash2 aria-hidden="true" className="size-3" />
+                                </Button>
+                              </div>
+                            ) : null}
+                          </div>
                         ))}
                       </div>
                     )}
@@ -1134,6 +1224,18 @@ export function CatalogPage() {
           lesson={lessonModalState.lesson}
           defaultOrderNo={lessons.length + 1}
           onSuccess={handleLessonSuccess}
+        />
+      ) : null}
+
+      {selectedLesson ? (
+        <TopicModal
+          isOpen={topicModalState.isOpen}
+          onClose={() => setTopicModalState({ isOpen: false, topic: null })}
+          lessonId={selectedLesson.id}
+          lessonName={selectedLesson.name}
+          topic={topicModalState.topic}
+          defaultOrderNo={topics.length + 1}
+          onSuccess={handleTopicSuccess}
         />
       ) : null}
 

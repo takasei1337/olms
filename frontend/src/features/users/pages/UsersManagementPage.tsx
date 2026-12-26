@@ -1,19 +1,16 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Eye,
   RefreshCw,
-  Search,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { PaginationFooter } from '@/components/ui/PaginationFooter';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { Tooltip } from '@/components/ui/Tooltip';
 import {
   Select,
   SelectContent,
@@ -98,7 +95,7 @@ function FilterSelect({
       <Select value={value} onValueChange={onValueChange}>
         <SelectTrigger
           id={id}
-          className="h-9 bg-surface-card text-sm text-text-primary shadow-sm"
+          className="min-h-10 bg-surface-card text-sm text-text-primary shadow-sm"
         >
           <SelectValue />
         </SelectTrigger>
@@ -274,27 +271,13 @@ export function UsersManagementPage() {
   }, []);
 
   const currentUserId = currentUser?.id ?? '';
-  const totalPages = Math.max(1, Number.isFinite(meta.total_pages) ? meta.total_pages : 1);
-  const safeTotalItems = Number.isFinite(meta.total_items) ? meta.total_items : users.length;
-  const safePage = Number.isFinite(meta.page) ? meta.page : page;
-  const safePageSize = Number.isFinite(meta.page_size) ? meta.page_size : pageSize;
-  const startIndex =
-    safeTotalItems === 0 ? 0 : (safePage - 1) * safePageSize + 1;
-  const endIndex =
-    safeTotalItems === 0
-      ? 0
-      : Math.min(safeTotalItems, startIndex + users.length - 1);
-
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
-            Quản lý tài khoản người dùng
+            Quản lý tài khoản
           </h1>
-          <p className="mt-1 text-sm text-pretty text-text-secondary">
-            Tra cứu người dùng, tạo tài khoản Quản trị viên hoặc Giáo viên, khóa mở tài khoản và đặt lại mật khẩu.
-          </p>
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2.5">
@@ -304,12 +287,12 @@ export function UsersManagementPage() {
             size="sm"
             onClick={() => setRefreshTick((t) => t + 1)}
             disabled={isLoading}
-            className="h-9 gap-1.5 text-xs font-medium"
+            className="min-h-10 gap-2 text-sm font-medium"
           >
             <RefreshCw
               aria-hidden="true"
               className={cn(
-                'size-3.5 text-text-secondary',
+                'size-5 text-text-secondary',
                 isLoading && 'animate-spin'
               )}
             />
@@ -323,9 +306,9 @@ export function UsersManagementPage() {
               setFeedbackBanner(null);
               setFormState({ mode: 'create', user: null });
             }}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
-            <UserPlus aria-hidden="true" className="size-3.5" />
+            <UserPlus aria-hidden="true" className="size-5" />
             <span>Tạo tài khoản</span>
           </Button>
         </div>
@@ -337,7 +320,7 @@ export function UsersManagementPage() {
           className="flex items-start justify-between gap-3 rounded-md border border-semantic-success/30 bg-semantic-success-bg p-3.5 text-xs text-semantic-success"
         >
           <div className="flex items-start gap-2">
-            <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <CheckCircle2 aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <p className="font-medium text-pretty">{feedbackBanner.message}</p>
           </div>
           <Button
@@ -361,27 +344,19 @@ export function UsersManagementPage() {
               onSubmit={handleImmediateSearchSubmit}
               className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-12"
             >
-              <div className="sm:col-span-3 lg:col-span-5">
+              <div className="sm:col-span-3 lg:col-span-4">
                 <label
                   htmlFor={`${filterIdPrefix}-q`}
                   className="mb-1 block text-xs font-medium text-text-primary"
                 >
-                  Tìm kiếm theo tên đăng nhập hoặc họ tên
+                  Tìm kiếm
                 </label>
-                <div className="relative flex items-center">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 size-3.5 text-text-secondary"
-                  />
-                  <Input
-                    id={`${filterIdPrefix}-q`}
-                    type="search"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Nhập tên đăng nhập hoặc họ tên..."
-                    className="h-9 bg-surface-card pl-8 text-sm text-text-primary placeholder:text-text-secondary"
-                  />
-                </div>
+                <SearchInput
+                  id={`${filterIdPrefix}-q`}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Tên đăng nhập hoặc họ tên..."
+                />
               </div>
 
               <FilterSelect
@@ -405,12 +380,12 @@ export function UsersManagementPage() {
                   setPage(1);
                 }}
                 options={STATUS_FILTER_OPTIONS}
-                className="sm:col-span-1 lg:col-span-2"
+                className="sm:col-span-1 lg:col-span-3"
               />
 
               <FilterSelect
                 id={`${filterIdPrefix}-page-size`}
-                label="Số dòng / trang"
+                label="Hiển thị"
                 value={String(pageSize)}
                 onValueChange={(value) => {
                   setPageSize(Number(value));
@@ -472,7 +447,7 @@ export function UsersManagementPage() {
               variant="outline"
               size="sm"
               onClick={() => setRefreshTick((t) => t + 1)}
-              className="h-8 shrink-0 border-semantic-error/40 bg-surface-card text-xs font-semibold text-semantic-error hover:bg-semantic-error-bg hover:text-semantic-error"
+              className="min-h-9 shrink-0 border-semantic-error/40 bg-surface-card text-xs font-semibold text-semantic-error hover:bg-semantic-error-bg hover:text-semantic-error"
             >
               Thử lại
             </Button>
@@ -484,10 +459,7 @@ export function UsersManagementPage() {
       <section aria-label="Danh sách tài khoản" aria-busy={isLoading}>
         <Card className="overflow-hidden border-surface-border bg-surface-card shadow-sm">
           {isLoading && users.length === 0 ? (
-            <div role="status" className="p-5">
-              <p className="mb-3 text-xs font-medium text-text-secondary">
-                Đang tải danh sách tài khoản...
-              </p>
+            <div role="status" aria-label="Đang tải danh sách tài khoản" className="p-5">
               <div className="divide-y divide-surface-border rounded-md border border-surface-border">
                 {[1, 2, 3, 4, 5].map((row) => (
                   <div
@@ -499,8 +471,8 @@ export function UsersManagementPage() {
                     <Skeleton className="col-span-2 h-5 w-20 bg-surface-muted" />
                     <Skeleton className="col-span-1 h-5 w-20 bg-surface-muted" />
                     <div className="col-span-2 flex justify-end gap-2">
-                      <Skeleton className="h-7 w-20 bg-surface-muted" />
-                      <Skeleton className="h-7 w-16 bg-surface-muted" />
+                      <Skeleton className="min-h-10 h-auto py-1 w-20 bg-surface-muted" />
+                      <Skeleton className="min-h-10 h-auto py-1 w-16 bg-surface-muted" />
                     </div>
                   </div>
                 ))}
@@ -514,7 +486,7 @@ export function UsersManagementPage() {
                   ? 'Không tìm thấy tài khoản phù hợp với bộ lọc'
                   : 'Chưa có tài khoản nào trong danh sách'}
               </h2>
-              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-pretty text-text-secondary">
+              <p className="mx-auto mt-1.5 max-w-2xl text-xs leading-relaxed text-pretty text-text-secondary">
                 {hasActiveFilters
                   ? 'Hãy thử đổi từ khóa tìm kiếm, chọn lại vai trò/trạng thái hoặc xóa bộ lọc để xem toàn bộ danh sách.'
                   : 'Bắt đầu bằng cách tạo tài khoản Quản trị viên hoặc Giáo viên mới.'}
@@ -526,7 +498,7 @@ export function UsersManagementPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleResetFilters}
-                    className="h-8 text-xs font-medium"
+                    className="min-h-9 text-xs font-medium"
                   >
                     Xóa bộ lọc tìm kiếm
                   </Button>
@@ -535,9 +507,9 @@ export function UsersManagementPage() {
                     type="button"
                     size="sm"
                     onClick={() => setFormState({ mode: 'create', user: null })}
-                    className="h-8 gap-1.5 text-xs font-semibold"
+                    className="min-h-9 gap-1.5 text-xs font-semibold"
                   >
-                    <UserPlus aria-hidden="true" className="size-3.5" />
+                    <UserPlus aria-hidden="true" className="size-5" />
                     <span>Tạo tài khoản</span>
                   </Button>
                 )}
@@ -602,18 +574,17 @@ export function UsersManagementPage() {
                                 {row.full_name}
                               </span>
                               {isSelf ? (
-                                <span className="inline-flex items-center rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[11px] font-semibold text-brand-700 dark:text-brand-200">
+                                <span className="inline-flex items-center rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[12px] font-semibold text-brand-700 dark:text-brand-200">
                                   Bạn
                                 </span>
                               ) : null}
                             </div>
                             {row.email ? (
-                              <p
-                                className="mt-0.5 truncate text-xs text-text-secondary"
-                                title={row.email}
-                              >
-                                {row.email}
-                              </p>
+                              <Tooltip content={row.email}>
+                                <p className="mt-0.5 truncate text-xs text-text-secondary">
+                                  {row.email}
+                                </p>
+                              </Tooltip>
                             ) : null}
                           </td>
 
@@ -622,12 +593,11 @@ export function UsersManagementPage() {
                             className="col-span-2 sm:col-span-6 sm:text-right lg:table-cell lg:w-[24%] lg:max-w-[260px] lg:px-4 lg:py-3.5 lg:text-left lg:align-middle"
                           >
                             <div className="flex items-center justify-between gap-2 sm:justify-end lg:justify-start">
-                              <span
-                                className="max-w-[180px] truncate font-mono text-xs font-medium text-text-primary sm:max-w-[200px]"
-                                title={`@${row.username}`}
-                              >
-                                @{row.username}
-                              </span>
+                              <Tooltip content={`@${row.username}`}>
+                                <span className="max-w-[260px] truncate font-mono text-xs font-medium text-text-primary sm:max-w-[320px]">
+                                  @{row.username}
+                                </span>
+                              </Tooltip>
                               <CopyButton
                                 value={row.username}
                                 ariaLabel={`Sao chép tên đăng nhập ${row.username}`}
@@ -641,7 +611,7 @@ export function UsersManagementPage() {
                           >
                             <span
                               aria-hidden="true"
-                              className="mb-1 block text-[11px] text-text-secondary sm:mb-0 sm:mr-1.5 sm:inline sm:text-xs lg:hidden"
+                              className="mb-1 block text-[12px] text-text-secondary sm:mb-0 sm:mr-1.5 sm:inline sm:text-xs lg:hidden"
                             >
                               Vai trò:
                             </span>
@@ -654,7 +624,7 @@ export function UsersManagementPage() {
                           >
                             <span
                               aria-hidden="true"
-                              className="mb-1 block text-[11px] text-text-secondary sm:mb-0 sm:mr-1.5 sm:inline sm:text-xs lg:hidden"
+                              className="mb-1 block text-[12px] text-text-secondary sm:mb-0 sm:mr-1.5 sm:inline sm:text-xs lg:hidden"
                             >
                               Trạng thái:
                             </span>
@@ -669,13 +639,13 @@ export function UsersManagementPage() {
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
+                                size="icon"
                                 onClick={() => setDetailUser(row)}
                                 aria-label={`Xem chi tiết tài khoản ${row.username}`}
-                                className="h-8 gap-1.5 px-2.5 text-xs font-medium"
+                                title="Xem chi tiết"
+                                className="size-9 shrink-0"
                               >
-                                <Eye aria-hidden="true" className="size-3.5 text-text-secondary" />
-                                <span>Xem chi tiết</span>
+                                <Eye aria-hidden="true" className="size-5 text-text-secondary" />
                               </Button>
 
                               <UserRowActionsMenu
@@ -695,82 +665,14 @@ export function UsersManagementPage() {
                 </table>
               </div>
 
-              {/* Pagination Footer */}
-              <div className="flex flex-col items-start justify-between gap-3 border-t border-surface-border bg-surface-muted/30 px-4 py-3 text-xs text-text-secondary sm:flex-row sm:items-center">
-                <div className="tabular-nums">
-                  Hiển thị{' '}
-                  <strong className="font-semibold text-text-primary">
-                    {startIndex}-{endIndex}
-                  </strong>{' '}
-                  trên{' '}
-                  <strong className="font-semibold text-text-primary">
-                    {meta.total_items}
-                  </strong>{' '}
-                  tài khoản (Trang{' '}
-                  <strong className="font-semibold text-text-primary">
-                    {meta.page}
-                  </strong>{' '}
-                  / {totalPages})
-                  {isLoading ? (
-                    <span className="ml-2 text-brand-600 dark:text-brand-200">
-                      · Đang cập nhật...
-                    </span>
-                  ) : null}
-                </div>
-
-                <nav
-                  aria-label="Phân trang danh sách tài khoản"
-                  className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end"
-                >
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(1)}
-                    disabled={page <= 1 || isLoading}
-                    aria-label="Trang đầu"
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronsLeft className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    disabled={page <= 1 || isLoading}
-                    aria-label="Trang trước"
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronLeft className="size-4" />
-                  </Button>
-                  <span className="px-2 font-mono text-xs font-semibold tabular-nums text-text-primary">
-                    {page} / {totalPages}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={page >= totalPages || isLoading}
-                    aria-label="Trang sau"
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronRight className="size-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setPage(totalPages)}
-                    disabled={page >= totalPages || isLoading}
-                    aria-label="Trang cuối"
-                    className="h-8 w-8 p-0"
-                  >
-                    <ChevronsRight className="size-4" />
-                  </Button>
-                </nav>
-              </div>
+              <PaginationFooter
+                page={page}
+                meta={meta}
+                itemLabel="tài khoản"
+                ariaLabel="Phân trang danh sách tài khoản"
+                isLoading={isLoading}
+                onPageChange={setPage}
+              />
             </>
           )}
         </Card>

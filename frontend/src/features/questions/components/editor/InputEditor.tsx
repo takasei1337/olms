@@ -40,7 +40,7 @@ export function InputEditor({
           <span className="text-xs font-semibold text-text-primary">
             Danh sách đáp án được chấp nhận (Tối thiểu 1 đáp án)
           </span>
-          <p className="text-[11px] text-text-secondary">
+          <p className="text-[12px] text-text-secondary">
             Thí sinh điền khớp với một trong các đáp án tương đương dưới đây sẽ được tính điểm.
           </p>
         </div>
@@ -50,7 +50,7 @@ export function InputEditor({
           variant="outline"
           onClick={handleAddAnswer}
           disabled={disabled}
-          className="h-7 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3" />
           <span>Thêm đáp án chấp nhận</span>
@@ -71,7 +71,7 @@ export function InputEditor({
               onChange={(e) => handleAnswerChange(index, e.target.value)}
               disabled={disabled}
               placeholder="Nhập nội dung đáp án chấp nhận (ví dụ: Hà Nội)..."
-              className="h-8 flex-1 bg-surface-card text-xs text-text-primary"
+              className="min-h-9 flex-1 bg-surface-card text-xs text-text-primary"
             />
             <Button
               type="button"
@@ -82,7 +82,7 @@ export function InputEditor({
               aria-label={`Xóa đáp án tương đương thứ ${index + 1}`}
               className="size-7 text-semantic-error hover:bg-semantic-error-bg disabled:opacity-30"
             >
-              <Trash2 aria-hidden="true" className="size-3.5" />
+              <Trash2 aria-hidden="true" className="size-5" />
             </Button>
           </div>
         ))}

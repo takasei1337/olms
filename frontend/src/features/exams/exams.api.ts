@@ -1,4 +1,12 @@
-import { apiRequest, type ApiEnvelope } from '../../api/client';
+import {
+  ApiError,
+  apiRequest,
+  buildApiUrl,
+  getAccessToken,
+  refreshAccessToken,
+  translateApiError,
+  type ApiEnvelope,
+} from '../../api/client';
 import type {
   CreateExamPayload,
   CreateParticipantPayload,
@@ -14,6 +22,7 @@ import type {
   GeneratePreviewResponse,
   GenerateVariantsPayload,
   GradingRuleInput,
+  MatrixAvailabilityResponse,
   MatrixValidationResult,
   ParticipantCredentialOutcome,
   ParticipantImportCommitResult,
@@ -157,12 +166,27 @@ export async function replaceExamMatrixApi(
 }
 
 export async function validateExamMatrixApi(
-  examId: string
+  examId: string,
+  options: GenerateFromMatrixPayload = {}
 ): Promise<ApiEnvelope<MatrixValidationResult>> {
   return apiRequest<MatrixValidationResult>(
     `/exams/${encodeURIComponent(examId)}/matrix/validate`,
     {
       method: 'POST',
+      body: options,
+    }
+  );
+}
+
+export async function getExamMatrixAvailabilityApi(
+  examId: string,
+  signal?: AbortSignal
+): Promise<ApiEnvelope<MatrixAvailabilityResponse>> {
+  return apiRequest<MatrixAvailabilityResponse>(
+    `/exams/${encodeURIComponent(examId)}/matrix/availability`,
+    {
+      method: 'GET',
+      signal,
     }
   );
 }
@@ -176,6 +200,19 @@ export async function replaceGradingRulesApi(
     {
       method: 'PUT',
       body: { rules },
+    }
+  );
+}
+
+export async function getGradingRulesApi(
+  examId: string,
+  signal?: AbortSignal
+): Promise<ApiEnvelope<GradingRuleInput[]>> {
+  return apiRequest<GradingRuleInput[]>(
+    `/exams/${encodeURIComponent(examId)}/grading-rules`,
+    {
+      method: 'GET',
+      signal,
     }
   );
 }
@@ -325,6 +362,141 @@ export async function resetParticipantCredentialsApi(
       body: { reason: reason.trim() },
     }
   );
+}
+
+export async function downloadParticipantsImportTemplateApi(
+  examId: string
+): Promise<{ blob: Blob; fileName: string }> {
+  const url = buildApiUrl(
+    `/exams/${encodeURIComponent(examId)}/participants/import/template`
+  );
+
+  const doFetch = async (token: string | null) =>
+    fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+
+  let response = await doFetch(getAccessToken());
+  if (response.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      response = await doFetch(newToken);
+    }
+  }
+
+  if (!response.ok) {
+    let code = 'DOWNLOAD_FAILED';
+    let serverMessage = 'Không thể tải tệp Excel mẫu.';
+    let traceId: string | undefined;
+    try {
+      const json = (await response.json()) as {
+        code?: string;
+        message?: string;
+        trace_id?: string;
+      };
+      code = json.code || code;
+      serverMessage = json.message || serverMessage;
+      traceId = json.trace_id;
+    } catch {
+      // non-JSON error
+    }
+    throw new ApiError({
+      status: response.status,
+      code,
+      message: translateApiError(response.status, code, serverMessage),
+      serverMessage,
+      traceId,
+    });
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const fileName = match?.[1] || `mau-thi-sinh-${examId}.xlsx`;
+  return { blob, fileName };
+}
+
+type IssuedCredentialItem = {
+  student_code: string;
+  full_name: string;
+  username: string;
+  initial_password: string;
+};
+
+async function postIssuedCredentialsDownload(
+  examId: string,
+  credentials: IssuedCredentialItem[],
+  format: 'xlsx' | 'pdf'
+): Promise<{ blob: Blob; fileName: string }> {
+  const url = buildApiUrl(
+    `/exams/${encodeURIComponent(examId)}/participants/import/credentials-${format}`
+  );
+
+  const doFetch = async (token: string | null) =>
+    fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ credentials }),
+    });
+
+  let response = await doFetch(getAccessToken());
+  if (response.status === 401) {
+    const newToken = await refreshAccessToken();
+    if (newToken) {
+      response = await doFetch(newToken);
+    }
+  }
+
+  if (!response.ok) {
+    let code = 'DOWNLOAD_FAILED';
+    let serverMessage = `Không thể tải tệp ${format.toUpperCase()} tài khoản.`;
+    let traceId: string | undefined;
+    try {
+      const json = (await response.json()) as {
+        code?: string;
+        message?: string;
+        trace_id?: string;
+      };
+      code = json.code || code;
+      serverMessage = json.message || serverMessage;
+      traceId = json.trace_id;
+    } catch {
+      // non-JSON error
+    }
+    throw new ApiError({
+      status: response.status,
+      code,
+      message: translateApiError(response.status, code, serverMessage),
+      serverMessage,
+      traceId,
+    });
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/i);
+  const fileName = match?.[1] || `tai-khoan-moi-${examId}.${format}`;
+  return { blob, fileName };
+}
+
+export async function downloadIssuedCredentialsXlsxApi(
+  examId: string,
+  credentials: IssuedCredentialItem[]
+): Promise<{ blob: Blob; fileName: string }> {
+  return postIssuedCredentialsDownload(examId, credentials, 'xlsx');
+}
+
+export async function downloadIssuedCredentialsPdfApi(
+  examId: string,
+  credentials: IssuedCredentialItem[]
+): Promise<{ blob: Blob; fileName: string }> {
+  return postIssuedCredentialsDownload(examId, credentials, 'pdf');
 }
 
 export async function previewParticipantsImportApi(

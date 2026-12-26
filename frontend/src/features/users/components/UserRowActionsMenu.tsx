@@ -36,12 +36,12 @@ export function UserRowActionsMenu({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="icon"
           aria-label={`Thao tác cho tài khoản ${user.username}`}
-          className="h-8 gap-1 px-2.5 text-xs font-medium data-[state=open]:bg-accent"
+          title="Thao tác"
+          className="size-9 data-[state=open]:bg-accent"
         >
-          <span>Thao tác</span>
-          <MoreHorizontal aria-hidden="true" className="size-3.5 text-text-secondary" />
+          <MoreHorizontal aria-hidden="true" className="size-5 text-text-secondary" />
         </Button>
       </DropdownMenuTrigger>
 
@@ -55,7 +55,7 @@ export function UserRowActionsMenu({
           <p className="truncate font-semibold text-text-primary" title={user.full_name}>
             {user.full_name}
           </p>
-          <p className="truncate font-mono text-[11px] text-text-secondary" title={user.username}>
+          <p className="truncate font-mono text-[12px] text-text-secondary" title={user.username}>
             @{user.username}
           </p>
         </div>
@@ -65,7 +65,7 @@ export function UserRowActionsMenu({
             onSelect={() => onEdit(user)}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
-            <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <Pencil aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Chỉnh sửa thông tin</span>
           </DropdownMenuItem>
 
@@ -80,16 +80,16 @@ export function UserRowActionsMenu({
           >
             <div className="flex items-center gap-2 font-medium text-text-primary">
               {isLockedOrInactive ? (
-                <Unlock aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+                <Unlock aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
               ) : (
-                <Lock aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+                <Lock aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
               )}
               <span>
                 {user.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
               </span>
             </div>
             {isSelfLockBlocked ? (
-              <span className="pl-5 text-[11px] text-text-secondary">
+              <span className="pl-5 text-[12px] text-text-secondary">
                 Không thể tự khóa tài khoản đang đăng nhập
               </span>
             ) : null}
@@ -99,7 +99,7 @@ export function UserRowActionsMenu({
             onSelect={() => onResetPassword(user)}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
-            <KeyRound aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <KeyRound aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Đặt lại mật khẩu</span>
           </DropdownMenuItem>
         </div>
@@ -116,11 +116,11 @@ export function UserRowActionsMenu({
           className="cursor-pointer flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-xs text-semantic-error focus:bg-semantic-error-bg focus:text-semantic-error"
         >
           <div className="flex items-center gap-2 font-semibold">
-            <Trash2 aria-hidden="true" className="size-3.5 shrink-0" />
+            <Trash2 aria-hidden="true" className="size-5 shrink-0" />
             <span>Xóa tài khoản</span>
           </div>
           {isSelf ? (
-            <span className="pl-5 text-[11px] font-normal text-text-secondary">
+            <span className="pl-5 text-[12px] font-normal text-text-secondary">
               Không thể tự xóa tài khoản đang đăng nhập
             </span>
           ) : null}

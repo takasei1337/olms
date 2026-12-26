@@ -1,14 +1,21 @@
 const supabase = require('../config/supabase');
 const aiCheckService = require('./ai-check.service');
+const {recordAuditLog} = require('./audit-logs.service');
 
 function formatQuestionResponse(row) {
     const version = Array.isArray(row.question_versions)
         ? row.question_versions[0]
         : row.question_versions;
 
+    const lesson = Array.isArray(row.lessons) ? row.lessons[0] : row.lessons;
+    const chapter = lesson ? (Array.isArray(lesson.chapters) ? lesson.chapters[0] : lesson.chapters) : null;
+    const subject = chapter ? (Array.isArray(chapter.subjects) ? chapter.subjects[0] : chapter.subjects) : null;
+
     return {
         id: row.id,
         lesson_id: row.lesson_id ?? null,
+        chapter_id: chapter?.id || lesson?.chapter_id || null,
+        subject_id: subject?.id || chapter?.subject_id || null,
         type_id: row.type_id,
         status: row.status,
         ai_check_status: row.ai_check_status,
@@ -102,6 +109,20 @@ async function findQuestions({
             created_by,
             created_at,
             updated_at,
+            lessons (
+                id,
+                name,
+                chapter_id,
+                chapters (
+                    id,
+                    name,
+                    subject_id,
+                    subjects (
+                        id,
+                        name
+                    )
+                )
+            ),
             question_versions!inner (
                 id,
                 version_no,
@@ -179,6 +200,20 @@ async function findQuestionById(questionId) {
             created_by,
             created_at,
             updated_at,
+            lessons (
+                id,
+                name,
+                chapter_id,
+                chapters (
+                    id,
+                    name,
+                    subject_id,
+                    subjects (
+                        id,
+                        name
+                    )
+                )
+            ),
             question_versions!inner (
                 id,
                 version_no,
@@ -338,6 +373,15 @@ async function createQuestion({
     }
 
     delete detail._rawVersion;
+
+    await recordAuditLog({
+        actorUserId: created_by,
+        action: 'QUESTION_CREATED',
+        entityName: 'questions',
+        entityId: questionId,
+        newValue: { type_id, difficulty_level, status: initialStatus }
+    });
+
     return detail;
 }
 

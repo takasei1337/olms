@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
-  Info,
   Pencil,
   Plus,
   RefreshCw,
-  Search,
   Shapes,
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -267,17 +266,11 @@ export function QuestionTypesPage() {
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Shapes aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-300" />
-            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-              Danh mục dạng câu hỏi
-            </h1>
-          </div>
-          <p className="text-sm text-text-secondary">
-            Quản lý các dạng câu hỏi dùng trong Ngân hàng câu hỏi và Ma trận sinh đề thi.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
+            Danh mục dạng câu hỏi
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -287,11 +280,11 @@ export function QuestionTypesPage() {
             size="sm"
             onClick={() => setReloadTick((t) => t + 1)}
             disabled={isLoading}
-            className="h-9 gap-1.5 text-xs font-semibold"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             <RefreshCw
               aria-hidden="true"
-              className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`}
+              className={`size-5 ${isLoading ? 'animate-spin' : ''}`}
             />
             <span>Làm mới</span>
           </Button>
@@ -300,24 +293,12 @@ export function QuestionTypesPage() {
             type="button"
             size="sm"
             onClick={openCreateModal}
-            className="h-9 gap-1.5 text-xs font-semibold"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
-            <Plus aria-hidden="true" className="size-3.5" />
+            <Plus aria-hidden="true" className="size-5" />
             <span>Thêm dạng câu hỏi</span>
           </Button>
         </div>
-      </div>
-
-      {/* System Core Notice */}
-      <div className="flex items-start gap-2.5 rounded-md border border-surface-border bg-surface-muted/50 px-3.5 py-2.5 text-xs text-text-secondary">
-        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
-        <p className="leading-relaxed">
-          Năm mã chuẩn hóa (<span className="font-mono">SINGLE_CHOICE</span>,{' '}
-          <span className="font-mono">MULTI_CHOICE</span>,{' '}
-          <span className="font-mono">DROPDOWN</span>,{' '}
-          <span className="font-mono">INPUT</span>,{' '}
-          <span className="font-mono">MATCHING</span>) được trình biên soạn câu hỏi và bộ chấm điểm tự động nhận diện. Nên giữ nguyên các mã lõi này nếu đang vận hành bài thi trực tuyến.
-        </p>
       </div>
 
       {bannerMessage ? (
@@ -348,7 +329,7 @@ export function QuestionTypesPage() {
               variant="outline"
               size="sm"
               onClick={() => setReloadTick((t) => t + 1)}
-              className="h-8 border-semantic-error/40 bg-surface-card text-xs text-semantic-error hover:bg-semantic-error-bg"
+              className="min-h-9 border-semantic-error/40 bg-surface-card text-xs text-semantic-error hover:bg-semantic-error-bg"
             >
               Thử lại
             </Button>
@@ -363,21 +344,15 @@ export function QuestionTypesPage() {
 
       {/* Search */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative max-w-sm flex-1">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-2.5 size-4 text-text-secondary"
-          />
-          <Input
-            id={searchInputId}
-            type="search"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm theo mã, tên hoặc mô tả dạng câu hỏi..."
-            className="h-9 bg-surface-card pl-9 text-xs"
-            aria-label="Tìm kiếm dạng câu hỏi"
-          />
-        </div>
+        <SearchInput
+          id={searchInputId}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Tìm theo mã, tên hoặc mô tả dạng câu hỏi..."
+          aria-label="Tìm kiếm dạng câu hỏi"
+          wrapperClassName="max-w-sm flex-1"
+          className="text-xs"
+        />
 
         <span className="text-xs tabular-nums text-text-secondary">
           Hiển thị <strong className="font-semibold text-text-primary">{filteredItems.length}</strong> /{' '}
@@ -416,7 +391,7 @@ export function QuestionTypesPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                    <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
                       <th className="px-4 py-3">Mã định danh</th>
                       <th className="px-4 py-3">Tên dạng câu hỏi</th>
                       <th className="px-4 py-3">Mô tả</th>
@@ -438,8 +413,8 @@ export function QuestionTypesPage() {
                                 {row.code}
                               </span>
                               {isCore ? (
-                                <Badge variant="outline" className="text-[10px]">
-                                  Chuẩn v1
+                                <Badge variant="outline" className="text-[11px]">
+                                  Mặc định
                                 </Badge>
                               ) : null}
                               <CopyButton
@@ -451,7 +426,7 @@ export function QuestionTypesPage() {
                           <td className="px-4 py-3 font-semibold text-text-primary">
                             {row.name}
                           </td>
-                          <td className="max-w-md px-4 py-3 text-text-secondary">
+                          <td className="max-w-2xl px-4 py-3 text-text-secondary">
                             {row.description || (
                               <span className="italic">Chưa có mô tả</span>
                             )}
@@ -461,28 +436,28 @@ export function QuestionTypesPage() {
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
+                                size="icon"
                                 onClick={() => openEditModal(row)}
                                 aria-label={`Chỉnh sửa dạng ${row.name}`}
-                                className="h-8 gap-1 px-2.5 text-xs"
+                                title="Chỉnh sửa"
+                                className="size-9"
                               >
-                                <Pencil aria-hidden="true" className="size-3.5" />
-                                <span>Sửa</span>
+                                <Pencil aria-hidden="true" className="size-5" />
                               </Button>
 
                               <Button
                                 type="button"
                                 variant="outline"
-                                size="sm"
+                                size="icon"
                                 onClick={() => {
                                   setDeleteError(null);
                                   setDeleteTarget(row);
                                 }}
                                 aria-label={`Xóa dạng ${row.name}`}
-                                className="h-8 gap-1 border-semantic-error/30 bg-semantic-error-bg px-2.5 text-xs text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
+                                title="Xóa"
+                                className="size-9 border-semantic-error/30 bg-semantic-error-bg text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
                               >
-                                <Trash2 aria-hidden="true" className="size-3.5" />
-                                <span>Xóa</span>
+                                <Trash2 aria-hidden="true" className="size-5" />
                               </Button>
                             </div>
                           </td>
@@ -507,8 +482,8 @@ export function QuestionTypesPage() {
                               {row.code}
                             </span>
                             {isCore ? (
-                              <Badge variant="outline" className="text-[10px]">
-                                Chuẩn v1
+                              <Badge variant="outline" className="text-[11px]">
+                                Mặc định
                               </Badge>
                             ) : null}
                           </div>
@@ -528,25 +503,27 @@ export function QuestionTypesPage() {
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
+                          size="icon"
                           onClick={() => openEditModal(row)}
-                          className="h-8 gap-1 px-2.5 text-xs"
+                          aria-label={`Chỉnh sửa dạng ${row.name}`}
+                          title="Chỉnh sửa"
+                          className="size-9"
                         >
-                          <Pencil aria-hidden="true" className="size-3.5" />
-                          <span>Sửa</span>
+                          <Pencil aria-hidden="true" className="size-5" />
                         </Button>
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
+                          size="icon"
                           onClick={() => {
                             setDeleteError(null);
                             setDeleteTarget(row);
                           }}
-                          className="h-8 gap-1 border-semantic-error/30 bg-semantic-error-bg px-2.5 text-xs text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
+                          aria-label={`Xóa dạng ${row.name}`}
+                          title="Xóa"
+                          className="size-9 border-semantic-error/30 bg-semantic-error-bg text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
                         >
-                          <Trash2 aria-hidden="true" className="size-3.5" />
-                          <span>Xóa</span>
+                          <Trash2 aria-hidden="true" className="size-5" />
                         </Button>
                       </div>
                     </div>
@@ -573,7 +550,7 @@ export function QuestionTypesPage() {
         <form onSubmit={handleSaveForm} className="space-y-4" noValidate>
           {isEditingCoreCode ? (
             <div className="flex items-start gap-2 rounded-md border border-semantic-warning/40 bg-semantic-warning-bg p-3 text-xs text-semantic-warning">
-              <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertTriangle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <p>
                 Đây là mã chuẩn hóa của hệ thống. Thay đổi mã định danh (<span className="font-mono">{formState?.record?.code}</span>) có thể khiến trình biên soạn hoặc chấm điểm tự động không nhận dạng được dạng câu hỏi này.
               </p>
@@ -590,7 +567,7 @@ export function QuestionTypesPage() {
               </label>
               <span
                 className={cn(
-                  'text-[11px] tabular-nums',
+                  'text-[12px] tabular-nums',
                   draftCode.trim().length > 30
                     ? 'font-semibold text-semantic-error'
                     : 'text-text-secondary'
@@ -613,7 +590,7 @@ export function QuestionTypesPage() {
               aria-invalid={Boolean(fieldErrors.code)}
               aria-describedby={fieldErrors.code ? codeErrorId : undefined}
               className={cn(
-                'h-9 font-mono text-xs uppercase',
+                'min-h-10 font-mono text-xs uppercase',
                 fieldErrors.code && 'border-semantic-error focus-visible:ring-semantic-error'
               )}
               required
@@ -639,7 +616,7 @@ export function QuestionTypesPage() {
               </label>
               <span
                 className={cn(
-                  'text-[11px] tabular-nums',
+                  'text-[12px] tabular-nums',
                   draftName.trim().length > 100
                     ? 'font-semibold text-semantic-error'
                     : 'text-text-secondary'
@@ -662,7 +639,7 @@ export function QuestionTypesPage() {
               aria-invalid={Boolean(fieldErrors.name)}
               aria-describedby={fieldErrors.name ? nameErrorId : undefined}
               className={cn(
-                'h-9 text-xs',
+                'min-h-10 text-xs',
                 fieldErrors.name && 'border-semantic-error focus-visible:ring-semantic-error'
               )}
               required
@@ -716,7 +693,7 @@ export function QuestionTypesPage() {
               size="sm"
               onClick={() => setFormState(null)}
               disabled={isSaving}
-              className="h-8 text-xs"
+              className="min-h-9 text-xs"
             >
               Hủy
             </Button>
@@ -724,7 +701,7 @@ export function QuestionTypesPage() {
               type="submit"
               size="sm"
               disabled={isSaving}
-              className="h-8 text-xs font-semibold"
+              className="min-h-9 text-xs font-semibold"
             >
               {isSaving
                 ? 'Đang lưu...'
@@ -777,7 +754,7 @@ export function QuestionTypesPage() {
               size="sm"
               onClick={() => setDeleteTarget(null)}
               disabled={isDeleting}
-              className="h-8 text-xs"
+              className="min-h-9 text-xs"
             >
               Hủy
             </Button>
@@ -787,7 +764,7 @@ export function QuestionTypesPage() {
               size="sm"
               onClick={handleConfirmDelete}
               disabled={isDeleting}
-              className="h-8 text-xs font-semibold"
+              className="min-h-9 text-xs font-semibold"
             >
               {isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
             </Button>

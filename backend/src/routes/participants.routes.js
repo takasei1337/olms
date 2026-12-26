@@ -237,6 +237,63 @@ router.post('/', async (req, res, next) => {
     }
 });
 
+// 2b. GET /api/v1/exams/:examId/participants/import/template
+router.get('/import/template', async (req, res, next) => {
+    try {
+        const exam = await resolveOwnedExam(req, res);
+        if (!exam) return;
+
+        const file = await participantsService.buildParticipantImportTemplateWorkbook(exam);
+        res.setHeader('Content-Type', file.contentType);
+        res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+        return res.status(200).send(file.buffer);
+    } catch (error) {
+        return handleServiceError(error, req, res, next);
+    }
+});
+
+// 2c. POST /api/v1/exams/:examId/participants/import/credentials-xlsx
+router.post('/import/credentials-xlsx', async (req, res, next) => {
+    try {
+        const exam = await resolveOwnedExam(req, res);
+        if (!exam) return;
+
+        const credentials = Array.isArray(req.body?.credentials) ? req.body.credentials : [];
+        if (credentials.length === 0) {
+            return sendError(res, req, 400, 'VALIDATION_ERROR', 'credentials array is required.');
+        }
+
+        const file = await participantsService.buildIssuedCredentialsWorkbook(exam.code, credentials);
+        res.setHeader('Content-Type', file.contentType);
+        res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.status(200).send(file.buffer);
+    } catch (error) {
+        return handleServiceError(error, req, res, next);
+    }
+});
+
+// 2d. POST /api/v1/exams/:examId/participants/import/credentials-pdf
+router.post('/import/credentials-pdf', async (req, res, next) => {
+    try {
+        const exam = await resolveOwnedExam(req, res);
+        if (!exam) return;
+
+        const credentials = Array.isArray(req.body?.credentials) ? req.body.credentials : [];
+        if (credentials.length === 0) {
+            return sendError(res, req, 400, 'VALIDATION_ERROR', 'credentials array is required.');
+        }
+
+        const file = await participantsService.buildIssuedCredentialsPdf(exam, credentials);
+        res.setHeader('Content-Type', file.contentType);
+        res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+        res.setHeader('Cache-Control', 'private, no-store');
+        return res.status(200).send(file.buffer);
+    } catch (error) {
+        return handleServiceError(error, req, res, next);
+    }
+});
+
 // 3. POST /api/v1/exams/:examId/participants/import/preview
 router.post('/import/preview', parseImportUpload, async (req, res, next) => {
     try {

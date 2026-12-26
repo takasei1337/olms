@@ -195,19 +195,19 @@ function ChoiceComparison({ answer }: { answer: SubmissionReviewAnswer }) {
               <div className="flex shrink-0 items-center gap-1.5 pt-0.5 text-xs font-medium">
                 {isMatched ? (
                   <span className="inline-flex items-center gap-1 text-semantic-success">
-                    <Check aria-hidden="true" className="size-3.5" />
+                    <Check aria-hidden="true" className="size-5" />
                     <span>Chọn đúng</span>
                   </span>
                 ) : null}
                 {isWrongPicked ? (
                   <span className="inline-flex items-center gap-1 text-semantic-error">
-                    <X aria-hidden="true" className="size-3.5" />
+                    <X aria-hidden="true" className="size-5" />
                     <span>Đã chọn (sai)</span>
                   </span>
                 ) : null}
                 {isMissed ? (
                   <span className="inline-flex items-center gap-1 text-semantic-success">
-                    <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                    <CheckCircle2 aria-hidden="true" className="size-5" />
                     <span>Đáp án đúng</span>
                   </span>
                 ) : null}
@@ -246,7 +246,7 @@ function DropdownComparison({ answer }: { answer: SubmissionReviewAnswer }) {
               Chỗ trống {idx + 1}
             </div>
             <div className="sm:col-span-4">
-              <span className="block text-[11px] text-text-muted">Thí sinh chọn</span>
+              <span className="block text-[12px] text-text-muted">Thí sinh chọn</span>
               <span
                 className={cn(
                   'mt-0.5 inline-flex items-center gap-1 font-medium',
@@ -260,24 +260,24 @@ function DropdownComparison({ answer }: { answer: SubmissionReviewAnswer }) {
                 {chosenText ? (
                   <>
                     {isMatched ? (
-                      <Check aria-hidden="true" className="size-3.5" />
+                      <Check aria-hidden="true" className="size-5" />
                     ) : (
-                      <X aria-hidden="true" className="size-3.5" />
+                      <X aria-hidden="true" className="size-5" />
                     )}
                     <span>{chosenText}</span>
                   </>
                 ) : (
                   <>
-                    <Minus aria-hidden="true" className="size-3.5" />
+                    <Minus aria-hidden="true" className="size-5" />
                     <span>Chưa chọn</span>
                   </>
                 )}
               </span>
             </div>
             <div className="sm:col-span-5">
-              <span className="block text-[11px] text-text-muted">Đáp án đúng</span>
+              <span className="block text-[12px] text-text-muted">Đáp án đúng</span>
               <span className="mt-0.5 inline-flex items-center gap-1 font-semibold text-semantic-success">
-                <CheckCircle2 aria-hidden="true" className="size-3.5" />
+                <CheckCircle2 aria-hidden="true" className="size-5" />
                 <span>{correctText ?? '--'}</span>
               </span>
             </div>
@@ -359,7 +359,7 @@ function MatchingComparison({ answer }: { answer: SubmissionReviewAnswer }) {
               {left.label}
             </div>
             <div className="sm:col-span-4">
-              <span className="block text-[11px] text-text-muted">Thí sinh ghép với</span>
+              <span className="block text-[12px] text-text-muted">Thí sinh ghép với</span>
               <span
                 className={cn(
                   'mt-0.5 inline-flex items-start gap-1 font-medium',
@@ -373,24 +373,24 @@ function MatchingComparison({ answer }: { answer: SubmissionReviewAnswer }) {
                 {chosenLabel ? (
                   <>
                     {isMatched ? (
-                      <Check aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                      <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                     ) : (
-                      <X aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                      <X aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                     )}
                     <span>{chosenLabel}</span>
                   </>
                 ) : (
                   <>
-                    <Minus aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                    <Minus aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                     <span>Chưa ghép</span>
                   </>
                 )}
               </span>
             </div>
             <div className="sm:col-span-4">
-              <span className="block text-[11px] text-text-muted">Đáp án đúng</span>
+              <span className="block text-[12px] text-text-muted">Đáp án đúng</span>
               <span className="mt-0.5 inline-flex items-start gap-1 font-semibold text-semantic-success">
-                <CheckCircle2 aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+                <CheckCircle2 aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
                 <span>{correctLabel ?? '--'}</span>
               </span>
             </div>
@@ -462,7 +462,7 @@ export function SubmissionAnswerComparisonList({
                 <span>{btn.label}</span>
                 <span
                   className={cn(
-                    'rounded px-1 py-0.5 font-mono text-[11px] tabular-nums',
+                    'rounded px-1 py-0.5 font-mono text-[12px] tabular-nums',
                     active ? 'bg-white/20 text-white' : 'bg-surface-muted text-text-secondary'
                   )}
                 >
@@ -550,7 +550,7 @@ export function SubmissionAnswerComparisonList({
                           <div className="flex items-start gap-2 rounded-lg border border-surface-border bg-surface-muted/70 px-3 py-2.5 text-xs leading-relaxed text-text-secondary">
                             <HelpCircle
                               aria-hidden="true"
-                              className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300"
+                              className="mt-0.5 size-6 shrink-0 text-brand-600 dark:text-brand-300"
                             />
                             <div>
                               <span className="font-semibold text-text-primary">Giải thích: </span>

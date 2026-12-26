@@ -627,7 +627,10 @@ export async function apiRequest<T = unknown, M = unknown>(
           : JSON.stringify(body),
     });
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (
+      (err instanceof DOMException && err.name === 'AbortError') ||
+      (err as { name?: string })?.name === 'AbortError'
+    ) {
       throw err;
     }
     throw new ApiError({

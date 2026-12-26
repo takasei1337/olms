@@ -616,6 +616,82 @@ router.put('/:examId/grading-rules', async (req, res, next) => {
     }
 });
 
+// GET /exams/:examId/grading-rules - Lấy cấu hình quy tắc chấm điểm của kỳ thi
+router.get('/:examId/grading-rules', async (req, res, next) => {
+    try {
+        const { examId } = req.params;
+        if (!examsService.isValidUUID(examId)) {
+            return res.status(400).json({
+                success: false,
+                code: 'INVALID_ID_FORMAT',
+                message: 'examId must be a valid UUID.',
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const rules = await examsService.getGradingRules(examId, req.currentUser);
+
+        return res.status(200).json({
+            success: true,
+            code: 'SUCCESS',
+            message: 'Thành công',
+            data: rules,
+            timestamp: new Date().toISOString(),
+            trace_id: req.traceId
+        });
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({
+                success: false,
+                code: error.code || 'BAD_REQUEST',
+                message: error.message,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+        next(error);
+    }
+});
+
+// GET /exams/:examId/matrix/availability - Live active bank counts grouped by chapter/lesson/type/difficulty
+router.get('/:examId/matrix/availability', async (req, res, next) => {
+    try {
+        const { examId } = req.params;
+        if (!examsService.isValidUUID(examId)) {
+            return res.status(400).json({
+                success: false,
+                code: 'INVALID_ID_FORMAT',
+                message: 'examId must be a valid UUID.',
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const availability = await examsService.getMatrixAvailability(examId, req.currentUser);
+
+        return res.status(200).json({
+            success: true,
+            code: 'SUCCESS',
+            message: 'Thành công',
+            data: availability,
+            timestamp: new Date().toISOString(),
+            trace_id: req.traceId
+        });
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({
+                success: false,
+                code: error.code || 'BAD_REQUEST',
+                message: error.message,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+        next(error);
+    }
+});
+
 // POST /exams/:examId/matrix/validate - Deep validate matrix feasibility against active question bank
 router.post('/:examId/matrix/validate', async (req, res, next) => {
     try {
@@ -630,7 +706,11 @@ router.post('/:examId/matrix/validate', async (req, res, next) => {
             });
         }
 
-        const validationResult = await examsService.validateMatrix(examId, req.currentUser);
+        const { strict_topic_balance = false, prevent_duplicate_topic = false } = req.body || {};
+        const validationResult = await examsService.validateMatrix(examId, req.currentUser, {
+            strict_topic_balance: Boolean(strict_topic_balance),
+            prevent_duplicate_topic: Boolean(prevent_duplicate_topic)
+        });
 
         return res.status(200).json({
             success: true,

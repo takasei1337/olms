@@ -4,6 +4,8 @@ const authenticate = require('../middlewares/authenticate');
 const requireAdminOrTeacher = require('../middlewares/require-admin-or-teacher');
 const questionsService = require('../services/questions.service');
 const questionTypesService = require('../services/question-types.service');
+const lessonsService = require('../services/lessons.service');
+const lessonTopicsService = require('../services/lesson-topics.service');
 const {validateAnswerSpec, UUID_REGEX} = require('../validators/answer-spec.validator');
 
 router.use(authenticate);
@@ -34,10 +36,8 @@ function validateCreateQuestionBody(body) {
         return 'Request contains unsupported fields.';
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'lesson_id') && body.lesson_id !== null) {
-        if (typeof body.lesson_id !== 'string' || !UUID_REGEX.test(body.lesson_id)) {
-            return 'lesson_id must be a valid UUID or null.';
-        }
+    if (typeof body.lesson_id !== 'string' || !UUID_REGEX.test(body.lesson_id)) {
+        return 'lesson_id is required and must be a valid UUID.';
     }
 
     if (typeof body.type_id !== 'string' || !UUID_REGEX.test(body.type_id)) {
@@ -48,13 +48,11 @@ function validateCreateQuestionBody(body) {
         return `difficulty_level is required and must be one of: ${VALID_DIFFICULTY_LEVELS.join(', ')}.`;
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'topic_tag') && body.topic_tag !== null) {
-        if (typeof body.topic_tag !== 'string') {
-            return 'topic_tag must be a string or null.';
-        }
-        if (body.topic_tag.trim().length > 100) {
-            return 'topic_tag must not exceed 100 characters.';
-        }
+    if (typeof body.topic_tag !== 'string' || !body.topic_tag.trim()) {
+        return 'topic_tag is required and must be selected from the lesson topic catalog.';
+    }
+    if (body.topic_tag.trim().length > 100) {
+        return 'topic_tag must not exceed 100 characters.';
     }
 
     if (typeof body.content !== 'string' || !body.content.trim()) {
@@ -112,9 +110,9 @@ function validatePatchQuestionBody(body) {
         return 'At least one field is required for update.';
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'lesson_id') && body.lesson_id !== null) {
+    if (Object.prototype.hasOwnProperty.call(body, 'lesson_id')) {
         if (typeof body.lesson_id !== 'string' || !UUID_REGEX.test(body.lesson_id)) {
-            return 'lesson_id must be a valid UUID or null.';
+            return 'lesson_id must be a valid UUID.';
         }
     }
 
@@ -130,9 +128,9 @@ function validatePatchQuestionBody(body) {
         }
     }
 
-    if (Object.prototype.hasOwnProperty.call(body, 'topic_tag') && body.topic_tag !== null) {
-        if (typeof body.topic_tag !== 'string') {
-            return 'topic_tag must be a string or null.';
+    if (Object.prototype.hasOwnProperty.call(body, 'topic_tag')) {
+        if (typeof body.topic_tag !== 'string' || !body.topic_tag.trim()) {
+            return 'topic_tag must be a non-empty string selected from the lesson topic catalog.';
         }
         if (body.topic_tag.trim().length > 100) {
             return 'topic_tag must not exceed 100 characters.';
@@ -360,15 +358,35 @@ router.post('/', async (req, res, next) => {
             });
         }
 
-        const normalizedTopicTag = typeof topic_tag === 'string' && topic_tag.trim()
-            ? topic_tag.trim()
-            : null;
+        const existingLesson = await lessonsService.findLessonById(lesson_id);
+        if (!existingLesson) {
+            return res.status(404).json({
+                success: false,
+                code: 'LESSON_NOT_FOUND',
+                message: 'Lesson not found.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const matchedTopic = await lessonTopicsService.findTopicByLessonAndCode(lesson_id, topic_tag);
+        if (!matchedTopic) {
+            return res.status(400).json({
+                success: false,
+                code: 'TOPIC_NOT_IN_LESSON',
+                message: 'Chủ đề không thuộc danh sách chủ đề chuẩn của bài học này.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
 
         const createdQuestion = await questionsService.createQuestion({
-            lesson_id: lesson_id ?? null,
+            lesson_id,
             type_id,
             difficulty_level,
-            topic_tag: normalizedTopicTag,
+            topic_tag: matchedTopic.code,
             content: content.trim(),
             media_url: media_url ?? null,
             explanation: explanation ?? null,
@@ -514,9 +532,66 @@ router.patch('/:questionId', async (req, res, next) => {
             }
         }
 
+        const targetLessonId = Object.prototype.hasOwnProperty.call(req.body, 'lesson_id')
+            ? req.body.lesson_id
+            : existingQuestion.lesson_id;
+        const targetTopicTag = Object.prototype.hasOwnProperty.call(req.body, 'topic_tag')
+            ? req.body.topic_tag.trim()
+            : existingQuestion.topic_tag;
+
+        if (!targetLessonId) {
+            return res.status(400).json({
+                success: false,
+                code: 'VALIDATION_ERROR',
+                message: 'lesson_id is required.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+        if (!targetTopicTag || !String(targetTopicTag).trim()) {
+            return res.status(400).json({
+                success: false,
+                code: 'VALIDATION_ERROR',
+                message: 'topic_tag is required and must be selected from the lesson topic catalog.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const existingLesson = await lessonsService.findLessonById(targetLessonId);
+        if (!existingLesson) {
+            return res.status(404).json({
+                success: false,
+                code: 'LESSON_NOT_FOUND',
+                message: 'Lesson not found.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const matchedTopic = await lessonTopicsService.findTopicByLessonAndCode(targetLessonId, targetTopicTag);
+        if (!matchedTopic) {
+            return res.status(400).json({
+                success: false,
+                code: 'TOPIC_NOT_IN_LESSON',
+                message: 'Chủ đề không thuộc danh sách chủ đề chuẩn của bài học này.',
+                data: null,
+                trace_id: req.traceId,
+                timestamp: new Date().toISOString()
+            });
+        }
+
+        const normalizedUpdates = {
+            ...req.body,
+            topic_tag: matchedTopic.code
+        };
+
         const updatedQuestion = await questionsService.updateQuestion(
             questionId,
-            req.body,
+            normalizedUpdates,
             existingQuestion,
             req.currentUser.id
         );

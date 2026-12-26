@@ -17,15 +17,16 @@ export function CopyButton({
   copiedLabel = 'Đã sao chép',
   className = '',
 }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  const copied = result === 'copied';
 
   useEffect(() => {
-    if (!copied) return;
+    if (!result) return;
     const timer = window.setTimeout(() => {
-      setCopied(false);
+      setResult(null);
     }, 1800);
     return () => window.clearTimeout(timer);
-  }, [copied]);
+  }, [result]);
 
   const handleCopy = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -40,12 +41,15 @@ export function CopyButton({
         textarea.style.opacity = '0';
         document.body.appendChild(textarea);
         textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+        try {
+          if (!document.execCommand('copy')) throw new Error();
+        } finally {
+          textarea.remove();
+        }
       }
-      setCopied(true);
+      setResult('copied');
     } catch {
-      setCopied(true);
+      setResult('failed');
     }
   };
 
@@ -57,23 +61,24 @@ export function CopyButton({
         aria-label={copied ? `${copiedLabel}: ${value}` : ariaLabel}
         title={copied ? copiedLabel : ariaLabel}
         className={cn(
-          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-surface-border bg-surface-card px-1.5 py-0.5 text-[11px] font-medium text-text-secondary transition-colors duration-fast hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
+          'inline-flex shrink-0 items-center gap-1 whitespace-nowrap min-h-7 rounded-md px-2 py-1 text-[12px] font-medium text-text-secondary transition-colors duration-fast hover:bg-surface-muted hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40',
           className
         )}
       >
         {copied ? (
           <>
-            <Check aria-hidden="true" className="size-3 shrink-0 text-semantic-success" />
-            <span className="text-semantic-success">{copiedLabel}</span>
+            <Check aria-hidden="true" className="size-3.5 shrink-0 text-semantic-success" />
+            <span className={visibleLabel ? "text-semantic-success" : "sr-only"}>{copiedLabel}</span>
           </>
         ) : (
           <>
-            <Copy aria-hidden="true" className="size-3 shrink-0" />
+            <Copy aria-hidden="true" className="size-3.5 shrink-0" />
             {visibleLabel ? <span>{visibleLabel}</span> : <span className="sr-only">{ariaLabel}</span>}
           </>
         )}
       </button>
-      <span role="status" aria-live="polite" className="sr-only">
+      <span role="status" className={result === 'failed' ? 'ml-1 text-xs text-semantic-error' : 'sr-only'}>
+        {result === 'failed' ? 'Không thể sao chép' : ''}
         {copied ? `${copiedLabel} ${value}` : ''}
       </span>
     </span>

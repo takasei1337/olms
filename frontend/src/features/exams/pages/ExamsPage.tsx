@@ -1,18 +1,16 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
-  FolderOpen,
   Plus,
   RefreshCw,
   RotateCcw,
-  Search,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import {
   Select,
   SelectContent,
@@ -21,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { ApiError } from '../../../api/client';
 import { useAuth } from '../../auth/AuthContext';
 import { getSubjectsApi } from '../../catalog/catalog.api';
@@ -128,13 +127,16 @@ export function ExamsPage() {
           },
           signal
         );
+        if (signal?.aborted) return;
         setExams(res.data || []);
         setMeta(res.meta || null);
       } catch (err) {
-        if ((err as { name?: string })?.name === 'AbortError') return;
+        if ((err as { name?: string })?.name === 'AbortError' || signal?.aborted) return;
         setLoadError(err);
       } finally {
-        setIsLoading(false);
+        if (!signal?.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [debouncedQuery, subjectFilter, statusFilter, page, pageSize]
@@ -189,14 +191,11 @@ export function ExamsPage() {
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-end">
-        <div className="space-y-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
             Quản lý kỳ thi
           </h1>
-          <p className="text-xs text-pretty text-text-secondary sm:text-sm">
-            Thiết lập kỳ thi, cấu hình ma trận &amp; đề gốc, sinh mã đề và quản lý danh sách thí sinh.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -206,11 +205,11 @@ export function ExamsPage() {
             size="sm"
             onClick={() => loadExams()}
             disabled={isLoading}
-            className="h-9 gap-1.5 text-xs font-medium"
+            className="min-h-10 gap-2 text-sm font-medium"
           >
             <RefreshCw
               aria-hidden="true"
-              className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`}
+              className={`size-5 ${isLoading ? 'animate-spin' : ''}`}
             />
             <span>Làm mới</span>
           </Button>
@@ -219,9 +218,9 @@ export function ExamsPage() {
             size="sm"
             onClick={handleOpenCreate}
             disabled={subjects.length === 0}
-            className="h-9 gap-1.5 text-xs font-semibold"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
-            <Plus aria-hidden="true" className="size-3.5" />
+            <Plus aria-hidden="true" className="size-5" />
             <span>Tạo kỳ thi mới</span>
           </Button>
         </div>
@@ -239,9 +238,9 @@ export function ExamsPage() {
         >
           <div className="flex items-start gap-2">
             {feedbackBanner.type === 'success' ? (
-              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             ) : (
-              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             )}
             <span className="font-medium leading-relaxed">
               {feedbackBanner.message}
@@ -250,7 +249,7 @@ export function ExamsPage() {
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="shrink-0 text-[11px] font-semibold underline hover:opacity-80"
+            className="shrink-0 text-[12px] font-semibold underline hover:opacity-80"
           >
             Đóng
           </button>
@@ -267,21 +266,15 @@ export function ExamsPage() {
                   htmlFor={`${filterIdPrefix}-search`}
                   className="mb-1 block text-xs font-medium text-text-primary"
                 >
-                  Tìm kiếm theo mã hoặc tên kỳ thi
+                  Tìm kiếm
                 </label>
-                <div className="relative">
-                  <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-text-muted"
-                  />
-                  <Input
-                    id={`${filterIdPrefix}-search`}
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Nhập mã kỳ thi hoặc tên kỳ thi..."
-                    className="h-9 bg-surface-card pl-8 text-xs text-text-primary"
-                  />
-                </div>
+                <SearchInput
+                  id={`${filterIdPrefix}-search`}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Mã hoặc tên kỳ thi…"
+                  className="text-xs"
+                />
               </div>
 
               <div>
@@ -300,7 +293,7 @@ export function ExamsPage() {
                 >
                   <SelectTrigger
                     id={`${filterIdPrefix}-subject`}
-                    className="h-9 bg-surface-card text-xs text-text-primary"
+                    className="min-h-10 bg-surface-card text-xs text-text-primary"
                   >
                     <SelectValue placeholder="Tất cả môn học" />
                   </SelectTrigger>
@@ -332,7 +325,7 @@ export function ExamsPage() {
                   >
                     <SelectTrigger
                       id={`${filterIdPrefix}-status`}
-                      className="h-9 bg-surface-card text-xs text-text-primary"
+                      className="min-h-10 bg-surface-card text-xs text-text-primary"
                     >
                       <SelectValue placeholder="Tất cả trạng thái" />
                     </SelectTrigger>
@@ -352,9 +345,9 @@ export function ExamsPage() {
                       onClick={handleResetFilters}
                       aria-label="Đặt lại bộ lọc"
                       title="Đặt lại bộ lọc"
-                      className="h-9 shrink-0 px-2.5 text-xs"
+                      className="min-h-10 shrink-0 px-2.5 text-xs"
                     >
-                      <RotateCcw aria-hidden="true" className="size-3.5" />
+                      <RotateCcw aria-hidden="true" className="size-5" />
                     </Button>
                   ) : null}
                 </div>
@@ -383,7 +376,7 @@ export function ExamsPage() {
               variant="outline"
               size="sm"
               onClick={() => loadExams()}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Thử lại
             </Button>
@@ -393,26 +386,111 @@ export function ExamsPage() {
 
       {/* Data Table Card */}
       <Card className="overflow-hidden border-surface-border bg-surface-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold uppercase tracking-wider text-text-secondary">
+        {/* Mobile/Tablet Card List */}
+        <div className="divide-y divide-surface-border xl:hidden">
+          {isLoading ? (
+            Array.from({ length: 4 }).map((_, idx) => (
+              <div key={idx} className="space-y-2 p-4">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-5 w-1/3" />
+              </div>
+            ))
+          ) : exams.length === 0 ? (
+            <div className="px-4 py-12 text-center space-y-3">
+              <p className="font-semibold text-sm text-text-primary">
+                {hasActiveFilters ? 'Không tìm thấy kỳ thi phù hợp' : 'Chưa có kỳ thi nào'}
+              </p>
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetFilters}
+                  className="min-h-10 h-auto py-1.5 gap-1.5 text-xs font-medium"
+                >
+                  <RotateCcw aria-hidden="true" className="size-3" />
+                  <span>Đặt lại bộ lọc</span>
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            exams.map((exam) => (
+              <div key={exam.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <Link
+                      to={`/exams/${exam.id}`}
+                      className="line-clamp-2 break-words text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline dark:hover:text-brand-300"
+                    >
+                      {exam.name}
+                    </Link>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-text-secondary">
+                      <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-text-primary">
+                        {exam.code}
+                      </span>
+                      {exam.subjects ? (
+                        <span className="truncate">{exam.subjects.name}</span>
+                      ) : null}
+                    </div>
+                  </div>
+                  <ExamRowActionsMenu
+                    exam={exam}
+                    currentUserId={currentUser?.id || ''}
+                    currentUserRole={currentUser?.role || ''}
+                    onOpenDetail={(target) => navigate(`/exams/${target.id}`)}
+                    onOpenParticipants={(target) =>
+                      navigate(`/exams/${target.id}?tab=participants`)
+                    }
+                    onOpenResults={(target) =>
+                      navigate(`/exams/${target.id}?tab=results`)
+                    }
+                    onEditDraft={(target) => {
+                      setEditingExam(target);
+                      setIsFormOpen(true);
+                    }}
+                    onLifecycleAction={(target, action) =>
+                      setLifecycleModal({ exam: target, action })
+                    }
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <ExamStatusBadge status={exam.status} />
+                  <DeliveryModeBadge mode={exam.delivery_mode} />
+                  <span className="text-[12px] tabular-nums text-text-secondary">
+                    {exam.total_questions} câu · {formatScore(exam.total_score)} điểm ·{' '}
+                    {exam.duration_minutes} phút
+                  </span>
+                </div>
+                <div className="text-[12px] tabular-nums text-text-secondary">
+                  Mở: {formatExamDateTime(exam.opens_at)} · Đóng:{' '}
+                  {formatExamDateTime(exam.closes_at)}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <div role="region" aria-label="Danh sách kỳ thi" tabIndex={0} className="hidden overflow-x-auto xl:block">
+          <table className="w-full table-fixed text-left text-xs">
+            <thead className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
               <tr>
-                <th scope="col" className="min-w-[230px] px-4 py-3">
+                <th scope="col" className="px-4 py-3">
                   Kỳ thi
                 </th>
-                <th scope="col" className="min-w-[150px] px-3 py-3">
+                <th scope="col" className="w-[185px] px-3 py-3 whitespace-nowrap">
                   Môn học
                 </th>
-                <th scope="col" className="min-w-[180px] px-3 py-3">
-                  Cấu trúc &amp; Hình thức
+                <th scope="col" className="w-[200px] px-3 py-3 whitespace-nowrap">
+                  Cấu trúc và hình thức
                 </th>
-                <th scope="col" className="min-w-[180px] px-3 py-3">
+                <th scope="col" className="w-[170px] px-3 py-3 whitespace-nowrap">
                   Khung thời gian
                 </th>
-                <th scope="col" className="w-36 px-3 py-3">
+                <th scope="col" className="w-[156px] px-3 py-3 whitespace-nowrap">
                   Trạng thái
                 </th>
-                <th scope="col" className="w-40 px-4 py-3 text-right">
+                <th scope="col" className="w-[96px] px-4 py-3 text-right whitespace-nowrap">
                   Thao tác
                 </th>
               </tr>
@@ -438,7 +516,7 @@ export function ExamsPage() {
                       <Skeleton className="h-5 w-24" />
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      <Skeleton className="ml-auto h-7 w-28" />
+                      <Skeleton className="ml-auto min-h-10 h-auto py-1 w-28" />
                     </td>
                   </tr>
                 ))
@@ -468,7 +546,7 @@ export function ExamsPage() {
                             variant="outline"
                             size="sm"
                             onClick={handleResetFilters}
-                            className="h-8 gap-1.5 text-xs font-medium"
+                            className="min-h-9 gap-1.5 text-xs font-medium"
                           >
                             <RotateCcw aria-hidden="true" className="size-3" />
                             <span>Đặt lại bộ lọc</span>
@@ -479,7 +557,7 @@ export function ExamsPage() {
                             size="sm"
                             onClick={handleOpenCreate}
                             disabled={subjects.length === 0}
-                            className="h-8 gap-1.5 text-xs font-medium"
+                            className="min-h-9 gap-1.5 text-xs font-medium"
                           >
                             <Plus aria-hidden="true" className="size-3" />
                             <span>Tạo kỳ thi đầu tiên</span>
@@ -496,16 +574,17 @@ export function ExamsPage() {
                     className="transition-colors hover:bg-surface-muted/30 focus-within:bg-surface-muted/30"
                   >
                     <td className="px-4 py-3 align-top">
-                      <div className="space-y-1">
-                        <button
-                          type="button"
-                          onClick={() => navigate(`/exams/${exam.id}`)}
-                          className="text-left text-xs font-semibold text-text-primary hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
-                        >
-                          {exam.name}
-                        </button>
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-text-secondary">
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-primary">
+                      <div className="space-y-1 min-w-0">
+                        <Tooltip content={exam.name}>
+                          <Link
+                            to={`/exams/${exam.id}`}
+                            className="line-clamp-2 break-words text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+                          >
+                            {exam.name}
+                          </Link>
+                        </Tooltip>
+                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
+                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-text-primary">
                             {exam.code}
                           </span>
                         </div>
@@ -514,11 +593,13 @@ export function ExamsPage() {
 
                     <td className="px-3 py-3 align-top text-xs text-text-primary">
                       {exam.subjects ? (
-                        <div className="space-y-0.5">
-                          <p className="font-medium text-text-primary">
-                            {exam.subjects.name}
-                          </p>
-                          <p className="font-mono text-[11px] text-text-secondary">
+                        <div className="space-y-0.5 min-w-0">
+                          <Tooltip content={exam.subjects.name}>
+                            <p className="line-clamp-2 break-words font-medium text-text-primary">
+                              {exam.subjects.name}
+                            </p>
+                          </Tooltip>
+                          <p className="truncate font-mono text-[12px] text-text-secondary">
                             {exam.subjects.code}
                           </p>
                         </div>
@@ -528,17 +609,21 @@ export function ExamsPage() {
                     </td>
 
                     <td className="px-3 py-3 align-top">
-                      <div className="space-y-1.5">
-                        <p className="text-xs font-medium tabular-nums text-text-primary">
-                          {exam.total_questions} câu ·{' '}
-                          {formatScore(exam.total_score)} điểm ·{' '}
-                          {exam.duration_minutes} phút
-                        </p>
+                      <div className="space-y-1.5 min-w-0">
+                        <Tooltip
+                          content={`${exam.total_questions} câu · ${formatScore(exam.total_score)} điểm · ${exam.duration_minutes} phút`}
+                        >
+                          <p className="truncate text-xs font-medium tabular-nums text-text-primary">
+                            {exam.total_questions} câu ·{' '}
+                            {formatScore(exam.total_score)} điểm ·{' '}
+                            {exam.duration_minutes} phút
+                          </p>
+                        </Tooltip>
                         <DeliveryModeBadge mode={exam.delivery_mode} />
                       </div>
                     </td>
 
-                    <td className="px-3 py-3 align-top text-[11px] tabular-nums text-text-secondary">
+                    <td className="px-3 py-3 align-top text-[12px] tabular-nums text-text-secondary">
                       <div className="space-y-0.5">
                         <p>
                           Mở:{' '}
@@ -555,23 +640,12 @@ export function ExamsPage() {
                       </div>
                     </td>
 
-                    <td className="px-3 py-3 align-top">
+                    <td className="px-3 py-3 align-top whitespace-nowrap">
                       <ExamStatusBadge status={exam.status} />
                     </td>
 
                     <td className="px-4 py-3 text-right align-top">
-                      <div className="inline-flex items-center justify-end gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate(`/exams/${exam.id}`)}
-                          className="h-7 gap-1 px-2.5 text-xs font-medium"
-                        >
-                          <FolderOpen aria-hidden="true" className="size-3.5" />
-                          <span>Chi tiết</span>
-                        </Button>
-                        <ExamRowActionsMenu
+                      <ExamRowActionsMenu
                           exam={exam}
                           currentUserId={currentUser?.id || ''}
                           currentUserRole={currentUser?.role || ''}
@@ -592,7 +666,6 @@ export function ExamsPage() {
                             setLifecycleModal({ exam: target, action })
                           }
                         />
-                      </div>
                     </td>
                   </tr>
                 ))

@@ -9,22 +9,24 @@ import {
   FilePlus2,
   Layers,
   Loader2,
+  Lock,
   Plus,
   Save,
   Sparkles,
   Trash2,
+  Wand2,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { ExamMatrixRow } from './ExamMatrixRow';
 import {
   Select,
   SelectContent,
@@ -48,13 +50,28 @@ import {
 } from '../../questions/types';
 import {
   generateDraftRootFromMatrixApi,
+  getExamMatrixAvailabilityApi,
   replaceExamMatrixApi,
   replaceRootQuestionsApi,
   validateExamMatrixApi,
 } from '../exams.api';
+import { useAuth } from '../../auth/AuthContext';
+import {
+  buildAndExpandMatrixPayload,
+  computeEvenScorePerQuestion,
+  countAvailableForMatrixRow,
+  createMatrixRowId,
+  evaluateTopicWarnings,
+  generateQuickMatrixRows,
+  getPreferredDefaultQuestionTypeId,
+  type MatrixRowDraft,
+  type QuickMatrixDifficultyPreset,
+  type QuickMatrixScope,
+} from '../matrixHelpers';
 import type {
   ExamMatrixRowInput,
   ExamRecord,
+  MatrixAvailabilityResponse,
   MatrixValidationResult,
   RootQuestionItem,
   RootQuestionsResponse,
@@ -65,17 +82,6 @@ import {
   writeDraftSession,
 } from '../utils';
 import { RootQuestionPickerModal } from './RootQuestionPickerModal';
-
-interface MatrixRowDraft {
-  localId: string;
-  chapter_id: string;
-  lesson_id: string;
-  question_type_id: string;
-  difficulty_level: QuestionDifficulty;
-  num_questions: string;
-  score_per_question: string;
-  max_questions_per_topic: string;
-}
 
 interface RootItemDraft {
   question_id: string;
@@ -96,12 +102,12 @@ interface ExamMatrixAndRootTabProps {
   onMatrixRowsChanged: (rows: ExamMatrixRowInput[]) => void;
 }
 
-function makeMatrixDraftKey(examId: string): string {
-  return `olms_exam_matrix_${examId}`;
+function makeMatrixDraftKey(userId: string | undefined, examId: string): string {
+  return `olms_exam_matrix_${userId || 'anon'}_${examId}`;
 }
 
-function createLocalId(): string {
-  return `row-${Math.random().toString(36).slice(2, 10)}`;
+function makeRootDraftKey(userId: string | undefined, examId: string): string {
+  return `olms_exam_root_${userId || 'anon'}_${examId}`;
 }
 
 function mapRootItemsToDraft(items: RootQuestionItem[]): RootItemDraft[] {
@@ -116,6 +122,38 @@ function mapRootItemsToDraft(items: RootQuestionItem[]): RootItemDraft[] {
   }));
 }
 
+function ExamTotals({ exam, questions, score }: {
+  exam: ExamRecord;
+  questions: number;
+  score: number;
+}) {
+  const totals = [
+    { unit: 'câu', value: questions, target: exam.total_questions },
+    { unit: 'điểm', value: score, target: exam.total_score },
+  ];
+  return (
+    <div className="flex gap-4 text-xs tabular-nums">
+      {totals.map(({ unit, value, target }) => {
+        const complete = Math.abs(value - target) < 0.01;
+        const over = value > target && !complete;
+        return (
+          <div key={unit} className="min-w-24 flex-1 space-y-1.5">
+            <div className="flex items-center gap-1 text-text-secondary">
+              <span className="font-semibold text-text-primary">{formatScore(value)}</span> / {formatScore(target)} {unit}
+              {complete && <CheckCircle2 className="size-4 text-semantic-success" aria-label="Đã đủ" />}
+              {over && <AlertCircle className="size-4 text-semantic-error dark:text-rose-300" aria-label="Vượt mục tiêu" />}
+            </div>
+            <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-surface-border">
+              <div className={`h-full ${over ? 'bg-semantic-error' : complete ? 'bg-semantic-success' : 'bg-brand-600'}`}
+                style={{ width: `${Math.min(100, value * 100 / target)}%` }} />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ExamMatrixAndRootTab({
   exam,
   isDraft,
@@ -124,6 +162,7 @@ export function ExamMatrixAndRootTab({
   onRootDataUpdated,
   onMatrixRowsChanged,
 }: ExamMatrixAndRootTabProps) {
+  const { user } = useAuth();
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [lessonsByChapter, setLessonsByChapter] = useState<
     Record<string, Lesson[]>
@@ -138,18 +177,31 @@ export function ExamMatrixAndRootTab({
   const [matrixError, setMatrixError] = useState<unknown>(null);
   const [matrixSuccessMsg, setMatrixSuccessMsg] = useState<string | null>(null);
 
+  const [availability, setAvailability] =
+    useState<MatrixAvailabilityResponse | null>(null);
+  const [lastExpandedSourceMap, setLastExpandedSourceMap] = useState<number[]>(
+    []
+  );
+  const [showQuickBuilder, setShowQuickBuilder] = useState(false);
+  const [quickScope, setQuickScope] = useState<QuickMatrixScope>('ALL_SUBJECT');
+  const [quickDifficulty, setQuickDifficulty] =
+    useState<QuickMatrixDifficultyPreset>('STANDARD');
+  const [quickTypeId, setQuickTypeId] = useState<string>('ALL');
+
   const [strictTopicBalance, setStrictTopicBalance] = useState(false);
   const [preventDuplicateTopic, setPreventDuplicateTopic] = useState(false);
   const [isDrawingRoot, setIsDrawingRoot] = useState(false);
 
   const [rootItems, setRootItems] = useState<RootItemDraft[]>([]);
   const [rootSaving, setRootSaving] = useState(false);
+  const [isRootDirty, setIsRootDirty] = useState(false);
   const [rootError, setRootError] = useState<unknown>(null);
   const [rootSuccessMsg, setRootSuccessMsg] = useState<string | null>(null);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
 
-  // Load chapters of exam.subject_id
+  // Load chapters & live question availability of exam.subject_id
   useEffect(() => {
+    if (!isDraft) return;
     const controller = new AbortController();
     getChaptersBySubjectApi(exam.subject_id, controller.signal)
       .then((res) => {
@@ -158,13 +210,23 @@ export function ExamMatrixAndRootTab({
       .catch(() => {
         setChapters([]);
       });
+
+    getExamMatrixAvailabilityApi(exam.id, controller.signal)
+      .then((res) => {
+        setAvailability(res.data || null);
+      })
+      .catch(() => {
+        setAvailability(null);
+      });
+
     return () => controller.abort();
-  }, [exam.subject_id]);
+  }, [exam.id, exam.subject_id, isDraft]);
 
   // Initialize matrix draft rows from sessionStorage or starter defaults
   useEffect(() => {
+    if (!isDraft) return;
     const saved = readDraftSession<MatrixRowDraft[] | null>(
-      makeMatrixDraftKey(exam.id),
+      makeMatrixDraftKey(user?.id, exam.id),
       null
     );
     if (saved && saved.length > 0) {
@@ -173,31 +235,50 @@ export function ExamMatrixAndRootTab({
     }
 
     if (questionTypes.length > 0) {
-      const defaultScorePerQ =
-        Math.round((exam.total_score / Math.max(1, exam.total_questions)) * 100) /
-        100;
+      const defaultScorePerQ = computeEvenScorePerQuestion(
+        exam.total_score,
+        exam.total_questions
+      );
       const starter: MatrixRowDraft[] = [
         {
-          localId: createLocalId(),
-          chapter_id: chapters[0]?.id || '',
+          localId: createMatrixRowId(),
+          chapter_id: '',
           lesson_id: '',
-          question_type_id: questionTypes[0].id,
-          difficulty_level: 'MEDIUM',
+          question_type_id:
+            questionTypes.length > 1 ? 'ALL' : questionTypes[0].id,
+          difficulty_level: 'ALL',
           num_questions: String(exam.total_questions),
-          score_per_question: String(defaultScorePerQ > 0 ? defaultScorePerQ : 1),
+          score_per_question: String(defaultScorePerQ),
           max_questions_per_topic: '2',
         },
       ];
       setMatrixRows(starter);
     }
-  }, [exam.id, exam.total_questions, exam.total_score, chapters, questionTypes]);
+  }, [user?.id, exam.id, exam.total_questions, exam.total_score, questionTypes, isDraft]);
 
-  // Sync root items when rootData arrives
+  // Sync root items when rootData arrives or restore draft
   useEffect(() => {
+    const saved = readDraftSession<RootItemDraft[] | null>(
+      makeRootDraftKey(user?.id, exam.id),
+      null
+    );
+    if (isDraft && saved && saved.length > 0) {
+      setRootItems(saved);
+      setIsRootDirty(true);
+      return;
+    }
     if (rootData?.items) {
       setRootItems(mapRootItemsToDraft(rootData.items));
+      setIsRootDirty(false);
     }
-  }, [rootData]);
+  }, [user?.id, exam.id, rootData, isDraft]);
+
+  // Persist root draft when rootItems change
+  useEffect(() => {
+    if (isDraft && isRootDirty) {
+      writeDraftSession(makeRootDraftKey(user?.id, exam.id), rootItems);
+    }
+  }, [user?.id, exam.id, rootItems, isRootDirty, isDraft]);
 
   // Preload lessons for selected chapters in matrixRows
   useEffect(() => {
@@ -223,24 +304,38 @@ export function ExamMatrixAndRootTab({
 
   // Persist matrix draft + notify parent of configured type IDs
   useEffect(() => {
+    if (!isDraft) return;
     if (matrixRows.length > 0) {
-      writeDraftSession(makeMatrixDraftKey(exam.id), matrixRows);
+      writeDraftSession(makeMatrixDraftKey(user?.id, exam.id), matrixRows);
     }
-    const parsedForParent: ExamMatrixRowInput[] = matrixRows
-      .filter((r) => Boolean(r.question_type_id))
+    const expanded = buildAndExpandMatrixPayload(
+      matrixRows,
+      availability?.buckets ?? null
+    );
+    if (typeof expanded !== 'string') {
+      onMatrixRowsChanged(expanded.rows);
+      return;
+    }
+    const concreteRows: ExamMatrixRowInput[] = matrixRows
+      .filter(
+        (r) =>
+          Boolean(r.question_type_id) &&
+          r.question_type_id !== 'ALL' &&
+          r.difficulty_level !== 'ALL'
+      )
       .map((r) => ({
-        chapter_id: r.chapter_id,
+        chapter_id: r.chapter_id || null,
         lesson_id: r.lesson_id || null,
         question_type_id: r.question_type_id,
-        difficulty_level: r.difficulty_level,
+        difficulty_level: r.difficulty_level as QuestionDifficulty,
         num_questions: Number.parseInt(r.num_questions, 10) || 0,
         score_per_question: Number.parseFloat(r.score_per_question) || 0,
         max_questions_per_topic: r.max_questions_per_topic.trim()
           ? Number.parseInt(r.max_questions_per_topic, 10)
           : null,
       }));
-    onMatrixRowsChanged(parsedForParent);
-  }, [exam.id, matrixRows, onMatrixRowsChanged]);
+    onMatrixRowsChanged(concreteRows);
+  }, [exam.id, matrixRows, availability, onMatrixRowsChanged, user?.id, isDraft]);
 
   const matrixTotals = matrixRows.reduce(
     (acc, row) => {
@@ -255,10 +350,6 @@ export function ExamMatrixAndRootTab({
     },
     { questions: 0, score: 0 }
   );
-
-  const matrixMatchesTarget =
-    matrixTotals.questions === exam.total_questions &&
-    Math.abs(matrixTotals.score - exam.total_score) < 0.01;
 
   const updateMatrixRow = (
     localId: string,
@@ -276,17 +367,16 @@ export function ExamMatrixAndRootTab({
     const defaultScore =
       matrixRows[0]?.score_per_question ||
       String(
-        Math.round((exam.total_score / Math.max(1, exam.total_questions)) * 100) /
-          100 || 1
+        computeEvenScorePerQuestion(exam.total_score, exam.total_questions)
       );
     setMatrixRows((prev) => [
       ...prev,
       {
-        localId: createLocalId(),
-        chapter_id: chapters[0]?.id || '',
+        localId: createMatrixRowId(),
+        chapter_id: '',
         lesson_id: '',
-        question_type_id: questionTypes[0]?.id || '',
-        difficulty_level: 'MEDIUM',
+        question_type_id: getPreferredDefaultQuestionTypeId(questionTypes),
+        difficulty_level: 'ALL',
         num_questions: String(remainingQ),
         score_per_question: defaultScore,
         max_questions_per_topic: '2',
@@ -296,73 +386,84 @@ export function ExamMatrixAndRootTab({
     setMatrixSuccessMsg(null);
   };
 
+  const handleDistributeMatrixScoresEvenly = () => {
+    setMatrixError(null);
+    setMatrixSuccessMsg(null);
+    const totalQ = matrixTotals.questions;
+    if (totalQ <= 0) {
+      setMatrixError(
+        new Error('Cần có ít nhất 1 câu hỏi trong ma trận để chia đều điểm.')
+      );
+      return;
+    }
+    const evenScore = computeEvenScorePerQuestion(exam.total_score, totalQ);
+    setMatrixRows((prev) =>
+      prev.map((row) => ({
+        ...row,
+        score_per_question: String(evenScore),
+      }))
+    );
+    setMatrixDirty(true);
+    setMatrixSuccessMsg(
+      `Đã chia đều ${formatScore(evenScore)} điểm/câu cho ${totalQ} câu hỏi.`
+    );
+  };
+
+  const handleApplyQuickMatrix = () => {
+    setMatrixError(null);
+    setMatrixSuccessMsg(null);
+    if (!availability) {
+      setMatrixError(
+        new Error(
+          'Đang tải dữ liệu ngân hàng câu hỏi. Vui lòng thử lại sau giây lát.'
+        )
+      );
+      return;
+    }
+    const generated = generateQuickMatrixRows({
+      totalQuestions: exam.total_questions,
+      totalScore: exam.total_score,
+      scope: quickScope,
+      difficultyPreset: quickDifficulty,
+      questionTypeId: quickTypeId,
+      buckets: availability.buckets,
+      chapterOrder: chapters.map((c) => c.id),
+    });
+    setMatrixRows(generated);
+    setMatrixDirty(true);
+    setMatrixResult(null);
+    setShowQuickBuilder(false);
+    setMatrixSuccessMsg(
+      `Đã tạo nhanh ma trận gồm ${generated.length} dòng (${exam.total_questions} câu · ${formatScore(exam.total_score)} điểm).`
+    );
+  };
+
   const handleRemoveMatrixRow = (localId: string) => {
     setMatrixRows((prev) => prev.filter((row) => row.localId !== localId));
     setMatrixDirty(true);
     setMatrixSuccessMsg(null);
   };
 
-  const buildValidatedMatrixPayload = (): ExamMatrixRowInput[] | string => {
-    if (matrixRows.length === 0) {
-      return 'Ma trận cần có ít nhất 1 dòng cấu hình.';
-    }
-
-    const payload: ExamMatrixRowInput[] = [];
-    for (let i = 0; i < matrixRows.length; i++) {
-      const row = matrixRows[i];
-      if (!row.question_type_id) {
-        return `Dòng ${i + 1}: vui lòng chọn dạng câu hỏi.`;
-      }
-      if (row.lesson_id && !row.chapter_id) {
-        return `Dòng ${i + 1}: phải chọn Chương trước khi chọn Bài học.`;
-      }
-      const numQ = Number.parseInt(row.num_questions, 10);
-      if (!Number.isInteger(numQ) || numQ < 1) {
-        return `Dòng ${i + 1}: số câu hỏi phải là số nguyên >= 1.`;
-      }
-      const scorePerQ = Number.parseFloat(row.score_per_question);
-      if (!Number.isFinite(scorePerQ) || scorePerQ <= 0) {
-        return `Dòng ${i + 1}: điểm mỗi câu phải lớn hơn 0.`;
-      }
-      let maxPerTopic: number | null = null;
-      if (row.max_questions_per_topic.trim()) {
-        const parsedMax = Number.parseInt(row.max_questions_per_topic, 10);
-        if (!Number.isInteger(parsedMax) || parsedMax < 1) {
-          return `Dòng ${i + 1}: giới hạn số câu/chủ đề phải là số nguyên >= 1 hoặc để trống.`;
-        }
-        maxPerTopic = parsedMax;
-      }
-
-      payload.push({
-        chapter_id: row.chapter_id || null,
-        lesson_id: row.lesson_id || null,
-        question_type_id: row.question_type_id,
-        difficulty_level: row.difficulty_level,
-        num_questions: numQ,
-        score_per_question: scorePerQ,
-        max_questions_per_topic: maxPerTopic,
-      });
-    }
-
-    return payload;
-  };
-
   const handleSaveMatrix = async (): Promise<boolean> => {
     setMatrixError(null);
     setMatrixSuccessMsg(null);
 
-    const payload = buildValidatedMatrixPayload();
-    if (typeof payload === 'string') {
-      setMatrixError(new Error(payload));
+    const expanded = buildAndExpandMatrixPayload(
+      matrixRows,
+      availability?.buckets ?? null
+    );
+    if (typeof expanded === 'string') {
+      setMatrixError(new Error(expanded));
       return false;
     }
 
     setMatrixSaving(true);
     try {
-      await replaceExamMatrixApi(exam.id, payload);
+      await replaceExamMatrixApi(exam.id, expanded.rows);
+      setLastExpandedSourceMap(expanded.sourceRowIndices);
       setMatrixDirty(false);
       setMatrixSuccessMsg(
-        'Đã lưu cấu hình ma trận đề thi. Bấm "Kiểm tra tính khả thi" để đối chiếu ngân hàng câu hỏi.'
+        'Đã lưu ma trận. Chọn "Kiểm tra ma trận" để đối chiếu với ngân hàng câu hỏi.'
       );
       return true;
     } catch (err) {
@@ -384,8 +485,26 @@ export function ExamMatrixAndRootTab({
 
     setMatrixValidating(true);
     try {
-      const res = await validateExamMatrixApi(exam.id);
-      setMatrixResult(res.data);
+      const res = await validateExamMatrixApi(exam.id, {
+        strict_topic_balance: strictTopicBalance,
+        prevent_duplicate_topic: preventDuplicateTopic,
+      });
+      const result = res.data;
+      if (result.issues && lastExpandedSourceMap.length > 0) {
+        result.issues = result.issues.map((issue) => {
+          if (
+            typeof issue.row_index === 'number' &&
+            lastExpandedSourceMap[issue.row_index] !== undefined
+          ) {
+            return {
+              ...issue,
+              row_index: lastExpandedSourceMap[issue.row_index],
+            };
+          }
+          return issue;
+        });
+      }
+      setMatrixResult(result);
     } catch (err) {
       setMatrixError(err);
     } finally {
@@ -410,8 +529,10 @@ export function ExamMatrixAndRootTab({
         prevent_duplicate_topic: preventDuplicateTopic,
       });
       onRootDataUpdated(res.data);
+      sessionStorage.removeItem(makeRootDraftKey(user?.id, exam.id));
+      setIsRootDirty(false);
       setRootSuccessMsg(
-        `Đã rút ${res.data.items.length} câu hỏi vào Đề gốc (${res.data.variant_code || 'ROOT'}) để kiểm tra trước khi sinh mã đề.`
+        `Đã rút ${res.data.items.length} câu. Kiểm tra đề gốc trước khi tạo mã đề.`
       );
     } catch (err) {
       setMatrixError(err);
@@ -432,10 +553,6 @@ export function ExamMatrixAndRootTab({
     { count: 0, score: 0 }
   );
 
-  const rootMatchesTarget =
-    rootTotals.count === exam.total_questions &&
-    Math.abs(rootTotals.score - exam.total_score) < 0.01;
-
   const handleAddPickedQuestions = (picked: QuestionRecord[]) => {
     const avgScore =
       Math.round((exam.total_score / Math.max(1, exam.total_questions)) * 100) /
@@ -455,6 +572,7 @@ export function ExamMatrixAndRootTab({
         }));
       return [...prev, ...appended];
     });
+    setIsRootDirty(true);
     setRootSuccessMsg(null);
     setRootError(null);
   };
@@ -462,6 +580,7 @@ export function ExamMatrixAndRootTab({
   const handleMoveRootItem = (index: number, direction: -1 | 1) => {
     const nextIdx = index + direction;
     if (nextIdx < 0 || nextIdx >= rootItems.length) return;
+    setIsRootDirty(true);
     setRootItems((prev) => {
       const copy = [...prev];
       const [moved] = copy.splice(index, 1);
@@ -471,11 +590,13 @@ export function ExamMatrixAndRootTab({
   };
 
   const handleRemoveRootItem = (questionId: string) => {
+    setIsRootDirty(true);
     setRootItems((prev) => prev.filter((item) => item.question_id !== questionId));
   };
 
   const handleDistributeScoresEvenly = () => {
     if (rootItems.length === 0) return;
+    setIsRootDirty(true);
     const count = rootItems.length;
     const baseScore = Math.floor((exam.total_score / count) * 100) / 100;
     const remainder =
@@ -533,8 +654,10 @@ export function ExamMatrixAndRootTab({
         variant_code: 'ROOT',
       });
       onRootDataUpdated(res.data);
+      sessionStorage.removeItem(makeRootDraftKey(user?.id, exam.id));
+      setIsRootDirty(false);
       setRootSuccessMsg(
-        `Đã lưu Đề gốc cố định (${res.data.items.length} câu, ${formatScore(res.data.total_score)} điểm). Sẵn sàng trộn mã đề theo luồng Đề gốc.`
+        `Đã lưu ${res.data.items.length} câu. Mở mục Mã đề để trộn đề.`
       );
     } catch (err) {
       setRootError(err);
@@ -547,39 +670,36 @@ export function ExamMatrixAndRootTab({
     questionTypes.map((qt) => [qt.id, KIND_LABELS[qt.code] || qt.name])
   );
   const existingQuestionIds = new Set(rootItems.map((item) => item.question_id));
+  const topicWarnings = evaluateTopicWarnings(
+    matrixRows,
+    availability?.topic_buckets,
+    strictTopicBalance,
+    preventDuplicateTopic
+  );
 
   return (
-    <div className="space-y-6">
-      {/* SECTION A: MATRIX */}
+    <div className="space-y-4">
       <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardHeader className="border-b border-surface-border pb-4">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-                <Layers aria-hidden="true" className="size-4 text-brand-600" />
-                <span>Cấu hình ma trận đề thi</span>
-              </CardTitle>
-              <CardDescription className="text-xs text-text-secondary">
-                Phân bổ số câu hỏi theo chương, bài học, dạng câu và độ khó. Phiên trình duyệt tự giữ bản nháp khi chưa sinh đề.
-              </CardDescription>
+        <CardHeader className="border-b border-surface-border px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-semantic-info-bg text-brand-700 dark:text-brand-200">
+                <Layers aria-hidden="true" className="size-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-text-primary">{isDraft ? 'Ma trận đề' : 'Cấu trúc đề thi'}</h2>
+                {isDraft ? (
+                  <p className="text-xs text-text-secondary">
+                    {availability ? <>Ngân hàng khả dụng: {availability.total_available} câu</> : 'Phân bổ câu hỏi theo nội dung và độ khó.'}
+                  </p>
+                ) : (
+                  <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+                    <Lock aria-hidden="true" className="size-3.5" /> Đã khóa đề và quy tắc chấm điểm
+                  </p>
+                )}
+              </div>
             </div>
-            <div
-              className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium tabular-nums ${
-                matrixMatchesTarget
-                  ? 'border-semantic-success/30 bg-semantic-success-bg text-semantic-success'
-                  : 'border-semantic-warning/35 bg-semantic-warning-bg text-semantic-warning'
-              }`}
-            >
-              <span>
-                Số câu: <strong>{matrixTotals.questions}</strong> /{' '}
-                {exam.total_questions}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Tổng điểm: <strong>{formatScore(matrixTotals.score)}</strong> /{' '}
-                {formatScore(exam.total_score)}
-              </span>
-            </div>
+            {isDraft && <ExamTotals exam={exam} questions={matrixTotals.questions} score={matrixTotals.score} />}
           </div>
         </CardHeader>
 
@@ -587,11 +707,11 @@ export function ExamMatrixAndRootTab({
           {matrixError ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
+              className="flex items-start gap-2.5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error dark:text-rose-300"
             >
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium leading-relaxed">
@@ -616,287 +736,243 @@ export function ExamMatrixAndRootTab({
               role="status"
               className="flex items-center gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-3.5 py-2.5 text-xs font-medium text-semantic-success"
             >
-              <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
               <span>{matrixSuccessMsg}</span>
             </div>
           ) : null}
 
-          {/* Matrix Table */}
-          <div className="overflow-x-auto rounded-lg border border-surface-border">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold text-text-secondary">
-                <tr>
-                  <th scope="col" className="w-10 px-2.5 py-2.5">
-                    #
-                  </th>
-                  <th scope="col" className="min-w-[160px] px-2.5 py-2.5">
-                    Chương
-                  </th>
-                  <th scope="col" className="min-w-[150px] px-2.5 py-2.5">
-                    Bài học (tùy chọn)
-                  </th>
-                  <th scope="col" className="min-w-[160px] px-2.5 py-2.5">
-                    Dạng câu hỏi
-                  </th>
-                  <th scope="col" className="min-w-[120px] px-2.5 py-2.5">
-                    Độ khó
-                  </th>
-                  <th scope="col" className="w-24 px-2.5 py-2.5">
-                    Số câu
-                  </th>
-                  <th scope="col" className="w-24 px-2.5 py-2.5">
-                    Điểm/câu
-                  </th>
-                  <th scope="col" className="w-28 px-2.5 py-2.5">
-                    Tối đa/chủ đề
-                  </th>
-                  <th scope="col" className="w-12 px-2.5 py-2.5 text-right">
-                    Xóa
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-border">
-                {matrixRows.map((row, idx) => {
-                  const lessons = row.chapter_id
-                    ? lessonsByChapter[row.chapter_id] || []
-                    : [];
-                  return (
-                    <tr key={row.localId}>
-                      <td className="px-2.5 py-2 font-mono text-[11px] text-text-secondary tabular-nums">
-                        {idx + 1}
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Select
-                          value={row.chapter_id || 'ALL'}
-                          disabled={!isDraft}
-                          onValueChange={(val) =>
-                            updateMatrixRow(row.localId, {
-                              chapter_id: val === 'ALL' ? '' : val,
-                              lesson_id: '',
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Chương dòng ${idx + 1}`}
-                            className="h-8 bg-surface-card text-xs"
-                          >
-                            <SelectValue placeholder="Chọn chương" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ALL">Tất cả chương</SelectItem>
-                            {chapters.map((ch) => (
-                              <SelectItem key={ch.id} value={ch.id}>
-                                {ch.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Select
-                          value={row.lesson_id || 'ALL'}
-                          disabled={!isDraft || !row.chapter_id}
-                          onValueChange={(val) =>
-                            updateMatrixRow(row.localId, {
-                              lesson_id: val === 'ALL' ? '' : val,
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Bài học dòng ${idx + 1}`}
-                            className="h-8 bg-surface-card text-xs"
-                          >
-                            <SelectValue placeholder="Tất cả bài" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="ALL">Tất cả bài học</SelectItem>
-                            {lessons.map((lesson) => (
-                              <SelectItem key={lesson.id} value={lesson.id}>
-                                {lesson.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Select
-                          value={row.question_type_id}
-                          disabled={!isDraft}
-                          onValueChange={(val) =>
-                            updateMatrixRow(row.localId, {
-                              question_type_id: val,
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Dạng câu dòng ${idx + 1}`}
-                            className="h-8 bg-surface-card text-xs"
-                          >
-                            <SelectValue placeholder="Chọn dạng câu" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {questionTypes.map((qt) => (
-                              <SelectItem key={qt.id} value={qt.id}>
-                                {KIND_LABELS[qt.code] || qt.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Select
-                          value={row.difficulty_level}
-                          disabled={!isDraft}
-                          onValueChange={(val) =>
-                            updateMatrixRow(row.localId, {
-                              difficulty_level: val as QuestionDifficulty,
-                            })
-                          }
-                        >
-                          <SelectTrigger
-                            aria-label={`Độ khó dòng ${idx + 1}`}
-                            className="h-8 bg-surface-card text-xs"
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(
-                              Object.keys(
-                                DIFFICULTY_LABELS
-                              ) as QuestionDifficulty[]
-                            ).map((lvl) => (
-                              <SelectItem key={lvl} value={lvl}>
-                                {DIFFICULTY_LABELS[lvl]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          step={1}
-                          disabled={!isDraft}
-                          aria-label={`Số câu dòng ${idx + 1}`}
-                          value={row.num_questions}
-                          onChange={(e) =>
-                            updateMatrixRow(row.localId, {
-                              num_questions: e.target.value,
-                            })
-                          }
-                          className="h-8 bg-surface-card text-xs tabular-nums"
-                        />
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Input
-                          type="number"
-                          min={0.1}
-                          step="any"
-                          disabled={!isDraft}
-                          aria-label={`Điểm mỗi câu dòng ${idx + 1}`}
-                          value={row.score_per_question}
-                          onChange={(e) =>
-                            updateMatrixRow(row.localId, {
-                              score_per_question: e.target.value,
-                            })
-                          }
-                          className="h-8 bg-surface-card text-xs tabular-nums"
-                        />
-                      </td>
-                      <td className="px-2.5 py-2">
-                        <Input
-                          type="number"
-                          min={1}
-                          step={1}
-                          placeholder="Không GH"
-                          disabled={!isDraft}
-                          aria-label={`Giới hạn chủ đề dòng ${idx + 1}`}
-                          value={row.max_questions_per_topic}
-                          onChange={(e) =>
-                            updateMatrixRow(row.localId, {
-                              max_questions_per_topic: e.target.value,
-                            })
-                          }
-                          className="h-8 bg-surface-card text-xs tabular-nums"
-                        />
-                      </td>
-                      <td className="px-2.5 py-2 text-right">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          disabled={!isDraft || matrixRows.length <= 1}
-                          onClick={() => handleRemoveMatrixRow(row.localId)}
-                          aria-label={`Xóa dòng ma trận ${idx + 1}`}
-                          className="h-7 w-7 p-0 text-text-secondary hover:text-semantic-danger"
-                        >
-                          <Trash2 aria-hidden="true" className="size-3.5" />
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          {showQuickBuilder && isDraft ? (
+            <div className="rounded-lg border border-brand-500/25 bg-brand-50/40 p-3.5">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
+                  <Wand2 aria-hidden="true" className="size-5 text-brand-600" />
+                  <span>Tạo nhanh ma trận từ ngân hàng hiện có</span>
+                </div>
+                <span className="text-[12px] text-text-secondary">
+                  Tự động chia {exam.total_questions} câu ({formatScore(exam.total_score)} điểm) theo dữ liệu thực tế
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-text-secondary">
+                    Phạm vi chương
+                  </label>
+                  <Select
+                    value={quickScope}
+                    onValueChange={(val) =>
+                      setQuickScope(val as QuickMatrixScope)
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label="Phạm vi tạo nhanh"
+                      className="min-h-9 bg-surface-card text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL_SUBJECT">Gộp toàn môn học</SelectItem>
+                      <SelectItem value="BY_CHAPTER">
+                        Chia đều theo các chương
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-          {/* Matrix Action Toolbar */}
-          <div className="flex flex-col justify-between gap-3 pt-1 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!isDraft}
-                onClick={handleAddMatrixRow}
-                className="h-8 gap-1.5 text-xs font-medium"
-              >
-                <Plus aria-hidden="true" className="size-3.5" />
-                <span>Thêm dòng</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!isDraft || matrixSaving}
-                onClick={handleSaveMatrix}
-                className="h-8 gap-1.5 text-xs font-medium"
-              >
-                {matrixSaving ? (
-                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
-                ) : (
-                  <Save aria-hidden="true" className="size-3.5" />
-                )}
-                <span>Lưu ma trận</span>
-              </Button>
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-text-secondary">
+                    Tỷ lệ độ khó
+                  </label>
+                  <Select
+                    value={quickDifficulty}
+                    onValueChange={(val) =>
+                      setQuickDifficulty(val as QuickMatrixDifficultyPreset)
+                    }
+                  >
+                    <SelectTrigger
+                      aria-label="Tỷ lệ độ khó tạo nhanh"
+                      className="min-h-9 bg-surface-card text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="STANDARD">
+                        Chuẩn (40% Dễ · 40% TB · 20% Khó)
+                      </SelectItem>
+                      <SelectItem value="BALANCED">
+                        Cân đều (33% · 34% · 33%)
+                      </SelectItem>
+                      <SelectItem value="BANK_RATIO">
+                        Gộp tất cả độ khó
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-[12px] font-medium text-text-secondary">
+                    Dạng câu hỏi
+                  </label>
+                  <Select
+                    value={quickTypeId}
+                    onValueChange={(val) => setQuickTypeId(val)}
+                  >
+                    <SelectTrigger
+                      aria-label="Dạng câu hỏi tạo nhanh"
+                      className="min-h-9 bg-surface-card text-xs"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">
+                        Tất cả dạng có sẵn
+                      </SelectItem>
+                      {questionTypes.map((qt) => (
+                        <SelectItem key={qt.id} value={qt.id}>
+                          {KIND_LABELS[qt.code] || qt.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex items-end gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleApplyQuickMatrix}
+                    className="min-h-9 flex-1 text-xs font-semibold"
+                  >
+                    Áp dụng mẫu
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowQuickBuilder(false)}
+                    className="min-h-9 text-xs text-text-secondary"
+                  >
+                    Đóng
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {isDraft ? (
+            <div className="divide-y divide-surface-border">
+              {matrixRows.map((row, idx) => (
+                <ExamMatrixRow
+                  key={row.localId}
+                  number={idx + 1}
+                  row={row}
+                  chapters={chapters}
+                  lessons={lessonsByChapter[row.chapter_id] || []}
+                  questionTypes={questionTypes}
+                  available={countAvailableForMatrixRow(row, availability?.buckets ?? null)}
+                  onChange={(patch) => updateMatrixRow(row.localId, patch)}
+                  onRemove={matrixRows.length > 1 ? () => handleRemoveMatrixRow(row.localId) : undefined}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center gap-2 [&_svg]:size-4 max-xl:[&_button]:px-2">
+              {!isDraft && rootItems.length > 0 && (
+                <dl className="flex flex-wrap gap-x-6 gap-y-2 text-xs">
+                  {Object.entries(DIFFICULTY_LABELS).map(([level, label]) => (
+                    <div key={level} className="flex gap-2">
+                      <dt className="text-text-secondary">{label}</dt>
+                      <dd className="font-semibold tabular-nums">{rootItems.filter((item) => item.difficulty_level === level).length} câu</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              {isDraft && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAddMatrixRow}
+                    className="min-h-10 gap-1.5 bg-surface-card px-3 py-1.5 text-xs shadow-none"
+                  >
+                    <Plus aria-hidden="true" className="size-4" />
+                    <span>Thêm dòng</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={showQuickBuilder ? 'secondary' : 'outline'}
+                    size="sm"
+                    aria-expanded={showQuickBuilder}
+                    onClick={() => setShowQuickBuilder((prev) => !prev)}
+                    className="min-h-10 gap-1.5 bg-surface-card px-3 py-1.5 text-xs shadow-none"
+                  >
+                    <Wand2 aria-hidden="true" className="size-4" />
+                    <span>Tạo nhanh</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={matrixRows.length === 0}
+                    onClick={handleDistributeMatrixScoresEvenly}
+                    className="min-h-10 gap-1.5 bg-surface-card px-3 py-1.5 text-xs shadow-none"
+                  >
+                    <Divide aria-hidden="true" className="size-4" />
+                    <span>Chia đều điểm</span>
+                  </Button>
+                </>
+              )}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 disabled={matrixValidating || matrixSaving}
                 onClick={handleValidateMatrix}
-                className="h-8 gap-1.5 text-xs font-medium"
+                className="sm:ml-auto min-h-10 gap-1.5 bg-surface-card px-2.5 py-1.5 text-xs shadow-none"
               >
                 {matrixValidating ? (
-                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
                 ) : (
-                  <ClipboardCheck aria-hidden="true" className="size-3.5" />
+                  <ClipboardCheck aria-hidden="true" className="size-5" />
                 )}
-                <span>Kiểm tra tính khả thi</span>
+                <span>Kiểm tra ma trận</span>
               </Button>
+              {isDraft && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={matrixSaving}
+                  onClick={handleSaveMatrix}
+                  className="min-h-10 gap-1.5 border-brand-500/30 bg-surface-card text-brand-700 dark:text-brand-200 px-3 py-1.5 text-xs shadow-none"
+                >
+                  {matrixSaving ? (
+                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  ) : (
+                    <Save aria-hidden="true" className="size-5" />
+                  )}
+                  <span>Lưu ma trận</span>
+                </Button>
+              )}
             </div>
-
             {isDraft ? (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-surface-border bg-surface-muted/35 px-3 py-2">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-text-primary">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-surface-border pt-3">
+                <label
+                  title="Phân bổ đều số câu giữa các chủ đề thay vì lấy dồn vào một chủ đề"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-text-primary"
+                >
                   <Checkbox
                     checked={strictTopicBalance}
                     onCheckedChange={(v) => setStrictTopicBalance(Boolean(v))}
                   />
                   <span>Cân bằng chủ đề</span>
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-text-primary">
+                <label
+                  title="Tránh rút nhiều câu có cùng nhãn chủ đề (topic) trong đề gốc"
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-text-primary"
+                >
                   <Checkbox
                     checked={preventDuplicateTopic}
                     onCheckedChange={(v) => setPreventDuplicateTopic(Boolean(v))}
@@ -908,21 +984,49 @@ export function ExamMatrixAndRootTab({
                   size="sm"
                   disabled={isDrawingRoot || matrixSaving}
                   onClick={handleDrawRootFromMatrix}
-                  className="h-8 gap-1.5 text-xs font-semibold"
+                  className="min-h-10 w-full gap-1.5 px-3 text-xs sm:ml-auto sm:w-auto"
                 >
                   {isDrawingRoot ? (
                     <Loader2
                       aria-hidden="true"
-                      className="size-3.5 animate-spin"
+                      className="size-4 animate-spin"
                     />
                   ) : (
-                    <Sparkles aria-hidden="true" className="size-3.5" />
+                    <Sparkles aria-hidden="true" className="size-4" />
                   )}
                   <span>Rút đề gốc từ ma trận</span>
                 </Button>
               </div>
             ) : null}
           </div>
+
+          {/* Live Topic Capacity Warnings */}
+          {isDraft && topicWarnings.length > 0 ? (
+            <div
+              role="status"
+              className="flex items-start gap-2.5 rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg px-3.5 py-2.5 text-xs text-semantic-warning"
+            >
+              <AlertCircle
+                aria-hidden="true"
+                className="mt-0.5 size-6 shrink-0"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-semibold">
+                  Cảnh báo giới hạn chủ đề khi rút đề gốc:
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4 text-text-primary">
+                  {topicWarnings.slice(0, 4).map((msg, i) => (
+                    <li key={i}>{msg}</li>
+                  ))}
+                  {topicWarnings.length > 4 ? (
+                    <li>
+                      ...và {topicWarnings.length - 4} dòng khác có thể thiếu chủ đề.
+                    </li>
+                  ) : null}
+                </ul>
+              </div>
+            </div>
+          ) : null}
 
           {/* Matrix Feasibility Report */}
           {matrixResult ? (
@@ -946,7 +1050,7 @@ export function ExamMatrixAndRootTab({
                     ? 'Ma trận hợp lệ và đủ nguồn câu hỏi trong ngân hàng.'
                     : 'Ma trận chưa đạt điều kiện khả thi — cần điều chỉnh trước khi sinh đề:'}
                 </p>
-                <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+                <span className="font-mono text-[12px] tabular-nums text-text-secondary">
                   Câu: {matrixResult.matrix_questions}/{matrixResult.expected_questions} · Điểm:{' '}
                   {formatScore(matrixResult.matrix_score)}/
                   {formatScore(matrixResult.expected_score)}
@@ -973,36 +1077,21 @@ export function ExamMatrixAndRootTab({
         </CardContent>
       </Card>
 
-      {/* SECTION B: FIXED ROOT QUESTIONS */}
       <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardHeader className="border-b border-surface-border pb-4">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-                <FilePlus2 aria-hidden="true" className="size-4 text-brand-600" />
-                <span>Đề gốc cố định (ROOT)</span>
-              </CardTitle>
-              <CardDescription className="text-xs text-text-secondary">
-                Danh sách câu hỏi chuẩn dùng để trộn thành nhiều mã đề (luồng Từ đề gốc) hoặc kiểm duyệt đề rút từ ma trận.
-              </CardDescription>
+        <CardHeader className="border-b border-surface-border px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-semantic-info-bg text-brand-700 dark:text-brand-200">
+                <FilePlus2 aria-hidden="true" className="size-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-text-primary">Đề gốc</h2>
+                <p className="text-xs text-text-secondary">
+                  {isDraft ? 'Rút câu từ ma trận hoặc chọn trực tiếp từ ngân hàng.' : 'Danh sách câu hỏi theo thứ tự đề gốc.'}
+                </p>
+              </div>
             </div>
-            <div
-              className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium tabular-nums ${
-                rootMatchesTarget
-                  ? 'border-semantic-success/30 bg-semantic-success-bg text-semantic-success'
-                  : 'border-surface-border bg-surface-muted text-text-secondary'
-              }`}
-            >
-              <span>
-                Câu hỏi: <strong>{rootTotals.count}</strong> /{' '}
-                {exam.total_questions}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Tổng điểm: <strong>{formatScore(rootTotals.score)}</strong> /{' '}
-                {formatScore(exam.total_score)}
-              </span>
-            </div>
+            {rootData && <ExamTotals exam={exam} questions={rootItems.length} score={rootTotals.score} />}
           </div>
         </CardHeader>
 
@@ -1010,11 +1099,11 @@ export function ExamMatrixAndRootTab({
           {rootError ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
+              className="flex items-start gap-2.5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error dark:text-rose-300"
             >
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium leading-relaxed">
@@ -1039,12 +1128,44 @@ export function ExamMatrixAndRootTab({
               role="status"
               className="flex items-center gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-3.5 py-2.5 text-xs font-medium text-semantic-success"
             >
-              <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
               <span>{rootSuccessMsg}</span>
             </div>
           ) : null}
 
-          {isDraft ? (
+          {isDraft && isRootDirty ? (
+            <div
+              role="status"
+              className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="size-6 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  Đang hiển thị bản nháp chưa lưu ({rootItems.length} câu). Dữ liệu trên máy chủ hiện có {rootData?.items?.length || 0} câu.
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 h-auto py-1 border-amber-300 bg-white text-xs text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200 dark:hover:bg-amber-900/50"
+                onClick={() => {
+                  if (rootData?.items) {
+                    setRootItems(mapRootItemsToDraft(rootData.items));
+                  } else {
+                    setRootItems([]);
+                  }
+                  sessionStorage.removeItem(makeRootDraftKey(user?.id, exam.id));
+                  setIsRootDirty(false);
+                  setRootSuccessMsg('Đã hủy bản nháp và tải lại đề gốc từ máy chủ.');
+                }}
+              >
+                Hủy bản nháp, tải từ máy chủ
+              </Button>
+            </div>
+          ) : null}
+
+          {isDraft && rootItems.length > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -1052,9 +1173,9 @@ export function ExamMatrixAndRootTab({
                   variant="outline"
                   size="sm"
                   onClick={() => setIsPickerOpen(true)}
-                  className="h-8 gap-1.5 text-xs font-medium"
+                  className="min-h-9 gap-1.5 text-xs font-medium"
                 >
-                  <Plus aria-hidden="true" className="size-3.5" />
+                  <Plus aria-hidden="true" className="size-5" />
                   <span>Chọn câu hỏi từ ngân hàng</span>
                 </Button>
                 <Button
@@ -1063,49 +1184,64 @@ export function ExamMatrixAndRootTab({
                   size="sm"
                   disabled={rootItems.length === 0}
                   onClick={handleDistributeScoresEvenly}
-                  className="h-8 gap-1.5 text-xs font-medium"
+                  className="min-h-9 gap-1.5 text-xs font-medium"
                 >
-                  <Divide aria-hidden="true" className="size-3.5" />
+                  <Divide aria-hidden="true" className="size-5" />
                   <span>Chia đều điểm ({formatScore(exam.total_score)})</span>
                 </Button>
               </div>
 
-              <Button
-                type="button"
-                size="sm"
-                disabled={rootSaving || rootItems.length === 0}
-                onClick={handleSaveRootQuestions}
-                className="h-8 gap-1.5 text-xs font-semibold"
-              >
-                {rootSaving ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="size-3.5 animate-spin"
-                  />
-                ) : (
-                  <Save aria-hidden="true" className="size-3.5" />
-                )}
-                <span>Lưu đề gốc</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                {rootItems.length < exam.total_questions ? (
+                  <span className="text-[12px] text-text-secondary">
+                    Còn thiếu {exam.total_questions - rootItems.length} câu
+                  </span>
+                ) : rootItems.length > exam.total_questions ? (
+                  <span className="text-[12px] font-medium text-semantic-error dark:text-rose-300">
+                    Thừa {rootItems.length - exam.total_questions} câu
+                  </span>
+                ) : null}
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={rootSaving || rootItems.length === 0}
+                  onClick={handleSaveRootQuestions}
+                  className="min-h-9 gap-1.5 text-xs font-semibold"
+                >
+                  {rootSaving ? (
+                    <Loader2
+                      aria-hidden="true"
+                      className="size-5 animate-spin"
+                    />
+                  ) : (
+                    <Save aria-hidden="true" className="size-5" />
+                  )}
+                  <span>Lưu đề gốc</span>
+                </Button>
+              </div>
             </div>
           ) : null}
 
-          {rootItems.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-surface-border bg-surface-muted/20 px-4 py-10 text-center text-xs text-text-secondary">
-              Chưa có câu hỏi nào trong đề gốc. Bấm{' '}
-              <strong className="text-text-primary">
-                &quot;Rút đề gốc từ ma trận&quot;
-              </strong>{' '}
-              ở trên hoặc{' '}
-              <strong className="text-text-primary">
-                &quot;Chọn câu hỏi từ ngân hàng&quot;
-              </strong>{' '}
-              để biên soạn đề gốc thủ công.
+          {rootData === null ? (
+            <div className="space-y-3 py-6" role="status" aria-label="Đang tải dữ liệu đề gốc">
+              <Skeleton className="h-10 w-full rounded-md" />
+              <Skeleton className="h-14 w-full rounded-md" />
+              <Skeleton className="h-14 w-full rounded-md" />
+            </div>
+          ) : rootItems.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-4 text-center text-xs text-text-secondary">
+              <p>{isDraft ? 'Đề gốc chưa có câu hỏi.' : 'Kỳ thi này không có đề gốc.'}</p>
+              {isDraft && (
+                <Button size="sm" variant="outline" onClick={() => setIsPickerOpen(true)}
+                  className="min-h-10 bg-surface-card text-brand-700 shadow-none dark:text-brand-200">
+                  <Plus aria-hidden="true" /> Chọn câu hỏi từ ngân hàng
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-surface-border">
+            <div role="region" aria-label="Danh sách câu hỏi đề gốc" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-border">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold text-text-secondary">
+                <thead className="border-b border-surface-border bg-surface-muted/50 text-[12px] font-semibold text-text-secondary">
                   <tr>
                     <th scope="col" className="w-12 px-3 py-2.5">
                       STT
@@ -1113,7 +1249,7 @@ export function ExamMatrixAndRootTab({
                     <th scope="col" className="min-w-[260px] px-3 py-2.5">
                       Nội dung câu hỏi
                     </th>
-                    <th scope="col" className="w-40 px-3 py-2.5">
+                    <th scope="col" className="w-56 px-3 py-2.5">
                       Dạng / Độ khó
                     </th>
                     <th scope="col" className="w-28 px-3 py-2.5">
@@ -1129,48 +1265,48 @@ export function ExamMatrixAndRootTab({
                 <tbody className="divide-y divide-surface-border">
                   {rootItems.map((item, idx) => (
                     <tr key={item.question_id}>
-                      <td className="px-3 py-2.5 font-mono text-[11px] text-text-secondary tabular-nums">
+                      <td className="px-3 py-2.5 font-mono text-[12px] text-text-secondary tabular-nums">
                         {idx + 1}
                       </td>
                       <td className="px-3 py-2.5">
-                        <p className="line-clamp-2 text-xs leading-relaxed text-text-primary">
-                          {item.content}
-                        </p>
+                        <p className="text-sm leading-relaxed text-text-primary [overflow-wrap:anywhere]">{item.content}</p>
                         {item.topic_tag ? (
-                          <span className="mt-1 inline-block rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                          <span className="mt-1 inline-block rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
                             #{item.topic_tag}
                           </span>
                         ) : null}
                       </td>
                       <td className="px-3 py-2.5">
                         <div className="flex flex-wrap gap-1">
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline" className="text-[11px]">
                             {typeLabelMap.get(item.type_id) || 'Dạng câu'}
                           </Badge>
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="text-[11px]">
                             {DIFFICULTY_LABELS[item.difficulty_level] ||
                               item.difficulty_level}
                           </Badge>
                         </div>
                       </td>
                       <td className="px-3 py-2.5">
-                        <Input
-                          type="number"
-                          min={0.1}
-                          step="any"
-                          disabled={!isDraft}
-                          aria-label={`Điểm câu ${idx + 1}`}
-                          value={item.score}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setRootItems((prev) =>
-                              prev.map((row, i) =>
-                                i === idx ? { ...row, score: val } : row
-                              )
-                            );
-                          }}
-                          className="h-8 bg-surface-card text-xs tabular-nums"
-                        />
+                        {!isDraft ? <span className="tabular-nums">{item.score}</span> : (
+                          <Input
+                            type="number"
+                            min={0.1}
+                            step={0.01}
+                            aria-label={`Điểm câu ${idx + 1}`}
+                            value={item.score}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setIsRootDirty(true);
+                              setRootItems((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, score: val } : row
+                                )
+                              );
+                            }}
+                            className="min-h-10 min-w-24 bg-surface-card pl-2 text-xs tabular-nums"
+                          />
+                        )}
                       </td>
                       {isDraft ? (
                         <td className="px-3 py-2.5 text-right">
@@ -1182,9 +1318,9 @@ export function ExamMatrixAndRootTab({
                               disabled={idx === 0}
                               onClick={() => handleMoveRootItem(idx, -1)}
                               aria-label={`Đưa câu ${idx + 1} lên trên`}
-                              className="h-7 w-7 p-0"
+                              className="h-10 w-10 p-0"
                             >
-                              <ArrowUp aria-hidden="true" className="size-3.5" />
+                              <ArrowUp aria-hidden="true" className="size-5" />
                             </Button>
                             <Button
                               type="button"
@@ -1193,11 +1329,11 @@ export function ExamMatrixAndRootTab({
                               disabled={idx === rootItems.length - 1}
                               onClick={() => handleMoveRootItem(idx, 1)}
                               aria-label={`Đưa câu ${idx + 1} xuống dưới`}
-                              className="h-7 w-7 p-0"
+                              className="h-10 w-10 p-0"
                             >
                               <ArrowDown
                                 aria-hidden="true"
-                                className="size-3.5"
+                                className="size-5"
                               />
                             </Button>
                             <Button
@@ -1208,9 +1344,9 @@ export function ExamMatrixAndRootTab({
                                 handleRemoveRootItem(item.question_id)
                               }
                               aria-label={`Bỏ câu ${idx + 1} khỏi đề gốc`}
-                              className="h-7 w-7 p-0 text-text-secondary hover:text-semantic-danger"
+                              className="h-10 w-10 p-0 text-text-secondary hover:text-semantic-error dark:hover:text-rose-300"
                             >
-                              <Trash2 aria-hidden="true" className="size-3.5" />
+                              <Trash2 aria-hidden="true" className="size-5" />
                             </Button>
                           </div>
                         </td>

@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Loader2, LogIn, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Brand } from '@/components/ui/Brand';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
@@ -43,7 +44,7 @@ export function LoginPage() {
     return () => window.clearInterval(timer);
   }, [retryCountdown]);
 
-  const validateForm = (): boolean => {
+  const validateForm = () => {
     const errors: { username?: string; password?: string } = {};
     const trimmedUsername = username.trim();
 
@@ -58,7 +59,7 @@ export function LoginPage() {
     }
 
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return errors.username ? 'username' : errors.password ? 'password' : null;
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -68,7 +69,9 @@ export function LoginPage() {
     setSubmitError(null);
     clearNotice();
 
-    if (!validateForm()) {
+    const field = validateForm();
+    if (field) {
+      e.currentTarget.querySelector<HTMLInputElement>('input[name="' + field + '"]')?.focus();
       return;
     }
 
@@ -127,77 +130,27 @@ export function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-surface-canvas px-4 py-8 sm:px-6 lg:px-8">
-      <Card className="mx-auto grid w-full max-w-4xl grid-cols-1 overflow-hidden border-surface-border bg-surface-card shadow-sm lg:grid-cols-12">
-        {/* Left Region: Academic Brand & Context (Desktop 5 cols, compact header on Mobile) */}
-        <section
-          aria-label="Giới thiệu hệ thống OLMS"
-          className="flex flex-col justify-between border-b border-surface-border bg-brand-900 p-6 text-white sm:p-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:border-r-white/10"
-        >
-          <div className="space-y-4">
-            <div className="inline-flex items-center gap-2.5">
-              <span className="inline-flex h-9 shrink-0 items-center justify-center rounded-md bg-brand-600 px-2.5 text-xs font-bold tracking-tight text-white shadow-sm">
-                OLMS
-              </span>
-              <span className="text-sm font-semibold text-blue-100">
-                Hệ thống Khảo thí Trực tuyến
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              <h1 className="text-xl font-bold text-balance text-white sm:text-2xl">
-                Đăng nhập hệ thống OLMS
-              </h1>
-              <p className="text-xs leading-relaxed text-pretty text-blue-100/90 sm:text-sm">
-                Quản lý ngân hàng câu hỏi <br />
-                Tổ chức kỳ thi trực tuyến <br />
-                Chấm điểm tự động dành cho nhà trường.
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-6 hidden space-y-3 border-t border-white/15 pt-5 text-xs leading-relaxed text-blue-100/90 lg:block">
-            <p className="inline-flex items-center gap-1.5 font-semibold text-white">
-              <ShieldCheck aria-hidden="true" className="size-4 text-blue-200" />
-              <span>Hướng dẫn tài khoản theo vai trò</span>
-            </p>
-            <ul className="space-y-2 text-pretty">
-              <li>
-                <strong className="text-white">Quản trị viên &amp; Giáo viên:</strong> Sử dụng tên đăng nhập đã được cấp phát và chủ động đổi mật khẩu định kỳ.
-              </li>
-              <li>
-                <strong className="text-white">Sinh viên dự thi:</strong> Tài khoản được tạo tự động khi sinh viên có trong danh sách tham gia thi.
-              </li>
-            </ul>
-          </div>
-        </section>
-
-        {/* Right Region: Login Form (Desktop 7 cols) */}
-        <section
-          aria-label="Biểu mẫu đăng nhập"
-          className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-7"
-        >
-          <div className="mb-5 flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-semibold text-text-primary sm:text-lg">
-                Thông tin đăng nhập
-              </h2>
-              <p className="mt-0.5 text-xs text-text-secondary">
-                Nhập tên đăng nhập và mật khẩu đã được cấp để tiếp tục.
-              </p>
-            </div>
-            <ThemeToggle className="shrink-0" />
-          </div>
+    <div className="grid min-h-dvh place-items-center bg-surface-canvas px-4 py-8">
+      <main className="w-full max-w-md">
+        <div className="mb-5 flex items-center justify-between px-1">
+          <Brand />
+          <ThemeToggle className="border-transparent bg-transparent" />
+        </div>
+        <Card className="p-6 shadow-sm sm:p-9">
+          <h1 className="text-2xl font-bold">Đăng nhập</h1>
+          <p className="mb-6 mt-1.5 text-sm text-text-secondary">
+            Dùng tài khoản được cấp để vào hệ thống khảo thí.
+          </p>
 
           {sessionNotice ? (
             <div
               role={sessionNotice.type === 'error' ? 'alert' : 'status'}
               className={cn(
-                'mb-5 rounded-md border p-3.5 text-xs leading-relaxed',
+                'mb-5 rounded-lg border p-3 text-sm leading-relaxed',
                 noticeStyles[sessionNotice.type]
               )}
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <p className="font-medium text-pretty">{sessionNotice.message}</p>
                 <Button
                   type="button"
@@ -205,7 +158,7 @@ export function LoginPage() {
                   size="sm"
                   onClick={clearNotice}
                   aria-label="Đóng thông báo"
-                  className="h-6 shrink-0 px-2 text-xs underline"
+                  className="h-auto min-h-0 shrink-0 px-2 py-1 text-xs underline"
                 >
                   Đóng
                 </Button>
@@ -216,14 +169,14 @@ export function LoginPage() {
           {submitError ? (
             <div
               role="alert"
-              className="mb-5 rounded-md border border-semantic-error/30 bg-semantic-error-bg p-3.5 text-xs text-semantic-error"
+              className="mb-5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg p-3 text-sm text-semantic-error"
             >
-              <div className="flex items-start gap-2">
-                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <div className="flex items-start gap-3">
+                <AlertCircle aria-hidden="true" className="mt-1 size-5 shrink-0" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-pretty">{submitError.message}</p>
                   {retryCountdown > 0 ? (
-                    <p className="mt-1.5 font-mono tabular-nums text-text-primary">
+                    <p className="mt-2 font-mono tabular-nums text-text-primary">
                       Thời gian chờ còn lại: <strong>{retryCountdown} giây</strong>
                       {lockedUntilText ? ` (mở khóa lúc ${lockedUntilText})` : ''}
                     </p>
@@ -234,12 +187,9 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
             <div className="space-y-1.5">
-              <label
-                htmlFor={usernameId}
-                className="block text-sm font-medium text-text-primary"
-              >
+              <label htmlFor={usernameId} className="block text-sm font-medium">
                 Tên đăng nhập
               </label>
               <Input
@@ -247,6 +197,7 @@ export function LoginPage() {
                 name="username"
                 type="text"
                 autoComplete="username"
+                spellCheck={false}
                 maxLength={60}
                 value={username}
                 onChange={(e) => {
@@ -256,16 +207,9 @@ export function LoginPage() {
                   }
                 }}
                 disabled={isSubmitting}
-                placeholder="Nhập tên đăng nhập"
                 aria-invalid={Boolean(fieldErrors.username)}
                 aria-describedby={fieldErrors.username ? usernameErrorId : undefined}
-                className={cn(
-                  'h-10 bg-surface-card text-sm text-text-primary placeholder:text-text-secondary',
-                  fieldErrors.username
-                    ? 'border-semantic-error focus-visible:ring-semantic-error'
-                    : 'border-surface-border focus-visible:border-brand-600 focus-visible:ring-brand-500/30',
-                  'disabled:bg-surface-muted disabled:text-text-secondary'
-                )}
+                className="min-h-11 text-base aria-invalid:border-semantic-error sm:text-sm"
               />
               {fieldErrors.username ? (
                 <p
@@ -280,6 +224,7 @@ export function LoginPage() {
 
             <PasswordInput
               label="Mật khẩu"
+              hideToggleText
               name="password"
               autoComplete="current-password"
               value={password}
@@ -290,38 +235,29 @@ export function LoginPage() {
                 }
               }}
               disabled={isSubmitting}
-              placeholder="Nhập mật khẩu"
               error={fieldErrors.password}
+              className="min-h-11 text-base sm:pr-12 sm:text-sm"
             />
 
-            <div className="pt-2">
+            <div className="pt-1">
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="h-10 w-full font-semibold"
+                className="min-h-11 w-full font-semibold"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                    <span>Đang đăng nhập...</span>
+                    <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+                    <span>Đang đăng nhập…</span>
                   </>
                 ) : (
-                  <>
-                    <LogIn aria-hidden="true" className="size-4" />
-                    <span>Đăng nhập</span>
-                  </>
+                  <span>Đăng nhập</span>
                 )}
               </Button>
             </div>
           </form>
-
-          <div className="mt-6 border-t border-surface-border pt-4 text-xs leading-relaxed text-pretty text-text-secondary">
-            <p>
-              Quên mật khẩu hoặc tài khoản bị khóa? <br></br>Vui lòng liên hệ Quản trị viên hoặc Giáo viên để được cấp lại.
-            </p>
-          </div>
-        </section>
-      </Card>
-    </main>
+        </Card>
+      </main>
+    </div>
   );
 }

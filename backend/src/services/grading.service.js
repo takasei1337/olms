@@ -341,13 +341,73 @@ async function gradeSubmission(submissionId, {gradedBy = null, forceRegrade = fa
 
     if (evqErr) throw evqErr;
 
-    const {data: answerRows, error: ansErr} = await supabase
-        .from('student_answers')
-        .select('exam_variant_question_id, selected_options, answer_text, response_data')
-        .eq('submission_id', submissionId);
+    let answersByEvqId = new Map();
+    if (submission.source === 'PAPER') {
+        const [{data: detectedRows, error: detErr}, {data: linkedScans, error: scanErr}] = await Promise.all([
+            supabase
+                .from('detected_answers')
+                .select('question_position, detected_options, corrected_options, manually_corrected, detection_status')
+                .eq('submission_id', submissionId),
+            supabase
+                .from('scan_images')
+                .select('id, file_path')
+                .eq('submission_id', submissionId)
+        ]);
 
-    if (ansErr) throw ansErr;
-    const answersByEvqId = new Map((answerRows ?? []).map(a => [a.exam_variant_question_id, a]));
+        if (detErr) throw detErr;
+        if (scanErr) throw scanErr;
+
+        const expectedCount = (evqRows ?? []).length;
+        const rows = detectedRows ?? [];
+        if (expectedCount > 0 && rows.length === 0) {
+            const err = new Error('Không tìm thấy dữ liệu đáp án nhận dạng của bài thi giấy. Hệ thống từ chối chấm điểm để tránh lưu kết quả 0 điểm sai lệch.');
+            err.code = 'PAPER_DETECTED_ANSWERS_MISSING';
+            err.status = 409;
+            throw err;
+        }
+
+        const hasImageScan = (linkedScans ?? []).some(
+            s => s.file_path && !String(s.file_path).includes('zipgrade-import') && !String(s.file_path).endsWith('.csv')
+        );
+        const detectedByPos = new Map(rows.map(d => [d.question_position, d]));
+
+        if (hasImageScan) {
+            const missingPositions = (evqRows ?? [])
+                .filter(evq => !detectedByPos.has(evq.position_in_variant))
+                .map(evq => evq.position_in_variant);
+            if (missingPositions.length > 0) {
+                const err = new Error(
+                    `Dữ liệu đáp án OMR bị thiếu (${missingPositions.length}/${expectedCount} câu) và không đồng bộ với đề thi. Vui lòng kiểm tra hoặc nhận dạng lại trước khi duyệt.`
+                );
+                err.code = 'PAPER_DETECTED_ANSWERS_INCOMPLETE';
+                err.status = 409;
+                throw err;
+            }
+        }
+
+        for (const evq of evqRows ?? []) {
+            const d = detectedByPos.get(evq.position_in_variant);
+            if (d) {
+                const selected = d.manually_corrected && d.corrected_options != null
+                    ? d.corrected_options
+                    : (d.detected_options || []);
+                answersByEvqId.set(evq.id, {
+                    exam_variant_question_id: evq.id,
+                    selected_options: Array.isArray(selected) ? selected : [selected],
+                    answer_text: null,
+                    response_data: null
+                });
+            }
+        }
+    } else {
+        const {data: answerRows, error: ansErr} = await supabase
+            .from('student_answers')
+            .select('exam_variant_question_id, selected_options, answer_text, response_data')
+            .eq('submission_id', submissionId);
+
+        if (ansErr) throw ansErr;
+        answersByEvqId = new Map((answerRows ?? []).map(a => [a.exam_variant_question_id, a]));
+    }
 
     const {data: existingSagRows, error: sagIterErr} = await supabase
         .from('submission_answer_grades')

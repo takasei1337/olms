@@ -1,4 +1,4 @@
-import { BarChart3, CheckCircle2, TrendingUp, Users } from 'lucide-react';
+import { SummaryStrip } from '@/components/ui/SummaryStrip';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { formatExamDateTime } from '../../exams/utils';
 import { cn } from '../../../lib/utils';
@@ -21,11 +21,7 @@ export function ExamStatisticsPanel({
   if (loading && !statistics) {
     return (
       <div className="space-y-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((idx) => (
-            <Skeleton key={idx} className="h-24 rounded-xl" />
-          ))}
-        </div>
+        <Skeleton className="h-24 rounded-xl" />
         <Skeleton className="h-56 rounded-xl" />
       </div>
     );
@@ -41,77 +37,19 @@ export function ExamStatisticsPanel({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Thí sinh dự kiến / tham gia</span>
-            <Users aria-hidden="true" className="size-4 text-text-muted" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-text-primary">
-            {participantCount}
-          </p>
-          <p className="mt-1 text-xs text-text-secondary">Thí sinh trong danh sách thi</p>
-        </div>
-
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Đã hoàn tất chấm điểm</span>
-            <CheckCircle2 aria-hidden="true" className="size-4 text-semantic-success" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-bold tabular-nums text-text-primary">
-              {gradedCount}
-            </span>
-            <span className="font-mono text-xs tabular-nums text-text-secondary">
-              / {participantCount} ({gradedPct}%)
-            </span>
-          </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
-            <div
-              className="h-full rounded-full bg-semantic-success transition-all duration-300"
-              style={{ width: `${Math.min(100, gradedPct)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Điểm trung bình toàn kỳ thi</span>
-            <TrendingUp aria-hidden="true" className="size-4 text-brand-600 dark:text-brand-300" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="font-mono text-2xl font-bold tabular-nums text-text-primary">
-              {formatScoreValue(avgScore)}
-            </span>
-            <span className="font-mono text-xs tabular-nums text-text-secondary">
-              / {formatScoreValue(exam.total_score)}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-text-secondary">
-            {gradedCount > 0 ? `Tính trên ${gradedCount} bài đã chấm` : 'Chưa có bài chấm'}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Công bố kết quả</span>
-            <BarChart3 aria-hidden="true" className="size-4 text-text-muted" />
-          </div>
-          <div className="mt-2">
-            <VisibilityModeBadge
-              mode={
-                exam.status === 'RESULT_PUBLISHED' || exam.status === 'ARCHIVED'
-                  ? exam.result_visibility_mode
-                  : 'HIDDEN'
-              }
-            />
-          </div>
-          <p className="mt-2 text-xs text-text-secondary">
-            {exam.result_published_at
-              ? `Công bố lúc ${formatExamDateTime(exam.result_published_at)}`
-              : 'Thí sinh chưa xem được kết quả'}
-          </p>
-        </div>
+      <SummaryStrip items={[
+        { label: 'Thí sinh', value: participantCount },
+        { label: 'Đã chấm (' + gradedPct + '%)', value: gradedCount, className: 'text-semantic-success' },
+        { label: 'Điểm trung bình', value: avgScore === null ? '—' : formatScoreValue(avgScore) },
+      ]} />
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+        <span>{exam.result_published_at
+          ? 'Công bố lúc ' + formatExamDateTime(exam.result_published_at)
+          : 'Chưa công bố kết quả'}</span>
+        <VisibilityModeBadge
+          mode={exam.status === 'RESULT_PUBLISHED' || exam.status === 'ARCHIVED'
+            ? exam.result_visibility_mode : 'HIDDEN'}
+        />
       </div>
 
       <section
@@ -120,7 +58,7 @@ export function ExamStatisticsPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-text-primary">Phân bố phổ điểm 5 khoảng</h2>
+            <h2 className="text-sm font-semibold text-text-primary">Phổ điểm</h2>
             <p className="text-xs text-text-secondary">
               Tổng hợp theo {gradedCount} bài thi đã chấm điểm trên thang {formatScoreValue(exam.total_score)}
             </p>
@@ -137,7 +75,7 @@ export function ExamStatisticsPanel({
             {buckets.map((bucket) => {
               const heightPct =
                 maxBucketCount > 0 && bucket.count > 0
-                  ? Math.max(12, Math.round((bucket.count / maxBucketCount) * 100))
+                  ? (bucket.count / maxBucketCount) * 100
                   : 0;
               const sharePct =
                 gradedCount > 0 ? Math.round((bucket.count / gradedCount) * 100) : 0;
@@ -148,7 +86,7 @@ export function ExamStatisticsPanel({
                   className="flex flex-col items-center gap-2"
                   title={`Khoảng ${bucket.range}: ${bucket.count} bài (${sharePct}%)`}
                 >
-                  <div className="text-center font-mono text-[11px] tabular-nums text-text-secondary sm:text-xs">
+                  <div className="text-center font-mono text-[12px] tabular-nums text-text-secondary sm:text-xs">
                     <span className="font-semibold text-text-primary">{bucket.count}</span>
                     <span className="hidden sm:inline"> ({sharePct}%)</span>
                   </div>
@@ -156,16 +94,16 @@ export function ExamStatisticsPanel({
                   <div className="flex h-36 w-full max-w-[84px] items-end rounded-lg border border-surface-border bg-surface-canvas p-1">
                     <div
                       className={cn(
-                        'w-full rounded-md transition-all duration-300',
+                        'w-full rounded-md',
                         bucket.count > 0
                           ? 'bg-brand-600 dark:bg-brand-500'
                           : 'bg-surface-muted'
                       )}
-                      style={{ height: bucket.count > 0 ? `${heightPct}%` : '4px' }}
+                      style={{ height: bucket.count > 0 ? `${heightPct}%` : '0' }}
                     />
                   </div>
 
-                  <span className="rounded-md bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-text-primary sm:text-xs">
+                  <span className="max-w-full break-words text-center text-[12px] font-medium tabular-nums text-text-primary sm:text-xs">
                     {bucket.range}
                   </span>
                 </div>

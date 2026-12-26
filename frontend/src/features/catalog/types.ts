@@ -27,9 +27,32 @@ export interface Lesson {
 }
 
 export interface LessonTopic {
+  id: string;
+  lesson_id: string;
+  code: string;
+  name: string;
+  description?: string | null;
+  order_no: number;
+  created_by?: string | null;
   topic_tag: string;
   total_questions: number;
   active_questions: number;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateTopicPayload {
+  code: string;
+  name: string;
+  description?: string | null;
+  order_no?: number;
+}
+
+export interface PatchTopicPayload {
+  code?: string;
+  name?: string;
+  description?: string | null;
+  order_no?: number;
 }
 
 export interface CreateSubjectPayload {

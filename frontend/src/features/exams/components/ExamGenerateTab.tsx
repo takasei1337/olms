@@ -17,12 +17,12 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Tooltip } from '@/components/ui/Tooltip';
 import {
   Select,
   SelectContent,
@@ -41,6 +41,7 @@ import {
 } from '../../questions/types';
 import {
   generateExamVariantsApi,
+  getGradingRulesApi,
   previewExamVariantsApi,
   replaceGradingRulesApi,
 } from '../exams.api';
@@ -143,7 +144,6 @@ export function ExamGenerateTab({
   );
   const [variantCount, setVariantCount] = useState('2');
   const [variantCodeStart, setVariantCodeStart] = useState('101');
-  const [similarityThreshold, setSimilarityThreshold] = useState('0.75');
   const [strictTopicBalance, setStrictTopicBalance] = useState(false);
   const [preventDuplicateTopic, setPreventDuplicateTopic] = useState(false);
 
@@ -169,20 +169,70 @@ export function ExamGenerateTab({
     return ids;
   }, [matrixRows, rootData]);
 
-  // Initialize grading rules from sessionStorage or defaults
+  // Initialize grading rules from server, sessionStorage, or defaults
   useEffect(() => {
     if (questionTypes.length === 0) return;
 
-    const saved = readDraftSession<RuleRowDraft[] | null>(
-      makeRulesDraftKey(exam.id),
-      null
-    );
-    if (saved && saved.length === questionTypes.length) {
-      setRules(saved);
-      return;
-    }
+    let isCancelled = false;
+    getGradingRulesApi(exam.id)
+      .then((res) => {
+        if (isCancelled) return;
+        const serverRules = res.data || [];
+        if (serverRules.length > 0) {
+          const serverRuleMap = new Map(serverRules.map((r) => [r.question_type_id, r]));
+          const mapped: RuleRowDraft[] = questionTypes.map((qt) => {
+            const sr = serverRuleMap.get(qt.id);
+            if (sr) {
+              return {
+                question_type_id: qt.id,
+                enabled: true,
+                scoring_mode: sr.scoring_mode || 'EXACT_MATCH',
+                penalty_for_wrong: Boolean(sr.penalty_for_wrong),
+                case_sensitive: Boolean(sr.case_sensitive),
+                rounding_precision: sr.rounding_precision ?? 2,
+                rounding_rule: sr.rounding_rule || 'ROUND_HALF_UP',
+              };
+            }
+            return {
+              question_type_id: qt.id,
+              enabled: false,
+              scoring_mode: 'EXACT_MATCH' as GradingScoringMode,
+              penalty_for_wrong: true,
+              case_sensitive: false,
+              rounding_precision: 2,
+              rounding_rule: 'ROUND_HALF_UP' as GradingRoundingRule,
+            };
+          });
+          setRules(mapped);
+          return;
+        }
 
-    setRules(buildDefaultRuleRows(questionTypes));
+        const saved = readDraftSession<RuleRowDraft[] | null>(
+          makeRulesDraftKey(exam.id),
+          null
+        );
+        if (saved && saved.length === questionTypes.length) {
+          setRules(saved);
+        } else {
+          setRules(buildDefaultRuleRows(questionTypes));
+        }
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        const saved = readDraftSession<RuleRowDraft[] | null>(
+          makeRulesDraftKey(exam.id),
+          null
+        );
+        if (saved && saved.length === questionTypes.length) {
+          setRules(saved);
+        } else {
+          setRules(buildDefaultRuleRows(questionTypes));
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
   }, [exam.id, questionTypes]);
 
   useEffect(() => {
@@ -239,6 +289,7 @@ export function ExamGenerateTab({
       setRulesSuccessMsg(
         `Đã lưu quy tắc chấm điểm cho ${payload.length} dạng câu hỏi.`
       );
+      setGenError(null);
     } catch (err) {
       setRulesError(err);
     } finally {
@@ -259,11 +310,6 @@ export function ExamGenerateTab({
 
     if (!computeVariantCodeRangePreview(trimmedStart, variantCount)) {
       return 'Dải mã đề sinh ra vượt quá giới hạn 10 chữ số.';
-    }
-
-    const threshold = Number.parseFloat(similarityThreshold);
-    if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
-      return 'Ngưỡng tương đồng phải nằm trong khoảng từ 0 đến 1.';
     }
 
     return null;
@@ -294,7 +340,6 @@ export function ExamGenerateTab({
         generation_mode: generationMode,
         strict_topic_balance: strictTopicBalance,
         prevent_duplicate_topic: preventDuplicateTopic,
-        similarity_threshold: Number.parseFloat(similarityThreshold),
       });
       setPreviewData(res.data);
     } catch (err) {
@@ -323,7 +368,6 @@ export function ExamGenerateTab({
         generation_mode: generationMode,
         strict_topic_balance: strictTopicBalance,
         prevent_duplicate_topic: preventDuplicateTopic,
-        similarity_threshold: Number.parseFloat(similarityThreshold),
         confirmed_review_token: previewData.review_token,
       });
 
@@ -352,23 +396,20 @@ export function ExamGenerateTab({
     <div className="space-y-6">
       {/* SECTION A: GRADING RULES */}
       <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardHeader className="border-b border-surface-border pb-4">
+        <CardHeader className="border-b border-surface-border p-4 sm:px-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
             <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold text-text-primary">
+              <CardTitle className="flex items-center gap-2 text-base font-semibold text-text-primary">
                 <ShieldCheck
                   aria-hidden="true"
-                  className="size-4 text-brand-600"
+                  className="size-5 text-brand-600 dark:text-brand-200"
                 />
-                <span>Quy tắc chấm điểm theo dạng câu</span>
+                <span>Quy tắc chấm điểm</span>
               </CardTitle>
-              <CardDescription className="text-xs text-text-secondary">
-                Mọi dạng câu xuất hiện trong đề đều cần quy tắc chấm điểm trước khi sinh mã đề.
-              </CardDescription>
             </div>
-            <div className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-muted/50 px-2.5 py-1 text-[11px] font-medium text-text-secondary">
+            <div className="inline-flex items-center gap-1.5 rounded-md border border-surface-border bg-surface-muted/50 px-2.5 py-1 text-[12px] font-medium text-text-secondary">
               <Lock aria-hidden="true" className="size-3" />
-              <span>Chính sách an toàn: Khóa điểm âm</span>
+              <span>Không tính điểm âm</span>
             </div>
           </div>
         </CardHeader>
@@ -377,11 +418,11 @@ export function ExamGenerateTab({
           {rulesError ? (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
+              className="flex items-start gap-2.5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error dark:text-rose-300"
             >
               <AlertCircle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium leading-relaxed">
@@ -406,16 +447,16 @@ export function ExamGenerateTab({
               role="status"
               className="flex items-center gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-3.5 py-2.5 text-xs font-medium text-semantic-success"
             >
-              <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+              <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
               <span>{rulesSuccessMsg}</span>
             </div>
           ) : null}
 
-          <div className="overflow-x-auto rounded-lg border border-surface-border">
+          <div role="region" aria-label="Quy tắc chấm theo dạng câu hỏi" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-border">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold text-text-secondary">
+              <thead className="border-b border-surface-border bg-surface-muted/50 text-[12px] font-semibold text-text-secondary">
                 <tr>
-                  <th scope="col" className="w-12 px-3 py-2.5">
+                  <th scope="col" className="min-w-20 px-3 py-2.5">
                     Áp dụng
                   </th>
                   <th scope="col" className="min-w-[180px] px-3 py-2.5">
@@ -427,8 +468,8 @@ export function ExamGenerateTab({
                   <th scope="col" className="min-w-[160px] px-3 py-2.5">
                     Tùy chọn chấm
                   </th>
-                  <th scope="col" className="w-28 px-3 py-2.5">
-                    Làm tròn (số)
+                  <th scope="col" className="min-w-24 px-3 py-2.5">
+                    Số chữ số thập phân
                   </th>
                   <th scope="col" className="min-w-[170px] px-3 py-2.5">
                     Quy tắc làm tròn
@@ -440,6 +481,11 @@ export function ExamGenerateTab({
                   const qt = qtMap.get(row.question_type_id);
                   if (!qt) return null;
                   const isUsedInExam = activeTypeIds.has(qt.id);
+                  const isUnsafePartialMultiChoice =
+                    qt.code === 'MULTI_CHOICE' &&
+                    row.enabled &&
+                    row.scoring_mode === 'PARTIAL_CREDIT' &&
+                    !row.penalty_for_wrong;
 
                   return (
                     <tr
@@ -462,7 +508,7 @@ export function ExamGenerateTab({
                             {KIND_LABELS[qt.code] || qt.name}
                           </span>
                           {isUsedInExam ? (
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-[11px]">
                               Đang dùng trong đề
                             </Badge>
                           ) : null}
@@ -480,7 +526,7 @@ export function ExamGenerateTab({
                         >
                           <SelectTrigger
                             aria-label={`Chế độ chấm ${KIND_LABELS[qt.code] || qt.name}`}
-                            className="h-8 bg-surface-card text-xs"
+                            className="min-h-9 bg-surface-card text-xs"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -499,7 +545,7 @@ export function ExamGenerateTab({
                       </td>
                       <td className="px-3 py-2.5">
                         <div className="space-y-1.5">
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-text-primary">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-text-primary">
                             <Checkbox
                               checked={row.penalty_for_wrong}
                               disabled={!isDraft || !row.enabled}
@@ -511,8 +557,13 @@ export function ExamGenerateTab({
                             />
                             <span>Trừ tỷ lệ chọn sai</span>
                           </label>
+                          {isUnsafePartialMultiChoice ? (
+                            <p className="text-[12px] font-medium leading-snug text-semantic-warning">
+                              Cảnh báo: không trừ ý sai sẽ cho phép chọn tất cả đáp án vẫn đạt tối đa điểm.
+                            </p>
+                          ) : null}
                           {qt.code === 'INPUT' ? (
-                            <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-text-primary">
+                            <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-text-primary">
                               <Checkbox
                                 checked={row.case_sensitive}
                                 disabled={!isDraft || !row.enabled}
@@ -539,14 +590,14 @@ export function ExamGenerateTab({
                         >
                           <SelectTrigger
                             aria-label={`Số chữ số làm tròn ${KIND_LABELS[qt.code] || qt.name}`}
-                            className="h-8 bg-surface-card text-xs tabular-nums"
+                            className="min-h-9 bg-surface-card text-xs tabular-nums"
                           >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             {[0, 1, 2, 3, 4].map((digits) => (
                               <SelectItem key={digits} value={String(digits)}>
-                                {digits} chữ số
+                                {digits}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -564,7 +615,7 @@ export function ExamGenerateTab({
                         >
                           <SelectTrigger
                             aria-label={`Quy tắc làm tròn ${KIND_LABELS[qt.code] || qt.name}`}
-                            className="h-8 bg-surface-card text-xs"
+                            className="min-h-9 bg-surface-card text-xs"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -588,6 +639,57 @@ export function ExamGenerateTab({
             </table>
           </div>
 
+          {rules.some((row) => {
+            const qt = qtMap.get(row.question_type_id);
+            return (
+              qt?.code === 'MULTI_CHOICE' &&
+              row.enabled &&
+              row.scoring_mode === 'PARTIAL_CREDIT' &&
+              !row.penalty_for_wrong
+            );
+          }) ? (
+            <div
+              role="status"
+              className="flex flex-col justify-between gap-2.5 rounded-lg border border-semantic-warning/40 bg-semantic-warning-bg px-3.5 py-2.5 text-xs sm:flex-row sm:items-center"
+            >
+              <div className="flex items-start gap-2 text-semantic-warning">
+                <AlertCircle
+                  aria-hidden="true"
+                  className="mt-0.5 size-6 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <p className="font-semibold">
+                    Cảnh báo lỗ hổng chấm điểm (Trắc nghiệm nhiều đáp án)
+                  </p>
+                  <p className="text-text-primary">
+                    Đang bật <strong>Tính điểm thành phần</strong> nhưng tắt{' '}
+                    <strong>Trừ tỷ lệ chọn sai</strong>. Thí sinh có thể chọn tất cả phương án A, B, C, D để nhận 100% điểm câu hỏi này.
+                  </p>
+                </div>
+              </div>
+              {isDraft ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const multiChoiceQt = questionTypes.find(
+                      (qt) => qt.code === 'MULTI_CHOICE'
+                    );
+                    if (multiChoiceQt) {
+                      updateRuleRow(multiChoiceQt.id, {
+                        penalty_for_wrong: true,
+                      });
+                    }
+                  }}
+                  className="min-h-9 shrink-0 border-semantic-warning/40 bg-surface-card text-xs font-medium text-text-primary hover:bg-surface-muted"
+                >
+                  Bật lại Trừ tỷ lệ chọn sai
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
           {isDraft ? (
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button
@@ -595,25 +697,25 @@ export function ExamGenerateTab({
                 variant="outline"
                 size="sm"
                 onClick={handleResetDefaultRules}
-                className="h-8 gap-1.5 text-xs font-medium"
+                className="min-h-9 gap-1.5 text-xs font-medium"
               >
-                <RotateCcw aria-hidden="true" className="size-3.5" />
-                <span>Khởi tạo quy tắc mặc định</span>
+                <RotateCcw aria-hidden="true" className="size-5" />
+                <span>Khôi phục mặc định</span>
               </Button>
               <Button
                 type="button"
                 size="sm"
                 disabled={rulesSaving}
                 onClick={handleSaveGradingRules}
-                className="h-8 gap-1.5 text-xs font-semibold"
+                className="min-h-9 gap-1.5 text-xs font-semibold"
               >
                 {rulesSaving ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-3.5 animate-spin"
+                    className="size-5 animate-spin"
                   />
                 ) : (
-                  <Save aria-hidden="true" className="size-3.5" />
+                  <Save aria-hidden="true" className="size-5" />
                 )}
                 <span>Lưu quy tắc chấm điểm</span>
               </Button>
@@ -625,25 +727,22 @@ export function ExamGenerateTab({
       {/* SECTION B: 2-STEP VARIANT GENERATION */}
       {isDraft ? (
         <Card className="border-surface-border bg-surface-card shadow-sm">
-          <CardHeader className="border-b border-surface-border pb-4">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-              <Sparkles aria-hidden="true" className="size-4 text-brand-600" />
-              <span>Sinh mã đề &amp; Đóng băng phiên bản câu hỏi</span>
+          <CardHeader className="border-b border-surface-border p-4 sm:px-5">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-text-primary">
+              <Sparkles aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-200" />
+              <span>Tạo mã đề</span>
             </CardTitle>
-            <CardDescription className="text-xs text-text-secondary">
-              Thực hiện 2 bước: Xem trước đề gốc trước, sau đó xác nhận để sinh bộ mã đề chính thức và khóa sửa ma trận.
-            </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4 p-4 sm:p-5">
             {genError ? (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
+                className="flex items-start gap-2.5 rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error dark:text-rose-300"
               >
                 <AlertCircle
                   aria-hidden="true"
-                  className="mt-0.5 size-4 shrink-0"
+                  className="mt-0.5 size-6 shrink-0"
                 />
                 <div className="min-w-0 flex-1 space-y-1">
                   <p className="font-medium leading-relaxed">
@@ -663,13 +762,13 @@ export function ExamGenerateTab({
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label
                   htmlFor={`${genIdPrefix}-mode`}
                   className="mb-1.5 block text-xs font-medium text-text-primary"
                 >
-                  Luồng sinh đề
+                  Nguồn câu hỏi
                 </label>
                 <Select
                   value={generationMode}
@@ -680,7 +779,7 @@ export function ExamGenerateTab({
                 >
                   <SelectTrigger
                     id={`${genIdPrefix}-mode`}
-                    className="h-9 bg-surface-card text-xs"
+                    className="min-h-10 bg-surface-card text-xs"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -716,7 +815,7 @@ export function ExamGenerateTab({
                     setVariantCount(e.target.value);
                     invalidatePreviewOnParamChange();
                   }}
-                  className="h-9 bg-surface-card text-xs tabular-nums"
+                  className="min-h-10 bg-surface-card text-xs tabular-nums"
                 />
               </div>
 
@@ -736,35 +835,13 @@ export function ExamGenerateTab({
                   }}
                   placeholder="101"
                   maxLength={10}
-                  className="h-9 bg-surface-card font-mono text-xs tabular-nums"
+                  className="min-h-10 bg-surface-card font-mono text-xs tabular-nums"
                 />
                 {codeRangePreview ? (
-                  <p className="mt-1 text-[11px] font-mono text-text-secondary tabular-nums">
-                    Dự kiến sinh: {codeRangePreview}
+                  <p className="mt-1 text-[12px] font-mono text-text-secondary tabular-nums">
+                    Dự kiến {codeRangePreview}
                   </p>
                 ) : null}
-              </div>
-
-              <div>
-                <label
-                  htmlFor={`${genIdPrefix}-similarity`}
-                  className="mb-1.5 block text-xs font-medium text-text-primary"
-                >
-                  Ngưỡng tương đồng (0–1)
-                </label>
-                <Input
-                  id={`${genIdPrefix}-similarity`}
-                  type="number"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={similarityThreshold}
-                  onChange={(e) => {
-                    setSimilarityThreshold(e.target.value);
-                    invalidatePreviewOnParamChange();
-                  }}
-                  className="h-9 bg-surface-card text-xs tabular-nums"
-                />
               </div>
             </div>
 
@@ -793,7 +870,7 @@ export function ExamGenerateTab({
               </div>
             ) : !rootData?.has_root_variant ? (
               <div className="rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg px-3.5 py-2.5 text-xs text-semantic-warning">
-                Chế độ <strong>Trộn đề từ đề gốc cố định</strong> yêu cầu bạn lưu Đề gốc (ROOT) ở tab &quot;Ma trận &amp; Đề gốc&quot; trước khi xem trước.
+                Mở mục <strong>Soạn đề</strong> và lưu đề gốc trước khi trộn mã đề.
               </div>
             ) : null}
 
@@ -805,17 +882,17 @@ export function ExamGenerateTab({
                 size="sm"
                 disabled={isPreviewing || isGenerating}
                 onClick={handlePreviewGenerate}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="min-h-10 gap-2 text-sm font-semibold"
               >
                 {isPreviewing ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-3.5 animate-spin"
+                    className="size-5 animate-spin"
                   />
                 ) : (
-                  <Eye aria-hidden="true" className="size-3.5" />
+                  <Eye aria-hidden="true" className="size-5" />
                 )}
-                <span>Bước 1: Xem trước đề gốc</span>
+                <span>Xem trước đề gốc</span>
               </Button>
 
               <Button
@@ -823,17 +900,17 @@ export function ExamGenerateTab({
                 size="sm"
                 disabled={!previewData || isPreviewing || isGenerating}
                 onClick={handleConfirmGenerate}
-                className="h-9 gap-1.5 text-xs font-semibold"
+                className="min-h-10 gap-2 text-sm font-semibold"
               >
                 {isGenerating ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-3.5 animate-spin"
+                    className="size-5 animate-spin"
                   />
                 ) : (
-                  <FileCheck2 aria-hidden="true" className="size-3.5" />
+                  <FileCheck2 aria-hidden="true" className="size-5" />
                 )}
-                <span>Bước 2: Xác nhận sinh mã đề &amp; đóng băng</span>
+                <span>Tạo mã đề và khóa đề gốc</span>
               </Button>
             </div>
 
@@ -845,12 +922,12 @@ export function ExamGenerateTab({
                     <p className="text-xs font-semibold text-text-primary">
                       Xem trước Đề gốc ({previewData.questions.length} câu hỏi)
                     </p>
-                    <p className="text-[11px] text-text-secondary">
+                    <p className="text-[12px] text-text-secondary">
                       {previewData.message ||
-                        'Vui lòng kiểm tra nội dung các câu hỏi trước khi xác nhận đóng băng phiên bản.'}
+                        'Kiểm tra câu hỏi trước khi khóa đề gốc.'}
                     </p>
                   </div>
-                  <Badge variant="outline" className="w-fit text-[10px]">
+                  <Badge variant="outline" className="w-fit text-[11px]">
                     Phiên xác nhận sẵn sàng
                   </Badge>
                 </div>
@@ -863,31 +940,33 @@ export function ExamGenerateTab({
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono text-[11px] font-semibold text-text-secondary tabular-nums">
+                          <span className="font-mono text-[12px] font-semibold text-text-secondary tabular-nums">
                             Câu {idx + 1}
                           </span>
                           {pq.answer_spec?.kind ? (
-                            <Badge variant="outline" className="text-[10px]">
+                            <Badge variant="outline" className="text-[11px]">
                               {KIND_LABELS[pq.answer_spec.kind] ||
                                 pq.answer_spec.kind}
                             </Badge>
                           ) : null}
                           {pq.embedding_unavailable ? (
-                            <Badge variant="secondary" className="text-[10px]">
+                            <Badge variant="secondary" className="text-[11px]">
                               Chưa kiểm tra tương đồng ngữ nghĩa
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="line-clamp-2 leading-relaxed text-text-primary">
-                          {pq.content}
-                        </p>
+                        <Tooltip content={pq.content}>
+                          <p className="line-clamp-2 leading-relaxed text-text-primary">
+                            {pq.content}
+                          </p>
+                        </Tooltip>
                       </div>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
                         onClick={() => setPreviewQuestionModal(pq)}
-                        className="h-7 shrink-0 gap-1 px-2.5 text-[11px]"
+                        className="min-h-10 h-auto py-1 shrink-0 gap-1 px-2.5 text-[12px]"
                       >
                         <Eye aria-hidden="true" className="size-3" />
                         <span>Xem đề &amp; đáp án</span>
@@ -906,23 +985,20 @@ export function ExamGenerateTab({
           role="status"
           className="flex items-center gap-2 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-4 py-3 text-xs font-medium text-semantic-success"
         >
-          <CheckCircle2 aria-hidden="true" className="size-4 shrink-0" />
+          <CheckCircle2 aria-hidden="true" className="size-6 shrink-0" />
           <span>{genSuccessMsg}</span>
         </div>
       ) : null}
 
       {/* SECTION C: GENERATED VARIANTS LIST */}
       <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardHeader className="border-b border-surface-border pb-4">
+        <CardHeader className="border-b border-surface-border p-4 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold text-text-primary">
-                <Layers aria-hidden="true" className="size-4 text-brand-600" />
-                <span>Danh sách mã đề đã tạo</span>
+              <CardTitle className="flex items-center gap-2 text-base font-semibold text-text-primary">
+                <Layers aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-200" />
+                <span>Mã đề đã tạo</span>
               </CardTitle>
-              <CardDescription className="text-xs text-text-secondary">
-                Đề gốc (ROOT) và các mã đề hoán vị phục vụ cấp phát cho thí sinh.
-              </CardDescription>
             </div>
             <Badge variant="outline" className="text-xs tabular-nums">
               {variants.length} bộ đề
@@ -933,12 +1009,12 @@ export function ExamGenerateTab({
         <CardContent className="p-0">
           {variants.length === 0 ? (
             <div className="px-4 py-10 text-center text-xs text-text-secondary">
-              Chưa có mã đề chính thức nào được sinh cho kỳ thi này.
+              Chưa có mã đề chính thức.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold text-text-secondary">
+                <thead className="border-b border-surface-border bg-surface-muted/50 text-[12px] font-semibold text-text-secondary">
                   <tr>
                     <th scope="col" className="px-4 py-2.5">
                       Mã đề
@@ -959,11 +1035,11 @@ export function ExamGenerateTab({
                       </td>
                       <td className="px-4 py-2.5">
                         {variant.is_root ? (
-                          <Badge variant="secondary" className="text-[11px]">
+                          <Badge variant="secondary" className="text-[12px]">
                             Đề gốc đối chiếu
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[11px]">
+                          <Badge variant="outline" className="text-[12px]">
                             Mã đề phát thí sinh
                           </Badge>
                         )}

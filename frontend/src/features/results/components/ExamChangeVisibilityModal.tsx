@@ -87,7 +87,7 @@ export function ExamChangeVisibilityModal({
       isBusy={submitting}
       title="Thay đổi chế độ hiển thị kết quả"
       description={`Cập nhật phạm vi xem kết quả sau công bố cho kỳ thi ${exam.code}. Thao tác này sẽ được ghi vào nhật ký kiểm toán.`}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-3xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <fieldset className="space-y-2" disabled={submitting}>
@@ -112,13 +112,13 @@ export function ExamChangeVisibilityModal({
                   value={option}
                   checked={selected}
                   onChange={() => setMode(option)}
-                  className="mt-0.5 size-4 accent-brand-600"
+                  className="mt-0.5 size-6 accent-brand-600"
                 />
                 <div className="space-y-0.5 text-xs">
                   <div className="flex items-center gap-1.5 font-semibold text-text-primary">
                     <span>{VISIBILITY_LABELS[option]}</span>
                     {option === exam.result_visibility_mode ? (
-                      <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
+                      <span className="rounded bg-surface-muted px-1.5 py-0.5 text-[11px] font-medium text-text-secondary">
                         Hiện tại
                       </span>
                     ) : null}
@@ -134,7 +134,7 @@ export function ExamChangeVisibilityModal({
 
         {mode === 'HIDDEN' ? (
           <div className="flex items-start gap-2 rounded-lg border border-semantic-warning/40 bg-semantic-warning-bg px-3.5 py-2.5 text-xs text-semantic-warning">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertTriangle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <p className="leading-relaxed">
               Thí sinh sẽ tạm thời không xem được điểm số và chi tiết bài làm cho đến khi bạn mở lại chế độ công bố khác.
             </p>
@@ -149,7 +149,7 @@ export function ExamChangeVisibilityModal({
             >
               Lý do thay đổi <span className="text-semantic-error">*</span>
             </label>
-            <span className="font-mono text-[11px] tabular-nums text-text-secondary">
+            <span className="font-mono text-[12px] tabular-nums text-text-secondary">
               {trimmedReason.length} / 500
             </span>
           </div>
@@ -175,7 +175,7 @@ export function ExamChangeVisibilityModal({
             className="rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-3.5 py-2.5 text-xs text-semantic-error"
           >
             <div className="flex items-start gap-2">
-              <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+              <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
               <div className="flex-1">
                 <p className="font-medium">
                   {getReadableErrorMessage(error, 'Không thể thay đổi chế độ hiển thị kết quả.')}
@@ -203,9 +203,9 @@ export function ExamChangeVisibilityModal({
             className="bg-brand-600 text-white hover:bg-brand-700"
           >
             {submitting ? (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-6 animate-spin" />
             ) : (
-              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              <SlidersHorizontal aria-hidden="true" className="size-6" />
             )}
             <span>Lưu chế độ hiển thị</span>
           </Button>

@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { QuestionRecord } from '../types';
+import { STATUS_LABELS, type QuestionRecord } from '../types';
 
 interface QuestionRowActionsMenuProps {
   question: QuestionRecord;
@@ -49,12 +49,11 @@ export function QuestionRowActionsMenu({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="icon"
           aria-label={`Thao tác cho câu hỏi ${question.id.slice(0, 8)}`}
-          className="h-8 gap-1 px-2.5 text-xs font-medium data-[state=open]:bg-accent"
+          className="size-9 data-[state=open]:bg-accent"
         >
-          <span>Thao tác</span>
-          <MoreHorizontal aria-hidden="true" className="size-3.5 text-text-secondary" />
+          <MoreHorizontal aria-hidden="true" className="size-5 text-text-secondary" />
         </Button>
       </DropdownMenuTrigger>
 
@@ -65,11 +64,11 @@ export function QuestionRowActionsMenu({
         className="w-56 border-surface-border bg-surface-card p-1.5 text-xs text-text-primary shadow-md"
       >
         <div className="border-b border-surface-border px-2.5 py-1.5">
-          <p className="truncate font-mono text-[11px] text-text-secondary">
+          <p className="truncate font-mono text-[12px] text-text-secondary">
             ID: {question.id.slice(0, 8)}...
           </p>
           <p className="truncate font-medium text-text-primary">
-            v{question.current_version_no} • {question.status}
+            Phiên bản {question.current_version_no} · {STATUS_LABELS[question.status]}
           </p>
         </div>
 
@@ -78,7 +77,7 @@ export function QuestionRowActionsMenu({
             onSelect={() => onView(question)}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
-            <Eye aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <Eye aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Xem chi tiết</span>
           </DropdownMenuItem>
 
@@ -89,7 +88,7 @@ export function QuestionRowActionsMenu({
             }}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary disabled:opacity-50"
           >
-            <Pencil aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <Pencil aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Chỉnh sửa</span>
           </DropdownMenuItem>
 
@@ -97,7 +96,7 @@ export function QuestionRowActionsMenu({
             onSelect={() => onClone(question)}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
-            <Copy aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <Copy aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Nhân bản</span>
           </DropdownMenuItem>
 
@@ -108,7 +107,7 @@ export function QuestionRowActionsMenu({
             }}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary disabled:opacity-50"
           >
-            <SlidersHorizontal aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <SlidersHorizontal aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Đổi trạng thái</span>
           </DropdownMenuItem>
 
@@ -116,7 +115,7 @@ export function QuestionRowActionsMenu({
             onSelect={() => onVersions(question)}
             className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
-            <History aria-hidden="true" className="size-3.5 shrink-0 text-text-secondary" />
+            <History aria-hidden="true" className="size-5 shrink-0 text-text-secondary" />
             <span>Lịch sử phiên bản</span>
           </DropdownMenuItem>
         </div>
@@ -130,7 +129,7 @@ export function QuestionRowActionsMenu({
           }}
           className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-semantic-danger focus:bg-semantic-danger/10 focus:text-semantic-danger disabled:opacity-50"
         >
-          <Trash2 aria-hidden="true" className="size-3.5 shrink-0 text-semantic-danger" />
+          <Trash2 aria-hidden="true" className="size-5 shrink-0 text-semantic-danger" />
           <span>Xóa câu hỏi</span>
         </DropdownMenuItem>
       </DropdownMenuContent>

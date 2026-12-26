@@ -18,7 +18,7 @@ function computeDeadlineIso(startedAtIso, durationMinutes, closesAtIso) {
     return new Date(Math.min(durationDeadlineMs, closesMs)).toISOString();
 }
 
-function formatExamForStudent(exam) {
+function formatExamForStudent(exam, extra = {}) {
     return {
         id: exam.id,
         code: exam.code,
@@ -32,7 +32,10 @@ function formatExamForStudent(exam) {
         closes_at: exam.closes_at,
         total_score: exam.total_score !== null && exam.total_score !== undefined ? Number(exam.total_score) : null,
         result_visibility_mode: exam.result_visibility_mode,
-        created_by: exam.created_by
+        created_by: exam.created_by,
+        participant_status: extra.participant_status ?? null,
+        submission_status: extra.submission_status ?? null,
+        submitted_at: extra.submitted_at ?? null
     };
 }
 
@@ -84,11 +87,41 @@ async function listMyExams(studentUserId) {
 
     if (error) throw error;
 
-    const exams = (data ?? [])
-        .map(row => (Array.isArray(row.exams) ? row.exams[0] : row.exams))
+    const rows = data ?? [];
+    const participantIds = rows.map(row => row.id).filter(Boolean);
+    const submissionByParticipant = new Map();
+
+    if (participantIds.length > 0) {
+        const {data: submissions, error: subErr} = await supabase
+            .from('submissions')
+            .select('participant_id, status, submitted_at')
+            .in('participant_id', participantIds);
+
+        if (subErr) throw subErr;
+        for (const sub of submissions ?? []) {
+            if (sub.participant_id) {
+                submissionByParticipant.set(sub.participant_id, sub);
+            }
+        }
+    }
+
+    const exams = rows
+        .map(row => {
+            const exam = Array.isArray(row.exams) ? row.exams[0] : row.exams;
+            if (!exam) return null;
+            const sub = submissionByParticipant.get(row.id);
+            return {
+                exam,
+                extra: {
+                    participant_status: row.status ?? null,
+                    submission_status: sub?.status ?? null,
+                    submitted_at: sub?.submitted_at ?? null
+                }
+            };
+        })
         .filter(Boolean)
-        .sort((a, b) => new Date(a.opens_at) - new Date(b.opens_at))
-        .map(formatExamForStudent);
+        .sort((a, b) => new Date(a.exam.opens_at) - new Date(b.exam.opens_at))
+        .map(({exam, extra}) => formatExamForStudent(exam, extra));
 
     return exams;
 }

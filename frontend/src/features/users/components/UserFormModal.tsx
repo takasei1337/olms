@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { LoadingState } from '@/components/ui/LoadingState';
 import {
   Select,
   SelectContent,
@@ -272,19 +273,13 @@ export function UserFormModal({
           ? 'Tạo tài khoản mới'
           : `Chỉnh sửa thông tin @${targetUser?.username ?? ''}`
       }
-      description={
-        mode === 'create'
-          ? 'Cấp tài khoản Quản trị viên hoặc Giáo viên. Tài khoản sẽ hoạt động ngay sau khi tạo.'
-          : 'Cập nhật họ tên, email, số điện thoại hoặc vai trò của người dùng.'
-      }
       maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {isFetchingUser ? (
-          <p role="status" className="text-xs text-text-secondary">
-            Đang tải thông tin mới nhất của tài khoản...
-          </p>
-        ) : null}
+          <LoadingState showSkeleton label="Đang tải thông tin" className="min-h-[260px]" />
+        ) : (
+          <>
 
         {submitError ? (
           <div
@@ -329,7 +324,7 @@ export function UserFormModal({
               )}
             />
             {mode === 'edit' ? (
-              <p className="text-[11px] text-text-secondary">
+              <p className="text-[12px] text-text-secondary">
                 Tên đăng nhập cố định sau khi tạo.
               </p>
             ) : null}
@@ -359,7 +354,6 @@ export function UserFormModal({
                 — Gắn với danh sách dự thi, không đổi sang vai trò khác.
               </div>
             ) : (
-              <>
                 <Select
                   value={role}
                   onValueChange={(value) => setRole(value as 'ADMIN' | 'TEACHER')}
@@ -376,10 +370,6 @@ export function UserFormModal({
                     <SelectItem value="ADMIN">Quản trị viên</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-pretty text-text-secondary">
-                  Sinh viên được thêm tự động khi nhập danh sách thí sinh vào kỳ thi.
-                </p>
-              </>
             )}
           </div>
         </div>
@@ -430,11 +420,7 @@ export function UserFormModal({
               Địa chỉ Email{' '}
               {mode === 'create' ? (
                 <span className="text-semantic-error">*</span>
-              ) : (
-                <span className="text-xs font-normal text-text-secondary">
-                  (để trống nếu giữ nguyên)
-                </span>
-              )}
+              ) : null}
             </label>
             <Input
               id={emailInputId}
@@ -478,10 +464,7 @@ export function UserFormModal({
                 htmlFor={phoneInputId}
                 className="block text-sm font-medium text-text-primary"
               >
-                Số điện thoại{' '}
-                <span className="text-xs font-normal text-text-secondary">
-                  (tùy chọn, 9-15 số)
-                </span>
+                Số điện thoại
               </label>
               <Input
                 id={phoneInputId}
@@ -523,7 +506,7 @@ export function UserFormModal({
                   }
                 }}
                 disabled={isSubmitting}
-                className="size-4 rounded border-surface-border text-brand-600 focus:ring-brand-500"
+                className="size-6 rounded border-surface-border text-brand-600 focus:ring-brand-500"
               />
               <label htmlFor={clearPhoneId} className="text-xs text-text-secondary">
                 Xóa số điện thoại hiện có trên hồ sơ
@@ -566,7 +549,7 @@ export function UserFormModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Hủy
           </Button>
@@ -574,11 +557,11 @@ export function UserFormModal({
             type="submit"
             size="sm"
             disabled={isSubmitting}
-            className="h-8 text-xs font-semibold"
+            className="min-h-9 text-xs font-semibold"
           >
             {isSubmitting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>
                   {mode === 'create'
                     ? 'Đang tạo tài khoản...'
@@ -592,6 +575,8 @@ export function UserFormModal({
             )}
           </Button>
         </div>
+          </>
+        )}
       </form>
     </AccessibleModal>
   );

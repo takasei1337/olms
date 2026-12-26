@@ -2,6 +2,7 @@ const {createHash, createHmac, randomUUID} = require('node:crypto');
 const supabase = require('../config/supabase');
 const gradingService = require('./grading.service');
 const {requireExamOpened} = require('./exam-timing.helper');
+const {recordAuditLog} = require('./audit-logs.service');
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VALID_DELIVERY_MODES = ['ONLINE', 'PAPER', 'BOTH'];
@@ -247,6 +248,30 @@ async function createExam(payload, currentUser) {
         throw err;
     }
 
+    if (form_template_id) {
+        if (!isValidUUID(form_template_id)) {
+            const err = new Error('form_template_id must be a valid UUID.');
+            err.code = 'INVALID_ID_FORMAT';
+            err.status = 400;
+            throw err;
+        }
+
+        const { data: tmpl, error: tmplErr } = await supabase
+            .from('form_templates')
+            .select('id, code, name, is_active')
+            .eq('id', form_template_id)
+            .is('deleted_at', null)
+            .maybeSingle();
+
+        if (tmplErr) throw tmplErr;
+        if (!tmpl || !tmpl.is_active) {
+            const err = new Error(`Mẫu phiếu OMR (ID: ${form_template_id}) không tồn tại hoặc đã ngừng hoạt động.`);
+            err.code = 'FORM_TEMPLATE_NOT_FOUND';
+            err.status = 404;
+            throw err;
+        }
+    }
+
     if (!VALID_RESULT_VISIBILITY_MODES.includes(result_visibility_mode)) {
         const err = new Error(`result_visibility_mode must be one of: ${VALID_RESULT_VISIBILITY_MODES.join(', ')}.`);
         err.code = 'INVALID_VISIBILITY_MODE';
@@ -287,6 +312,30 @@ async function createExam(payload, currentUser) {
         throw err;
     }
 
+    if (form_template_id) {
+        if (!isValidUUID(form_template_id)) {
+            const err = new Error('form_template_id must be a valid UUID.');
+            err.code = 'INVALID_EXAM_DATA';
+            err.status = 400;
+            throw err;
+        }
+
+        const { data: tmpl, error: tmplErr } = await supabase
+            .from('form_templates')
+            .select('id, code, name, is_active')
+            .eq('id', form_template_id)
+            .is('deleted_at', null)
+            .maybeSingle();
+
+        if (tmplErr) throw tmplErr;
+        if (!tmpl || !tmpl.is_active) {
+            const err = new Error(`Mẫu phiếu OMR (ID: ${form_template_id}) không tồn tại hoặc đã ngừng hoạt động.`);
+            err.code = 'FORM_TEMPLATE_NOT_FOUND';
+            err.status = 404;
+            throw err;
+        }
+    }
+
     const insertPayload = {
         code: code.trim(),
         name: name.trim(),
@@ -316,8 +365,22 @@ async function createExam(payload, currentUser) {
             err.status = 409;
             throw err;
         }
+        if (error.code === '23503' && String(error.message || '').includes('form_template_id')) {
+            const err = new Error(`Mẫu phiếu OMR (ID: ${form_template_id}) không tồn tại trong cơ sở dữ liệu.`);
+            err.code = 'FORM_TEMPLATE_NOT_FOUND';
+            err.status = 404;
+            throw err;
+        }
         throw error;
     }
+
+    await recordAuditLog({
+        actorUserId: currentUser?.id,
+        action: 'EXAM_CREATED',
+        entityName: 'exams',
+        entityId: data.id,
+        newValue: { code: data.code, name: data.name, delivery_mode: data.delivery_mode }
+    });
 
     return data;
 }
@@ -483,6 +546,23 @@ async function updateExam(examId, updateData, currentUser) {
             err.code = 'INVALID_EXAM_DATA';
             err.status = 400;
             throw err;
+        }
+
+        if (updateData.form_template_id) {
+            const { data: tmpl, error: tmplErr } = await supabase
+                .from('form_templates')
+                .select('id, code, name, is_active')
+                .eq('id', updateData.form_template_id)
+                .is('deleted_at', null)
+                .maybeSingle();
+
+            if (tmplErr) throw tmplErr;
+            if (!tmpl || !tmpl.is_active) {
+                const err = new Error(`Mẫu phiếu OMR (ID: ${updateData.form_template_id}) không tồn tại hoặc đã ngừng hoạt động.`);
+                err.code = 'FORM_TEMPLATE_NOT_FOUND';
+                err.status = 404;
+                throw err;
+            }
         }
         patchPayload.form_template_id = updateData.form_template_id;
     }
@@ -692,6 +772,14 @@ async function replaceMatrix(examId, rows, currentUser) {
 
     if (insErr) throw insErr;
 
+    await recordAuditLog({
+        actorUserId: currentUser?.id,
+        action: 'EXAM_MATRIX_UPDATED',
+        entityName: 'exam_matrices',
+        entityId: examId,
+        newValue: { rows_count: matrixInserts.length }
+    });
+
     return {};
 }
 
@@ -789,6 +877,43 @@ async function replaceGradingRules(examId, rules, currentUser) {
     return {};
 }
 
+/**
+ * Retrieve grading rules for an exam.
+ */
+async function getGradingRules(examId, currentUser) {
+    if (!isValidUUID(examId)) {
+        const err = new Error('examId must be a valid UUID.');
+        err.code = 'INVALID_ID_FORMAT';
+        err.status = 400;
+        throw err;
+    }
+
+    const exam = await findExamById(examId);
+    if (!exam) {
+        const err = new Error(`Exam with ID ${examId} not found.`);
+        err.code = 'EXAM_NOT_FOUND';
+        err.status = 404;
+        throw err;
+    }
+
+    if (currentUser && currentUser.role === 'TEACHER' && exam.created_by !== currentUser.id) {
+        const err = new Error('You do not have permission to view grading rules for this exam.');
+        err.code = 'FORBIDDEN';
+        err.status = 403;
+        throw err;
+    }
+
+    const { data: rules, error } = await supabase
+        .from('exam_grading_rules')
+        .select('*')
+        .eq('exam_id', examId)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: true });
+
+    if (error) throw error;
+    return rules || [];
+}
+
 async function loadSubjectQuestionPool(subjectId) {
     const { data: chapters, error: chapErr } = await supabase
         .from('chapters')
@@ -880,7 +1005,10 @@ function getPoolCandidatesForRow(row, pool) {
     return { scopeEmpty: false, candidates };
 }
 
-function evaluateMatrixValidation(exam, matrixRows, pool) {
+function evaluateMatrixValidation(exam, matrixRows, pool, options = {}) {
+    const strictTopicBalance = Boolean(options.strict_topic_balance);
+    const preventDuplicateTopic = Boolean(options.prevent_duplicate_topic);
+    const effectiveStrict = Boolean(strictTopicBalance || preventDuplicateTopic);
     const issues = [];
     let matrixTotalQuestions = 0;
     let matrixTotalScore = 0;
@@ -889,7 +1017,21 @@ function evaluateMatrixValidation(exam, matrixRows, pool) {
         const row = matrixRows[index];
         matrixTotalQuestions += row.num_questions;
         matrixTotalScore += row.num_questions * parseFloat(row.score_per_question);
+    }
 
+    // Sort rows by specificity: lesson_id (3) -> chapter_id (2) -> general (1)
+    const sortedIndices = matrixRows
+        .map((row, index) => ({
+            index,
+            row,
+            specificity: row.lesson_id ? 3 : (row.chapter_id ? 2 : 1)
+        }))
+        .sort((a, b) => b.specificity - a.specificity);
+
+    const allocatedCandidateIds = new Set();
+    const variantTopicCounts = new Map();
+
+    for (const { index, row } of sortedIndices) {
         const { scopeEmpty, candidates } = getPoolCandidatesForRow(row, pool);
         if (scopeEmpty) {
             issues.push({
@@ -904,15 +1046,54 @@ function evaluateMatrixValidation(exam, matrixRows, pool) {
             continue;
         }
 
-        const available = candidates.length;
-        if (available < row.num_questions) {
+        const unallocatedCandidates = candidates.filter(c => !allocatedCandidateIds.has(c.id));
+        if (unallocatedCandidates.length < row.num_questions) {
             issues.push({
                 row_index: index,
                 code: 'EXAM_QUESTION_POOL_INSUFFICIENT',
                 requested: row.num_questions,
-                available,
-                message: `Thiếu ${row.num_questions - available} câu hỏi hợp lệ trong ngân hàng.`
+                available: unallocatedCandidates.length,
+                message: `Thiếu ${row.num_questions - unallocatedCandidates.length} câu hỏi hợp lệ trong ngân hàng (sau khi phân bổ cho các dòng ma trận khác).`
             });
+            for (const c of unallocatedCandidates) {
+                allocatedCandidateIds.add(c.id);
+            }
+            continue;
+        }
+
+        if (effectiveStrict) {
+            const maxPerTopic = preventDuplicateTopic ? 1 : (row.max_questions_per_topic || 2);
+            const topicAllowed = [];
+            for (const c of unallocatedCandidates) {
+                if (topicAllowed.length === row.num_questions) break;
+                const topicKey = getTopicScopeKey(c);
+                const usedTopicCount = variantTopicCounts.get(topicKey) || 0;
+                if (topicKey !== 'UNTAGGED' && usedTopicCount >= maxPerTopic) {
+                    continue;
+                }
+                topicAllowed.push(c);
+                allocatedCandidateIds.add(c.id);
+                if (topicKey !== 'UNTAGGED') {
+                    variantTopicCounts.set(topicKey, usedTopicCount + 1);
+                }
+            }
+
+            if (topicAllowed.length < row.num_questions) {
+                issues.push({
+                    row_index: index,
+                    code: 'TOPIC_POOL_INSUFFICIENT',
+                    requested: row.num_questions,
+                    available: topicAllowed.length,
+                    message: preventDuplicateTopic
+                        ? `Không đủ chủ đề khác nhau cho tùy chọn "Chống trùng chủ đề" (tối đa 1 câu/chủ đề; cần ${row.num_questions}, tối đa rút được ${topicAllowed.length}).`
+                        : `Không đủ câu hỏi theo tùy chọn "Cân bằng chủ đề" (tối đa ${maxPerTopic} câu/chủ đề; cần ${row.num_questions}, tối đa rút được ${topicAllowed.length}).`
+                });
+            }
+            continue;
+        }
+
+        for (const c of unallocatedCandidates.slice(0, row.num_questions)) {
+            allocatedCandidateIds.add(c.id);
         }
     }
 
@@ -953,7 +1134,71 @@ function evaluateMatrixValidation(exam, matrixRows, pool) {
     };
 }
 
-async function validateMatrix(examId, currentUser) {
+async function getMatrixAvailability(examId, currentUser) {
+    const exam = await findExamById(examId);
+    if (!exam) {
+        const err = new Error(`Exam with ID ${examId} not found.`);
+        err.code = 'EXAM_NOT_FOUND';
+        err.status = 404;
+        throw err;
+    }
+
+    if (currentUser.role !== 'ADMIN' && exam.created_by !== currentUser.id) {
+        const err = new Error('Only the creator or an admin can inspect matrix availability.');
+        err.code = 'FORBIDDEN';
+        err.status = 403;
+        throw err;
+    }
+
+    const pool = await loadSubjectQuestionPool(exam.subject_id);
+    const bucketMap = new Map();
+    const topicBucketMap = new Map();
+
+    for (const q of pool.poolQuestions) {
+        const v = Array.isArray(q.question_versions) ? q.question_versions[0] : q.question_versions;
+        if (!v || !v.type_id || !v.difficulty_level) continue;
+        const chapterId = pool.chapterByLessonId.get(q.lesson_id) || '';
+        const key = `${chapterId}|${q.lesson_id}|${v.type_id}|${v.difficulty_level}`;
+        const existing = bucketMap.get(key);
+        if (existing) {
+            existing.count += 1;
+        } else {
+            bucketMap.set(key, {
+                chapter_id: chapterId,
+                lesson_id: q.lesson_id,
+                question_type_id: v.type_id,
+                difficulty_level: v.difficulty_level,
+                count: 1
+            });
+        }
+
+        const topicKey = getTopicScopeKey(q);
+        const topicCompositeKey = `${key}|${topicKey}`;
+        const existingTopic = topicBucketMap.get(topicCompositeKey);
+        if (existingTopic) {
+            existingTopic.count += 1;
+        } else {
+            topicBucketMap.set(topicCompositeKey, {
+                chapter_id: chapterId,
+                lesson_id: q.lesson_id,
+                question_type_id: v.type_id,
+                difficulty_level: v.difficulty_level,
+                topic_key: topicKey,
+                count: 1
+            });
+        }
+    }
+
+    return {
+        exam_id: exam.id,
+        subject_id: exam.subject_id,
+        total_available: pool.poolQuestions.length,
+        buckets: Array.from(bucketMap.values()),
+        topic_buckets: Array.from(topicBucketMap.values())
+    };
+}
+
+async function validateMatrix(examId, currentUser, options = {}) {
     const exam = await findExamById(examId);
     if (!exam) {
         const err = new Error(`Exam with ID ${examId} not found.`);
@@ -980,7 +1225,7 @@ async function validateMatrix(examId, currentUser) {
 
     if (rowsErr) throw rowsErr;
 
-    return evaluateMatrixValidation(exam, rows || [], pool);
+    return evaluateMatrixValidation(exam, rows || [], pool, options);
 }
 
 function shuffle(array) {
@@ -1050,8 +1295,19 @@ function selectQuestionsForVariant(
     const usedInVariant = new Set();
     const variantTopicCounts = new Map();
 
-    for (let rowIndex = 0; rowIndex < matrixRows.length; rowIndex++) {
-        const row = matrixRows[rowIndex];
+    // Sort rows by specificity: lesson_id (3) -> chapter_id (2) -> general (1)
+    // so specific constraints are satisfied first before general pools consume them
+    const sortedRowEntries = matrixRows
+        .map((row, originalIndex) => ({
+            row,
+            originalIndex,
+            specificity: row.lesson_id ? 3 : (row.chapter_id ? 2 : 1)
+        }))
+        .sort((a, b) => b.specificity - a.specificity);
+
+    const chosenByRow = new Map();
+
+    for (const { row, originalIndex } of sortedRowEntries) {
         const maxPerTopic = preventDuplicateTopic ? 1 : (row.max_questions_per_topic || 2);
         const { candidates: candidateQuestions } = getPoolCandidatesForRow(row, subjectPool);
 
@@ -1083,7 +1339,6 @@ function selectQuestionsForVariant(
             }
 
             rowChosen.push(candidate);
-            selectedQuestionObjects.push(candidate);
             usedInVariant.add(candidate.id);
             if (topicKey !== 'UNTAGGED') {
                 variantTopicCounts.set(topicKey, currentTopicCount + 1);
@@ -1092,7 +1347,7 @@ function selectQuestionsForVariant(
 
         if (rowChosen.length < row.num_questions) {
             if (effectiveStrict && overflowPool.length > 0) {
-                const err = new Error(`Không đủ câu hỏi khác chủ đề trong mỗi đề (tối đa ${maxPerTopic} câu/chủ đề theo bài) cho dòng ma trận ${rowIndex + 1}.`);
+                const err = new Error(`Không đủ câu hỏi khác chủ đề trong mỗi đề (tối đa ${maxPerTopic} câu/chủ đề theo bài) cho dòng ma trận ${originalIndex + 1}.`);
                 err.code = 'TOPIC_POOL_INSUFFICIENT';
                 err.status = 422;
                 throw err;
@@ -1102,7 +1357,6 @@ function selectQuestionsForVariant(
                 for (const candidate of overflowPool) {
                     if (rowChosen.length === row.num_questions) break;
                     rowChosen.push(candidate);
-                    selectedQuestionObjects.push(candidate);
                     usedInVariant.add(candidate.id);
                     const topicKey = getTopicScopeKey(candidate);
                     if (topicKey !== 'UNTAGGED') {
@@ -1113,17 +1367,25 @@ function selectQuestionsForVariant(
         }
 
         if (rowChosen.length < row.num_questions) {
-            const err = new Error(`Thiếu câu hỏi khả dụng cho dòng ma trận ${rowIndex + 1}.`);
+            const err = new Error(`Thiếu câu hỏi khả dụng cho dòng ma trận ${originalIndex + 1}.`);
             err.code = 'EXAM_QUESTION_POOL_INSUFFICIENT';
             err.status = 422;
             throw err;
         }
 
+        chosenByRow.set(originalIndex, rowChosen);
+    }
+
+    // Preserve original matrix order for canonical root questions
+    for (let rowIndex = 0; rowIndex < matrixRows.length; rowIndex++) {
+        const row = matrixRows[rowIndex];
+        const rowChosen = chosenByRow.get(rowIndex) || [];
         const pointPerQ = row.score_per_question !== null && row.score_per_question !== undefined
             ? parseFloat(row.score_per_question)
             : parseFloat((exam.total_score / exam.total_questions).toFixed(2));
 
         for (const q of rowChosen) {
+            selectedQuestionObjects.push(q);
             const version = getQuestionVersion(q);
             selectedQuestions.push({
                 question_id: q.id,
@@ -1372,6 +1634,14 @@ async function replaceRootQuestions(examId, { items, variant_code = 'ROOT' } = {
         .from('exam_variant_questions')
         .insert(vqRows);
     if (insVqErr) throw insVqErr;
+
+    await recordAuditLog({
+        actorUserId: currentUser?.id,
+        action: 'EXAM_ROOT_QUESTIONS_UPDATED',
+        entityName: 'exam_variants',
+        entityId: rootVariantId,
+        newValue: { exam_id: examId, questions_count: responseItems.length }
+    });
 
     return formatRootSelectionPayload(exam, { id: rootVariantId, variant_code: codeStr }, responseItems);
 }
@@ -2209,6 +2479,8 @@ module.exports = {
     getRootQuestions,
     generateDraftRootFromMatrix,
     replaceGradingRules,
+    getGradingRules,
+    getMatrixAvailability,
     validateMatrix,
     generateExamVariants,
     listExamVariants,
@@ -2217,5 +2489,10 @@ module.exports = {
     archiveExam,
     cancelExam,
     changeExamCloseTime,
-    endExamEarly
+    endExamEarly,
+    _internals: {
+        evaluateMatrixValidation,
+        selectQuestionsForVariant,
+        getPoolCandidatesForRow
+    }
 };

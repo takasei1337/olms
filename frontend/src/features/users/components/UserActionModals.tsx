@@ -78,7 +78,7 @@ export function UserStatusModal({
           : `Mở khóa tài khoản @${user.username}`
       }
       description={`Trạng thái hiện tại: ${STATUS_LABELS[user.status]}`}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         {error ? (
@@ -123,7 +123,7 @@ export function UserStatusModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Hủy
           </Button>
@@ -133,7 +133,7 @@ export function UserStatusModal({
             size="sm"
             onClick={handleConfirm}
             disabled={isSubmitting || isSelfLockAttempt}
-            className="h-8 text-xs font-semibold"
+            className="min-h-9 text-xs font-semibold"
           >
             {isSubmitting
               ? 'Đang xử lý...'
@@ -239,7 +239,7 @@ export function ResetPasswordModal({
       isBusy={isSubmitting}
       title={`Đặt lại mật khẩu cho @${user.username}`}
       description={`${user.full_name} · ${ROLE_LABELS[user.role]}`}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-3xl"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <div className="rounded-md border border-brand-500/30 bg-semantic-info-bg p-3 text-xs leading-relaxed text-pretty text-text-primary">
@@ -297,7 +297,7 @@ export function ResetPasswordModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Hủy
           </Button>
@@ -305,7 +305,7 @@ export function ResetPasswordModal({
             type="submit"
             size="sm"
             disabled={isSubmitting}
-            className="h-8 text-xs font-semibold"
+            className="min-h-9 text-xs font-semibold"
           >
             {isSubmitting ? 'Đang đặt lại...' : 'Đặt lại mật khẩu'}
           </Button>
@@ -374,7 +374,7 @@ export function DeleteUserModal({
       isBusy={isSubmitting}
       title={`Xóa tài khoản @${user.username}`}
       description="Tài khoản sẽ bị thu hồi quyền truy cập và ẩn khỏi danh sách hoạt động."
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         {error ? (
@@ -423,7 +423,7 @@ export function DeleteUserModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Hủy
           </Button>
@@ -433,7 +433,7 @@ export function DeleteUserModal({
             size="sm"
             onClick={handleConfirm}
             disabled={isSubmitting || isSelf}
-            className="h-8 text-xs font-semibold"
+            className="min-h-9 text-xs font-semibold"
           >
             {isSubmitting ? 'Đang xóa...' : 'Xóa tài khoản'}
           </Button>

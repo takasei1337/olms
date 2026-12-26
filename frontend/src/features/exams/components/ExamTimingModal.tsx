@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { AlertCircle, Clock3, Loader2, Octagon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '../../../api/client';
 import { AccessibleModal } from '../../../components/ui/AccessibleModal';
@@ -77,7 +77,7 @@ export function ExamTimingModal({
       isOpen
       onClose={onClose}
       isBusy={isSubmitting}
-      maxWidthClass="max-w-lg"
+      maxWidthClass="max-w-3xl"
       title={isEndEarly ? 'Kết thúc kỳ thi sớm' : 'Điều chỉnh giờ đóng'}
       description={
         isEndEarly
@@ -89,7 +89,7 @@ export function ExamTimingModal({
         <div className="rounded-lg border border-surface-border bg-surface-muted/40 px-3.5 py-3 text-xs">
           <p className="break-words font-semibold text-text-primary">{exam.name}</p>
           <p className="mt-1 flex items-center gap-1.5 text-text-secondary">
-            <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
+            <Clock3 aria-hidden="true" className="size-5 shrink-0" />
             <span>
               Giờ đóng hiện tại:{' '}
               <strong className="font-semibold tabular-nums text-text-primary">
@@ -101,7 +101,7 @@ export function ExamTimingModal({
 
         {isEndEarly ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-3 text-xs text-semantic-danger">
-            <Octagon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <Octagon aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <p className="leading-relaxed">
               Thao tác không thể hoàn tác. Thí sinh chưa bắt đầu sẽ không thể vào thi;
               bài đang làm sẽ được nộp tại thời điểm xác nhận.
@@ -115,18 +115,13 @@ export function ExamTimingModal({
             >
               Giờ đóng mới
             </label>
-            <Input
+            <DatePicker
               id={closeTimeId}
-              name="closes_at"
-              type="datetime-local"
-              autoComplete="off"
+              showTime
               value={closeTime}
-              onChange={(event) => setCloseTime(event.target.value)}
-              min={toLocalDateTimeInput(new Date(Date.now() + 60_000).toISOString())}
-              required
+              onChange={setCloseTime}
               disabled={isSubmitting}
               aria-invalid={!closeTimeIsValid}
-              className="bg-surface-card text-sm text-text-primary"
             />
             {!closeTimeIsValid ? (
               <p className="mt-1.5 text-xs text-semantic-danger">
@@ -176,7 +171,7 @@ export function ExamTimingModal({
             role="alert"
             className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
           >
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-medium leading-relaxed">
                 {submitError instanceof ApiError
@@ -200,7 +195,7 @@ export function ExamTimingModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-9 text-xs font-medium"
+            className="min-h-10 text-xs font-medium"
           >
             Quay lại
           </Button>
@@ -209,10 +204,10 @@ export function ExamTimingModal({
             size="sm"
             variant={isEndEarly ? 'destructive' : 'default'}
             disabled={isSubmitting}
-            className="h-9 gap-1.5 text-xs font-semibold"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isSubmitting ? (
-              <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-5 animate-spin" />
             ) : null}
             <span>{isEndEarly ? 'Kết thúc và thu bài' : 'Lưu giờ đóng mới'}</span>
           </Button>

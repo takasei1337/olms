@@ -7,9 +7,10 @@ import type {
   SubmitReceiptData,
 } from './types';
 
-export async function listMyExams(): Promise<StudentExamListItem[]> {
+export async function listMyExams(signal?: AbortSignal): Promise<StudentExamListItem[]> {
   const res = await apiRequest<StudentExamListItem[]>('/me/exams', {
     method: 'GET',
+    signal,
   });
   return Array.isArray(res.data) ? res.data : [];
 }

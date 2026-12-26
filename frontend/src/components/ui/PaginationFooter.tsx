@@ -57,49 +57,62 @@ export function PaginationFooter({
     return null;
   }
 
+  const hasPageSizeSelector =
+    !compact && showPageSize && pageSize !== undefined && Boolean(onPageSizeChange);
+
   return (
     <div
       className={cn(
         'flex flex-col items-center justify-between gap-2 border-t border-surface-border text-xs text-text-secondary',
-        compact ? 'px-3 py-2.5' : 'gap-3 px-4 py-3 sm:flex-row'
+        compact
+          ? 'px-3 py-2.5'
+          : hasPageSizeSelector
+            ? 'grid grid-cols-[1fr_auto] gap-3 px-4 py-3 sm:flex sm:flex-row sm:flex-wrap'
+            : 'gap-3 px-4 py-3 sm:flex-row'
       )}
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <span className="tabular-nums">
-          Trang <strong className="font-semibold text-text-primary">{meta.page}</strong> /{' '}
-          {meta.total_pages} (Tổng cộng{' '}
-          <strong className="font-semibold text-text-primary">{meta.total_items}</strong>{' '}
-          {itemLabel})
-        </span>
+      <span className="tabular-nums sm:justify-self-start" role="status">
+        {isLoading ? 'Đang cập nhật…' : (
+          <>
+            {meta.total_pages > 1 && meta.total_items > 0 ? (
+              <>
+                <strong className="font-semibold text-text-primary">
+                  {(meta.page - 1) * meta.page_size + 1}–{Math.min(meta.page * meta.page_size, meta.total_items)}
+                </strong>{' '}
+                trên{' '}
+              </>
+            ) : null}
+            {meta.total_items} {itemLabel}
+          </>
+        )}
+      </span>
 
-        {!compact && showPageSize && pageSize !== undefined && onPageSizeChange ? (
-          <div className="flex items-center gap-1.5">
-            <span className="text-[11px]">Hiển thị:</span>
-            <Select
-              value={String(pageSize)}
-              onValueChange={(val) => onPageSizeChange(Number(val))}
+      {hasPageSizeSelector ? (
+        <div className="sm:justify-self-center">
+          <Select
+            value={String(pageSize)}
+            onValueChange={(val) => onPageSizeChange?.(Number(val))}
+          >
+            <SelectTrigger
+              aria-label={`Số ${itemLabel} mỗi trang`}
+              className="min-h-8 h-auto w-auto min-w-24 whitespace-nowrap py-1 px-3 bg-surface-card text-xs text-text-primary"
             >
-              <SelectTrigger
-                aria-label={`Số ${itemLabel} mỗi trang`}
-                className="h-7 w-24 bg-surface-card text-xs text-text-primary"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {pageSizeOptions.map((opt) => (
-                  <SelectItem key={opt} value={String(opt)}>
-                    {opt} dòng
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
-      </div>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {pageSizeOptions.map((opt) => (
+                <SelectItem key={opt} value={String(opt)}>
+                  {opt} dòng
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      ) : null}
 
       <nav
         aria-label={ariaLabel || `Phân trang ${itemLabel}`}
-        className="flex items-center gap-1"
+        className="col-span-full flex items-center justify-center gap-1"
       >
         <Button
           type="button"
@@ -108,9 +121,9 @@ export function PaginationFooter({
           onClick={() => onPageChange(1)}
           disabled={page <= 1 || isLoading}
           aria-label="Trang đầu"
-          className="h-7 w-7 p-0"
+          className="h-8 w-8 min-h-0 p-0"
         >
-          <ChevronsLeft aria-hidden="true" className="size-3.5" />
+          <ChevronsLeft aria-hidden="true" className="size-4" />
         </Button>
         <Button
           type="button"
@@ -119,12 +132,12 @@ export function PaginationFooter({
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1 || isLoading}
           aria-label="Trang trước"
-          className="h-7 w-7 p-0"
+          className="h-8 w-8 min-h-0 p-0"
         >
-          <ChevronLeft aria-hidden="true" className="size-3.5" />
+          <ChevronLeft aria-hidden="true" className="size-4" />
         </Button>
 
-        <span className="px-2 text-xs font-medium tabular-nums text-text-primary">
+        <span className="whitespace-nowrap px-1 text-xs font-medium tabular-nums text-text-primary">
           {page} / {meta.total_pages}
         </span>
 
@@ -135,9 +148,9 @@ export function PaginationFooter({
           onClick={() => onPageChange(Math.min(meta.total_pages, page + 1))}
           disabled={page >= meta.total_pages || isLoading}
           aria-label="Trang sau"
-          className="h-7 w-7 p-0"
+          className="h-8 w-8 min-h-0 p-0"
         >
-          <ChevronRight aria-hidden="true" className="size-3.5" />
+          <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
         <Button
           type="button"
@@ -146,9 +159,9 @@ export function PaginationFooter({
           onClick={() => onPageChange(meta.total_pages)}
           disabled={page >= meta.total_pages || isLoading}
           aria-label="Trang cuối"
-          className="h-7 w-7 p-0"
+          className="h-8 w-8 min-h-0 p-0"
         >
-          <ChevronsRight aria-hidden="true" className="size-3.5" />
+          <ChevronsRight aria-hidden="true" className="size-4" />
         </Button>
       </nav>
     </div>

@@ -4,15 +4,14 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
-  CheckCircle2,
   ClipboardList,
   EyeOff,
   RefreshCw,
-  Search,
 } from 'lucide-react';
 import { ApiError } from '../../../api/client';
 import { Button, buttonVariants } from '../../../components/ui/button';
-import { Input } from '../../../components/ui/input';
+import { SummaryStrip } from '@/components/ui/SummaryStrip';
+import { SearchInput } from '@/components/ui/SearchInput';
 import {
   Select,
   SelectContent,
@@ -150,15 +149,12 @@ export function StudentResultsPage() {
   const isFiltered = Boolean(searchInput.trim() || publishFilter !== 'ALL');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold tracking-tight text-text-primary sm:text-2xl">
+        <div>
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
             Kết quả thi của tôi
           </h1>
-          <p className="text-sm text-text-secondary">
-            Theo dõi điểm số, trạng thái công bố và xem phản hồi chi tiết các kỳ thi bạn đã tham gia.
-          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -171,7 +167,7 @@ export function StudentResultsPage() {
           >
             <RefreshCw
               aria-hidden="true"
-              className={`size-3.5 ${loading ? 'animate-spin' : ''}`}
+              className={`size-5 ${loading ? 'animate-spin' : ''}`}
             />
             <span>Làm mới</span>
           </Button>
@@ -179,61 +175,30 @@ export function StudentResultsPage() {
             to="/my-exams"
             className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
           >
-            <ClipboardList aria-hidden="true" className="size-3.5" />
+            <ClipboardList aria-hidden="true" className="size-5" />
             <span>Kỳ thi của tôi</span>
           </Link>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Tổng kỳ thi tham gia</span>
-            <ClipboardList aria-hidden="true" className="size-4 text-text-muted" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-text-primary">
-            {loading && items.length === 0 ? '--' : stats.total}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Đã công bố kết quả</span>
-            <CheckCircle2 aria-hidden="true" className="size-4 text-semantic-success" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-text-primary">
-            {loading && items.length === 0 ? '--' : stats.available}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs">
-          <div className="flex items-center justify-between text-xs font-medium text-text-secondary">
-            <span>Điểm trung bình các kỳ đã công bố</span>
-            <Award aria-hidden="true" className="size-4 text-brand-600 dark:text-brand-300" />
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-text-primary">
-            {stats.average !== null ? formatScoreValue(stats.average) : '--'}
-          </p>
-        </div>
-      </div>
+      {!error && (
+        <SummaryStrip items={[
+          { label: 'Đã tham gia', value: loading ? '…' : stats.total },
+          { label: 'Đã công bố', value: loading ? '…' : stats.available, className: 'text-semantic-success' },
+          { label: 'Điểm trung bình', value: loading ? '…' : stats.average !== null ? formatScoreValue(stats.average) : '—' },
+        ]} />
+      )}
 
       {/* Search & Filter */}
       <div className="flex flex-col gap-2.5 rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 sm:max-w-sm">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-muted"
-          />
-          <Input
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm theo tên kỳ thi..."
-            aria-label="Tìm kết quả kỳ thi"
-            className="h-9 pl-9 text-xs"
-          />
-        </div>
+        <SearchInput
+          wrapperClassName="flex-1 sm:max-w-sm"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="Tìm theo tên kỳ thi..."
+          aria-label="Tìm kết quả kỳ thi"
+          className="text-xs"
+        />
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-full sm:w-52">
@@ -241,7 +206,7 @@ export function StudentResultsPage() {
               value={publishFilter}
               onValueChange={(val) => setPublishFilter(val as PublishFilterValue)}
             >
-              <SelectTrigger aria-label="Lọc theo trạng thái công bố" className="h-9 text-xs">
+              <SelectTrigger aria-label="Lọc theo trạng thái công bố" className="min-h-10 text-xs">
                 <SelectValue placeholder="Tất cả kết quả" />
               </SelectTrigger>
               <SelectContent>
@@ -253,7 +218,7 @@ export function StudentResultsPage() {
           </div>
 
           {isFiltered ? (
-            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="h-9">
+            <Button type="button" variant="outline" size="sm" onClick={handleReset} className="min-h-10">
               Đặt lại
             </Button>
           ) : null}
@@ -267,7 +232,7 @@ export function StudentResultsPage() {
           className="rounded-xl border border-semantic-error/30 bg-semantic-error-bg p-4 text-xs text-semantic-error"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <div className="flex-1 space-y-2">
               <p className="font-medium">
                 {getReadableErrorMessage(error, 'Không thể tải danh sách kết quả thi.')}
@@ -282,7 +247,7 @@ export function StudentResultsPage() {
                 onClick={() => setReloadTick((v) => v + 1)}
                 className="bg-surface-card text-text-primary"
               >
-                <RefreshCw aria-hidden="true" className="size-3.5" />
+                <RefreshCw aria-hidden="true" className="size-5" />
                 <span>Thử lại</span>
               </Button>
             </div>
@@ -323,7 +288,7 @@ export function StudentResultsPage() {
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.exam_code ? (
-                        <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-[11px] font-semibold text-text-primary">
+                        <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-semibold text-text-primary">
                           {item.exam_code}
                         </span>
                       ) : null}
@@ -333,7 +298,7 @@ export function StudentResultsPage() {
                       {item.result_published ? (
                         <VisibilityModeBadge mode={item.visibility} />
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-surface-border bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-text-secondary">
+                        <span className="inline-flex items-center gap-1 rounded-md border border-surface-border bg-surface-muted px-2 py-0.5 text-[12px] font-medium text-text-secondary">
                           <EyeOff aria-hidden="true" className="size-3" />
                           <span>Chưa công bố kết quả</span>
                         </span>
@@ -347,7 +312,7 @@ export function StudentResultsPage() {
 
                   <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
                     <div className="text-left sm:text-right">
-                      <span className="block text-[11px] text-text-secondary">Tổng điểm</span>
+                      <span className="block text-[12px] text-text-secondary">Tổng điểm</span>
                       {hasScore ? (
                         <span className="font-mono text-lg font-bold tabular-nums text-brand-600 dark:text-brand-300">
                           {formatScoreValue(item.total_score)}
@@ -374,7 +339,7 @@ export function StudentResultsPage() {
                       )}
                     >
                       <span>{item.result_available ? 'Xem kết quả' : 'Chi tiết'}</span>
-                      <ArrowRight aria-hidden="true" className="size-3.5" />
+                      <ArrowRight aria-hidden="true" className="size-5" />
                     </Link>
                   </div>
                 </div>

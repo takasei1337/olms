@@ -124,7 +124,7 @@ export function MatchingEditor({
               variant="outline"
               onClick={handleAddLeftItem}
               disabled={disabled}
-              className="h-6 gap-1 px-1.5 text-[11px] font-semibold"
+              className="h-6 gap-1 px-1.5 text-[12px] font-semibold"
             >
               <Plus aria-hidden="true" className="size-2.5" />
               <span>Thêm vế trái</span>
@@ -134,7 +134,7 @@ export function MatchingEditor({
           <div className="space-y-2">
             {spec.left_items.map((item, index) => (
               <div key={item.id} className="flex items-center gap-1.5">
-                <span className="w-8 shrink-0 font-mono text-[11px] font-bold text-brand-600">
+                <span className="w-8 shrink-0 font-mono text-[12px] font-bold text-brand-600">
                   A{index + 1}:
                 </span>
                 <Input
@@ -142,7 +142,7 @@ export function MatchingEditor({
                   onChange={(e) => handleUpdateLeftItem(index, e.target.value)}
                   disabled={disabled}
                   placeholder={`Nội dung mục A${index + 1}...`}
-                  className="h-8 flex-1 text-xs"
+                  className="min-h-9 flex-1 text-xs"
                 />
                 <Button
                   type="button"
@@ -171,7 +171,7 @@ export function MatchingEditor({
               variant="outline"
               onClick={handleAddRightItem}
               disabled={disabled}
-              className="h-6 gap-1 px-1.5 text-[11px] font-semibold"
+              className="h-6 gap-1 px-1.5 text-[12px] font-semibold"
             >
               <Plus aria-hidden="true" className="size-2.5" />
               <span>Thêm vế phải</span>
@@ -181,7 +181,7 @@ export function MatchingEditor({
           <div className="space-y-2">
             {spec.right_items.map((item, index) => (
               <div key={item.id} className="flex items-center gap-1.5">
-                <span className="w-8 shrink-0 font-mono text-[11px] font-bold text-semantic-info">
+                <span className="w-8 shrink-0 font-mono text-[12px] font-bold text-semantic-info">
                   B{index + 1}:
                 </span>
                 <Input
@@ -189,7 +189,7 @@ export function MatchingEditor({
                   onChange={(e) => handleUpdateRightItem(index, e.target.value)}
                   disabled={disabled}
                   placeholder={`Nội dung mục B${index + 1}...`}
-                  className="h-8 flex-1 text-xs"
+                  className="min-h-9 flex-1 text-xs"
                 />
                 <Button
                   type="button"
@@ -211,7 +211,7 @@ export function MatchingEditor({
       <div className="space-y-3 rounded-md border border-surface-border bg-surface-muted/30 p-3.5 shadow-sm">
         <div className="flex items-center justify-between border-b border-surface-border pb-2">
           <div className="flex items-center gap-1.5">
-            <Link2 aria-hidden="true" className="size-4 text-brand-600" />
+            <Link2 aria-hidden="true" className="size-6 text-brand-600" />
             <span className="text-xs font-bold text-text-primary">
               Quy tắc ghép cặp đúng (Đáp án chuẩn)
             </span>
@@ -222,7 +222,7 @@ export function MatchingEditor({
             variant="outline"
             onClick={handleAddPair}
             disabled={disabled}
-            className="h-7 gap-1 px-2 text-xs font-semibold"
+            className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
           >
             <Plus aria-hidden="true" className="size-3" />
             <span>Thêm cặp ghép</span>
@@ -249,7 +249,7 @@ export function MatchingEditor({
                     }
                     disabled={disabled}
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className="min-h-9 text-xs">
                       <SelectValue placeholder="Chọn vế trái" />
                     </SelectTrigger>
                     <SelectContent>
@@ -264,7 +264,7 @@ export function MatchingEditor({
 
                 <ArrowRight
                   aria-hidden="true"
-                  className="size-4 shrink-0 text-text-secondary"
+                  className="size-6 shrink-0 text-text-secondary"
                 />
 
                 {/* Right Selector */}
@@ -276,7 +276,7 @@ export function MatchingEditor({
                     }
                     disabled={disabled}
                   >
-                    <SelectTrigger className="h-8 text-xs">
+                    <SelectTrigger className="min-h-9 text-xs">
                       <SelectValue placeholder="Chọn vế phải" />
                     </SelectTrigger>
                     <SelectContent>
@@ -297,7 +297,7 @@ export function MatchingEditor({
                   disabled={disabled || spec.pairs.length <= 1}
                   className="size-7 text-semantic-error disabled:opacity-30"
                 >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
+                  <Trash2 aria-hidden="true" className="size-5" />
                 </Button>
               </div>
             );

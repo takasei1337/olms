@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from 'react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/input';
 import {
   Select,
@@ -13,6 +14,7 @@ import { ApiError } from '../../../api/client';
 import { AccessibleModal } from '../../../components/ui/AccessibleModal';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
 import type { Subject } from '../../catalog/types';
+import { getOmrTemplatesApi, type FormTemplateItem } from '@/features/omr/omr.api';
 import { createExamApi, updateExamApi } from '../exams.api';
 import {
   DELIVERY_MODE_LABELS,
@@ -29,7 +31,7 @@ import {
 } from '../utils';
 
 const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 interface ExamFormModalProps {
   isOpen: boolean;
@@ -54,6 +56,10 @@ export function ExamFormModal({
   const [subjectId, setSubjectId] = useState('');
   const [deliveryMode, setDeliveryMode] = useState<ExamDeliveryMode>('ONLINE');
   const [formTemplateId, setFormTemplateId] = useState('');
+  const [templates, setTemplates] = useState<FormTemplateItem[]>([]);
+  const [templateFetchStatus, setTemplateFetchStatus] = useState<
+    'idle' | 'loading' | 'success' | 'empty' | 'error'
+  >('idle');
   const [totalQuestions, setTotalQuestions] = useState('10');
   const [durationMinutes, setDurationMinutes] = useState('45');
   const [totalScore, setTotalScore] = useState('10');
@@ -68,6 +74,36 @@ export function ExamFormModal({
 
   useEffect(() => {
     if (!isOpen) return;
+
+    let isCancelled = false;
+    setTemplateFetchStatus('loading');
+    getOmrTemplatesApi()
+      .then((res) => {
+        if (isCancelled) return;
+        const list = res.data || [];
+        setTemplates(list);
+        if (list.length === 0) {
+          setTemplateFetchStatus('empty');
+          if (exam?.form_template_id) {
+            setFormTemplateId(exam.form_template_id);
+          } else {
+            setFormTemplateId('');
+          }
+        } else {
+          setTemplateFetchStatus('success');
+          const activeList = list.filter((t) => t.is_active);
+          if (exam?.form_template_id) {
+            setFormTemplateId(exam.form_template_id);
+          } else if (activeList.length > 0) {
+            setFormTemplateId(current => current || activeList[0].id);
+          }
+        }
+      })
+      .catch(() => {
+        if (isCancelled) return;
+        setTemplateFetchStatus('error');
+        setTemplates([]);
+      });
 
     if (exam) {
       setCode(exam.code);
@@ -97,6 +133,10 @@ export function ExamFormModal({
     }
     setValidationError(null);
     setSubmitError(null);
+
+    return () => {
+      isCancelled = true;
+    };
   }, [isOpen, exam, subjects]);
 
   const requiresFormTemplate =
@@ -159,13 +199,36 @@ export function ExamFormModal({
       return;
     }
 
-    const trimmedTemplateId = formTemplateId.trim();
-    if (requiresFormTemplate && !UUID_PATTERN.test(trimmedTemplateId)) {
-      setValidationError(
-        'Hình thức Thi giấy hoặc Kết hợp yêu cầu mã mẫu phiếu OMR (UUID) hợp lệ.'
-      );
-      return;
+    if (requiresFormTemplate) {
+      if (templateFetchStatus === 'error') {
+        setValidationError(
+          'Không tải được mẫu phiếu. Vui lòng thử lại hoặc chọn thi trực tuyến.'
+        );
+        return;
+      }
+      if (templateFetchStatus === 'empty' || templates.length === 0) {
+        setValidationError(
+          'Chưa có mẫu phiếu. Hãy liên hệ quản trị viên hoặc chọn thi trực tuyến.'
+        );
+        return;
+      }
+      const activeTemplates = templates.filter((t) => t.is_active);
+      if (activeTemplates.length === 0) {
+        setValidationError(
+          'Chưa có mẫu phiếu đang hoạt động. Vui lòng liên hệ quản trị viên.'
+        );
+        return;
+      }
+      const trimmedTemplateId = formTemplateId.trim();
+      if (!trimmedTemplateId || !UUID_PATTERN.test(trimmedTemplateId)) {
+        setValidationError(
+          'Vui lòng chọn mẫu phiếu OMR.'
+        );
+        return;
+      }
     }
+
+    const trimmedTemplateId = formTemplateId.trim();
 
     const payload: CreateExamPayload = {
       code: trimmedCode,
@@ -210,11 +273,6 @@ export function ExamFormModal({
       isBusy={isSubmitting}
       maxWidthClass="max-w-2xl"
       title={isEdit ? 'Chỉnh sửa thông tin kỳ thi' : 'Tạo kỳ thi mới'}
-      description={
-        isEdit
-          ? 'Chỉ chỉnh sửa được thông tin cấu hình khi kỳ thi đang ở trạng thái Bản nháp.'
-          : 'Kỳ thi được tạo ở trạng thái Bản nháp để thiết lập ma trận, đề gốc và danh sách thí sinh.'
-      }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {displayError ? (
@@ -222,7 +280,7 @@ export function ExamFormModal({
             role="alert"
             className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
           >
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-medium leading-relaxed">{displayError}</p>
               {submitError instanceof ApiError ? (
@@ -251,7 +309,7 @@ export function ExamFormModal({
               placeholder="Ví dụ: CSDL-GK-2026"
               maxLength={30}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card font-mono text-xs uppercase text-text-primary"
+              className="min-h-10 bg-surface-card font-mono text-xs uppercase text-text-primary"
             />
           </div>
 
@@ -269,7 +327,7 @@ export function ExamFormModal({
             >
               <SelectTrigger
                 id={`${idPrefix}-subject`}
-                className="h-9 bg-surface-card text-xs text-text-primary"
+                className="min-h-10 bg-surface-card text-xs text-text-primary"
               >
                 <SelectValue placeholder="Chọn môn học" />
               </SelectTrigger>
@@ -297,7 +355,7 @@ export function ExamFormModal({
               placeholder="Ví dụ: Kiểm tra giữa kỳ Cơ sở dữ liệu"
               maxLength={200}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs text-text-primary"
+              className="min-h-10 bg-surface-card text-xs text-text-primary"
             />
           </div>
 
@@ -316,7 +374,7 @@ export function ExamFormModal({
               value={totalQuestions}
               onChange={(e) => setTotalQuestions(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs tabular-nums text-text-primary"
+              className="min-h-10 bg-surface-card text-xs tabular-nums text-text-primary"
             />
           </div>
 
@@ -335,7 +393,7 @@ export function ExamFormModal({
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs tabular-nums text-text-primary"
+              className="min-h-10 bg-surface-card text-xs tabular-nums text-text-primary"
             />
           </div>
 
@@ -354,7 +412,7 @@ export function ExamFormModal({
               value={totalScore}
               onChange={(e) => setTotalScore(e.target.value)}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs tabular-nums text-text-primary"
+              className="min-h-10 bg-surface-card text-xs tabular-nums text-text-primary"
             />
           </div>
 
@@ -367,12 +425,19 @@ export function ExamFormModal({
             </label>
             <Select
               value={deliveryMode}
-              onValueChange={(val) => setDeliveryMode(val as ExamDeliveryMode)}
+              onValueChange={(val) => {
+                const newMode = val as ExamDeliveryMode;
+                setDeliveryMode(newMode);
+                if ((newMode === 'PAPER' || newMode === 'BOTH') && !formTemplateId) {
+                  const defaultTmpl = templates[0]?.id || '0199ac14-a9bc-7001-8000-000000000040';
+                  setFormTemplateId(defaultTmpl);
+                }
+              }}
               disabled={isSubmitting}
             >
               <SelectTrigger
                 id={`${idPrefix}-delivery`}
-                className="h-9 bg-surface-card text-xs text-text-primary"
+                className="min-h-10 bg-surface-card text-xs text-text-primary"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -389,24 +454,76 @@ export function ExamFormModal({
           </div>
 
           {requiresFormTemplate ? (
-            <div className="sm:col-span-2">
+            <div className="space-y-2 sm:col-span-2">
               <label
                 htmlFor={`${idPrefix}-template`}
-                className="mb-1.5 block text-xs font-medium text-text-primary"
+                className="mb-1 block text-xs font-medium text-text-primary"
               >
-                Mã mẫu phiếu OMR (UUID) <span className="text-semantic-danger">*</span>
+                Mẫu phiếu trả lời trắc nghiệm (OMR) <span className="text-semantic-danger">*</span>
               </label>
-              <Input
-                id={`${idPrefix}-template`}
-                value={formTemplateId}
-                onChange={(e) => setFormTemplateId(e.target.value)}
-                placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                disabled={isSubmitting}
-                className="h-9 bg-surface-card font-mono text-xs text-text-primary"
-              />
-              <p className="mt-1 text-[11px] text-text-secondary">
-                Danh mục mẫu phiếu OMR chưa mở API quản lý trên giao diện; vui lòng nhập mã UUID đã cấu hình hoặc dùng hình thức Thi trực tuyến.
-              </p>
+
+              {templateFetchStatus === 'loading' ? (
+                <div className="flex items-center gap-2 rounded-lg border border-surface-border bg-surface-muted/30 p-3 text-xs text-text-secondary">
+                  <Loader2 aria-hidden="true" className="size-6 animate-spin text-brand-600" />
+                  <span>Đang tải mẫu phiếu…</span>
+                </div>
+              ) : templateFetchStatus === 'error' ? (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg p-3 text-xs text-semantic-danger"
+                >
+                  Không tải được mẫu phiếu. Vui lòng thử lại hoặc chọn thi trực tuyến.
+                </div>
+              ) : templateFetchStatus === 'empty' || templates.length === 0 ? (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg p-3.5 text-xs text-semantic-warning"
+                >
+                  <div className="flex items-start gap-2">
+                    <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
+                    <p>Chưa có mẫu phiếu. Hãy liên hệ quản trị viên hoặc chọn thi trực tuyến.</p>
+                  </div>
+                </div>
+              ) : templates.filter((t) => t.is_active).length === 0 ? (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg p-3 text-xs text-semantic-warning"
+                >
+                  <p className="font-semibold text-text-primary">
+                    Tất cả mẫu phiếu OMR đang ngừng hoạt động
+                  </p>
+                  <p className="mt-0.5 text-text-secondary">
+                    Vui lòng liên hệ quản trị viên để kích hoạt mẫu phiếu.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <Select
+                    value={formTemplateId}
+                    onValueChange={setFormTemplateId}
+                    disabled={isSubmitting}
+                  >
+                    <SelectTrigger
+                      id={`${idPrefix}-template`}
+                      className="min-h-10 bg-surface-card text-xs text-text-primary"
+                    >
+                      <SelectValue placeholder="Chọn mẫu phiếu OMR…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templates
+                        .filter((tmpl) => tmpl.is_active)
+                        .map((tmpl) => (
+                          <SelectItem key={tmpl.id} value={tmpl.id}>
+                            {tmpl.name} ({tmpl.code} — {tmpl.num_questions} câu)
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="mt-1 text-[12px] text-text-secondary">
+                    Dùng cùng một mẫu phiếu khi in và chấm bài.
+                  </p>
+                </>
+              )}
             </div>
           ) : null}
 
@@ -417,13 +534,12 @@ export function ExamFormModal({
             >
               Thời điểm mở đề <span className="text-semantic-danger">*</span>
             </label>
-            <Input
+            <DatePicker
               id={`${idPrefix}-opens`}
-              type="datetime-local"
+              showTime
               value={opensAt}
-              onChange={(e) => setOpensAt(e.target.value)}
+              onChange={setOpensAt}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs tabular-nums text-text-primary"
             />
           </div>
 
@@ -434,13 +550,12 @@ export function ExamFormModal({
             >
               Thời điểm đóng đề <span className="text-semantic-danger">*</span>
             </label>
-            <Input
+            <DatePicker
               id={`${idPrefix}-closes`}
-              type="datetime-local"
+              showTime
               value={closesAt}
-              onChange={(e) => setClosesAt(e.target.value)}
+              onChange={setClosesAt}
               disabled={isSubmitting}
-              className="h-9 bg-surface-card text-xs tabular-nums text-text-primary"
             />
           </div>
 
@@ -460,7 +575,7 @@ export function ExamFormModal({
             >
               <SelectTrigger
                 id={`${idPrefix}-visibility`}
-                className="h-9 bg-surface-card text-xs text-text-primary"
+                className="min-h-10 bg-surface-card text-xs text-text-primary"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -477,14 +592,14 @@ export function ExamFormModal({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-surface-border pt-4">
+        <div className="sticky -bottom-4 -mx-5 -mb-4 flex flex-wrap items-center justify-end gap-2 border-t border-surface-border bg-surface-card px-5 py-3">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Hủy bỏ
           </Button>
@@ -492,10 +607,10 @@ export function ExamFormModal({
             type="submit"
             size="sm"
             disabled={isSubmitting}
-            className="h-8 gap-1.5 text-xs font-semibold"
+            className="min-h-9 gap-1.5 text-xs font-semibold"
           >
             {isSubmitting ? (
-              <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-5 animate-spin" />
             ) : null}
             <span>{isEdit ? 'Lưu thay đổi' : 'Tạo kỳ thi'}</span>
           </Button>

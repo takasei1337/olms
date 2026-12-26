@@ -100,23 +100,23 @@
 
   --olms-text-primary: var(--olms-color-slate-900);
   --olms-text-secondary: var(--olms-color-slate-600);
-  --olms-text-muted: var(--olms-color-slate-400);
+  --olms-text-muted: var(--olms-color-slate-600);
   --olms-text-tertiary: var(--olms-text-muted);
   --olms-text-inverse: #ffffff;
 
-  --olms-semantic-success: var(--olms-color-emerald-600);
+  --olms-semantic-success: var(--olms-color-emerald-700);
   --olms-semantic-success-bg: var(--olms-color-emerald-50);
-  --olms-semantic-warning: var(--olms-color-amber-600);
+  --olms-semantic-warning: var(--olms-color-amber-700);
   --olms-semantic-warning-bg: var(--olms-color-amber-50);
-  --olms-semantic-error: var(--olms-color-rose-600);
+  --olms-semantic-error: var(--olms-color-rose-700);
   --olms-semantic-error-bg: var(--olms-color-rose-50);
   --olms-semantic-info: var(--olms-color-blue-600);
   --olms-semantic-info-bg: var(--olms-color-blue-50);
 
   /* Nghiệp vụ Khảo thí (Examination Semantics) */
-  --olms-timer-normal: var(--olms-color-emerald-600);
-  --olms-timer-warning: var(--olms-color-amber-500);
-  --olms-timer-critical: var(--olms-color-rose-600);
+  --olms-timer-normal: var(--olms-semantic-success);
+  --olms-timer-warning: var(--olms-semantic-warning);
+  --olms-timer-critical: var(--olms-semantic-error);
   --olms-timer-danger: var(--olms-timer-critical);
 
   --olms-exam-status-saved: var(--olms-color-emerald-600);
@@ -164,19 +164,23 @@
 
 /* Dark Mode Tokens */
 .dark {
-  --olms-surface-bg: #090d16;
+  --olms-surface-bg: #0f172a;
   --olms-surface-canvas: var(--olms-surface-bg);
-  --olms-surface-card: #0f172a;
+  --olms-surface-card: #1e293b;
   --olms-surface-overlay: rgba(2, 6, 23, 0.75);
-  --olms-surface-muted: #1e293b;
-  --olms-surface-border: #1e293b;
+  --olms-surface-muted: #334155;
+  --olms-surface-border: #334155;
 
   --olms-text-primary: #f8fafc;
   --olms-text-secondary: #cbd5e1;
-  --olms-text-muted: #64748b;
+  --olms-text-muted: var(--olms-color-slate-300);
   --olms-text-tertiary: var(--olms-text-muted);
   --olms-text-inverse: #0f172a;
 
+  --olms-semantic-success: #6ee7b7;
+  --olms-semantic-warning: #fcd34d;
+  --olms-semantic-error: #fda4af;
+  --olms-semantic-info: var(--olms-color-blue-300);
   --olms-semantic-success-bg: rgba(5, 150, 105, 0.15);
   --olms-semantic-warning-bg: rgba(217, 119, 6, 0.15);
   --olms-semantic-error-bg: rgba(225, 29, 72, 0.15);

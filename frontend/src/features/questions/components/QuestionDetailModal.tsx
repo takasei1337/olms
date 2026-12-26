@@ -110,31 +110,22 @@ export function QuestionDetailModal({
         <div className="space-y-4">
           {/* Metadata badges */}
           <div className="flex flex-wrap items-center gap-2 border-b border-surface-border pb-3">
-            <Badge variant="outline" className="text-xs">
-              Dạng: {KIND_LABELS[kind]}
-            </Badge>
-            <Badge
-              variant={
-                question.difficulty_level === 'EASY'
-                  ? 'default'
-                  : question.difficulty_level === 'MEDIUM'
-                  ? 'secondary'
-                  : 'destructive'
-              }
-              className="text-xs"
-            >
-              Độ khó: {DIFFICULTY_LABELS[question.difficulty_level]}
-            </Badge>
+            {!question.answer_spec && (
+              <>
+                <Badge variant="outline">{KIND_LABELS[kind]}</Badge>
+                <Badge variant="secondary">{DIFFICULTY_LABELS[question.difficulty_level]}</Badge>
+              </>
+            )}
             <Badge variant="outline" className="text-xs font-semibold">
               Trạng thái: {STATUS_LABELS[question.status]}
             </Badge>
-            {question.topic_tag ? (
+            {!question.answer_spec && question.topic_tag ? (
               <Badge variant="secondary" className="font-mono text-xs">
                 #{question.topic_tag}
               </Badge>
             ) : null}
             <span className="font-mono text-xs text-text-secondary">
-              Phiên bản v{question.current_version_no}
+              Phiên bản {question.current_version_no}
             </span>
           </div>
 

@@ -244,7 +244,7 @@ export function QuestionResponseInput({
                     <SelectTrigger
                       id={triggerId}
                       aria-label={heading}
-                      className="h-9 bg-surface-card text-sm text-text-primary"
+                      className="min-h-10 bg-surface-card text-sm text-text-primary"
                     >
                       <SelectValue placeholder="Chọn đáp án" />
                     </SelectTrigger>
@@ -359,7 +359,7 @@ export function QuestionResponseInput({
                 variant="ghost"
                 size="sm"
                 onClick={handleClearAllPairs}
-                className="h-7 px-2 text-xs text-text-secondary hover:text-text-primary"
+                className="min-h-10 h-auto py-1 px-2 text-xs text-text-secondary hover:text-text-primary"
               >
                 Bỏ ghép tất cả
               </Button>
@@ -377,7 +377,7 @@ export function QuestionResponseInput({
                   className="grid grid-cols-1 items-center gap-2.5 rounded-lg border border-surface-border bg-surface-panel p-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.1fr)] md:gap-3"
                 >
                   <div className="flex items-start gap-2.5">
-                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded border border-surface-border bg-surface-card text-[11px] font-semibold tabular-nums text-text-secondary">
+                    <span className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded border border-surface-border bg-surface-card text-[12px] font-semibold tabular-nums text-text-secondary">
                       {idx + 1}
                     </span>
                     <span className="text-sm leading-snug text-text-primary">
@@ -387,7 +387,7 @@ export function QuestionResponseInput({
 
                   <ArrowRight
                     aria-hidden="true"
-                    className="hidden size-4 text-text-muted md:block"
+                    className="hidden size-6 text-text-muted md:block"
                   />
 
                   <Select
@@ -398,7 +398,7 @@ export function QuestionResponseInput({
                     <SelectTrigger
                       id={selectId}
                       aria-label={`Chọn vế ghép cho mục ${idx + 1}: ${left.label}`}
-                      className="h-9 bg-surface-card text-sm text-text-primary"
+                      className="min-h-10 bg-surface-card text-sm text-text-primary"
                     >
                       <SelectValue placeholder="Chọn vế ghép tương ứng" />
                     </SelectTrigger>

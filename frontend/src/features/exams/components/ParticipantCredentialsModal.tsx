@@ -33,7 +33,7 @@ export function ParticipantCredentialsModal({
     <AccessibleModal
       isOpen={Boolean(outcome)}
       onClose={onClose}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
       title={
         mode === 'reset'
           ? 'Đã đặt lại mật khẩu thí sinh'
@@ -43,12 +43,12 @@ export function ParticipantCredentialsModal({
     >
       <div className="space-y-4">
         <div className="flex items-start gap-2.5 rounded-lg border border-semantic-success/30 bg-semantic-success-bg px-3.5 py-2.5 text-xs text-semantic-success">
-          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <CheckCircle2 aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <div>
             <p className="font-semibold">
               {participant.full_name_snapshot} ({participant.student_code})
             </p>
-            <p className="mt-0.5 text-[11px] opacity-90">
+            <p className="mt-0.5 text-[12px] opacity-90">
               {hasNewPassword
                 ? 'Tài khoản đã sẵn sàng cho kỳ thi này.'
                 : 'Đã khôi phục hồ sơ thí sinh trước đó trong kỳ thi.'}
@@ -62,7 +62,7 @@ export function ParticipantCredentialsModal({
               {username ? (
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <p className="text-[11px] text-text-secondary">
+                    <p className="text-[12px] text-text-secondary">
                       Tên đăng nhập
                     </p>
                     <p className="truncate font-mono text-xs font-semibold text-text-primary">
@@ -79,7 +79,7 @@ export function ParticipantCredentialsModal({
 
               <div className="flex items-center justify-between gap-2 border-t border-surface-border pt-2.5">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-1 text-[11px] text-text-secondary">
+                  <p className="flex items-center gap-1 text-[12px] text-text-secondary">
                     <KeyRound aria-hidden="true" className="size-3" />
                     <span>Mật khẩu khởi tạo (hiển thị 1 lần)</span>
                   </p>
@@ -98,10 +98,10 @@ export function ParticipantCredentialsModal({
             <div className="flex items-start gap-2 rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg px-3.5 py-2.5 text-xs text-semantic-warning">
               <AlertTriangle
                 aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0"
+                className="mt-0.5 size-6 shrink-0"
               />
               <p className="leading-relaxed">
-                Vì lý do bảo mật (P-01), hệ thống chỉ hiển thị mật khẩu khởi tạo đúng 1 lần này và không xuất kèm trong file danh sách sau đó. Nếu thí sinh quên trước khi thi, hãy dùng chức năng <strong>Đặt lại mật khẩu</strong>.
+                Vì lý do bảo mật, hệ thống chỉ hiển thị mật khẩu khởi tạo đúng 1 lần này và không xuất kèm trong file danh sách sau đó. Nếu thí sinh quên trước khi thi, hãy dùng chức năng <strong>Đặt lại mật khẩu</strong>.
               </p>
             </div>
           </>
@@ -117,7 +117,7 @@ export function ParticipantCredentialsModal({
               value={combinedText}
               ariaLabel="Sao chép toàn bộ thông tin tài khoản"
               visibleLabel="Sao chép toàn bộ"
-              className="h-8 px-2.5 text-xs"
+              className="min-h-9 px-2.5 text-xs"
             />
           ) : (
             <span />
@@ -126,7 +126,7 @@ export function ParticipantCredentialsModal({
             type="button"
             size="sm"
             onClick={onClose}
-            className="h-8 text-xs font-semibold"
+            className="min-h-9 text-xs font-semibold"
           >
             Tôi đã lưu thông tin
           </Button>

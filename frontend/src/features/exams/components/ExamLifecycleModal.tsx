@@ -144,14 +144,14 @@ export function ExamLifecycleModal({
       isOpen={Boolean(action && exam)}
       onClose={onClose}
       isBusy={isSubmitting}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
       title={copy.title}
       description={copy.description}
     >
       <form onSubmit={handleConfirm} className="space-y-4">
         <div className="rounded-lg border border-surface-border bg-surface-muted/40 px-3.5 py-2.5 text-xs">
           <p className="font-semibold text-text-primary">{exam.name}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-text-secondary">
+          <p className="mt-0.5 font-mono text-[12px] text-text-secondary">
             Mã kỳ thi: {exam.code}
             {exam.subjects?.name ? ` · Môn: ${exam.subjects.name}` : ''}
           </p>
@@ -193,7 +193,7 @@ export function ExamLifecycleModal({
             role="alert"
             className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3.5 py-2.5 text-xs text-semantic-danger"
           >
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <div className="min-w-0 flex-1 space-y-1">
               <p className="font-medium leading-relaxed">
                 {submitError instanceof ApiError
@@ -218,7 +218,7 @@ export function ExamLifecycleModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-8 text-xs font-medium"
+            className="min-h-9 text-xs font-medium"
           >
             Quay lại
           </Button>
@@ -227,10 +227,10 @@ export function ExamLifecycleModal({
             size="sm"
             variant={copy.destructive ? 'destructive' : 'default'}
             disabled={isSubmitting}
-            className="h-8 gap-1.5 text-xs font-semibold"
+            className="min-h-9 gap-1.5 text-xs font-semibold"
           >
             {isSubmitting ? (
-              <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-5 animate-spin" />
             ) : null}
             <span>{copy.confirmLabel}</span>
           </Button>

@@ -260,8 +260,10 @@ async function sweepClosedExams(options = {}) {
     return summary;
 }
 
+const { startOmrWorker, sweepQueuedOmrScans } = require('./omr-worker');
+
 /**
- * Start periodic background worker intervals for AI retry and deadline recovery.
+ * Start periodic background worker intervals for AI retry, deadline recovery, and OMR scans.
  */
 function startBackgroundWorkers() {
     if (process.env.WORKER_ENABLED === 'false') {
@@ -284,6 +286,8 @@ function startBackgroundWorkers() {
             });
     }, DEFAULT_DEADLINE_INTERVAL_MS);
 
+    const omrWorker = startOmrWorker();
+
     if (aiTimer) aiTimer.unref();
     deadlineTimer.unref();
 
@@ -291,6 +295,7 @@ function startBackgroundWorkers() {
         stop: () => {
             if (aiTimer) clearInterval(aiTimer);
             clearInterval(deadlineTimer);
+            if (omrWorker && omrWorker.stop) omrWorker.stop();
         }
     };
 }
@@ -299,5 +304,6 @@ module.exports = {
     sweepSkippedTimeoutQuestions,
     sweepExpiredSubmissions,
     sweepClosedExams,
+    sweepQueuedOmrScans,
     startBackgroundWorkers
 };

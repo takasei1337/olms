@@ -110,19 +110,19 @@ export function QuestionVersionsModal({
             >
               <div className="flex items-center justify-between border-b border-surface-border pb-2">
                 <div className="flex items-center gap-2">
-                  <History aria-hidden="true" className="size-3.5 text-brand-600" />
+                  <History aria-hidden="true" className="size-5 text-brand-600" />
                   <span className="font-bold text-text-primary">
                     Phiên bản #{v.version_no}
                   </span>
                   {v.is_current ? (
-                    <Badge variant="default" className="gap-1 text-[10px]">
+                    <Badge variant="default" className="gap-1 text-[11px]">
                       <CheckCircle2 aria-hidden="true" className="size-2.5" />
                       <span>Hiện hành</span>
                     </Badge>
                   ) : null}
                 </div>
 
-                <div className="text-[11px] text-text-secondary">
+                <div className="text-[12px] text-text-secondary">
                   {v.frozen_at ? (
                     <span>Đóng băng lúc: {new Date(v.frozen_at).toLocaleString('vi-VN')}</span>
                   ) : (

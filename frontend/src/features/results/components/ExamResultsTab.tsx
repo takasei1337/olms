@@ -5,12 +5,11 @@ import {
   Globe2,
   Info,
   RefreshCw,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import { ApiError } from '../../../api/client';
 import { Button } from '../../../components/ui/button';
-import { Input } from '../../../components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
 import {
   Select,
   SelectContent,
@@ -199,10 +198,10 @@ export function ExamResultsTab({
       <div className="flex flex-col gap-3 rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h2 className="text-sm font-semibold text-text-primary">
-            Tổng hợp điểm, phổ điểm &amp; công bố kết quả
+            Kết quả thi
           </h2>
           <p className="text-xs leading-relaxed text-text-secondary">
-            Theo dõi tiến độ chấm bài trực tuyến, rà soát bài làm từng thí sinh và quản lý phạm vi công bố kết quả.
+            {isPreExam ? 'Có thể công bố điểm sau khi kỳ thi kết thúc.' : 'Xem phổ điểm và kiểm tra bài làm của từng thí sinh.'}
           </p>
         </div>
 
@@ -216,9 +215,9 @@ export function ExamResultsTab({
           >
             <RefreshCw
               aria-hidden="true"
-              className={`size-3.5 ${statsLoading || rowsLoading ? 'animate-spin' : ''}`}
+              className={`size-5 ${statsLoading || rowsLoading ? 'animate-spin' : ''}`}
             />
-            <span>Làm mới &amp; Chấm tự động</span>
+            <span>Làm mới và chấm tự động</span>
           </Button>
 
           {canPublish || exam.status === 'IN_PROGRESS' ? (
@@ -229,7 +228,7 @@ export function ExamResultsTab({
               onClick={() => setPublishOpen(true)}
               className="bg-brand-600 font-semibold text-white hover:bg-brand-700"
             >
-              <Globe2 aria-hidden="true" className="size-3.5" />
+              <Globe2 aria-hidden="true" className="size-5" />
               <span>Công bố kết quả</span>
             </Button>
           ) : null}
@@ -242,7 +241,7 @@ export function ExamResultsTab({
               onClick={() => setVisibilityOpen(true)}
               className="bg-brand-600 font-semibold text-white hover:bg-brand-700"
             >
-              <SlidersHorizontal aria-hidden="true" className="size-3.5" />
+              <SlidersHorizontal aria-hidden="true" className="size-5" />
               <span>Đổi chế độ hiển thị</span>
             </Button>
           ) : null}
@@ -257,18 +256,9 @@ export function ExamResultsTab({
 
       {!canManage ? (
         <div className="flex items-start gap-2.5 rounded-xl border border-semantic-info/30 bg-semantic-info-bg px-4 py-3 text-xs text-semantic-info">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          <Info aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
           <p className="leading-relaxed">
             Bạn đang xem kết quả kỳ thi do giảng viên khác tạo. Chỉ người tạo kỳ thi hoặc Quản trị viên mới được công bố hoặc đổi chế độ hiển thị kết quả.
-          </p>
-        </div>
-      ) : null}
-
-      {isPreExam ? (
-        <div className="flex items-start gap-2.5 rounded-xl border border-surface-border bg-surface-muted/70 px-4 py-3 text-xs text-text-secondary">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-muted" />
-          <p className="leading-relaxed">
-            Kỳ thi chưa bước vào giai đoạn thu bài. Thao tác <strong className="text-text-primary">Công bố kết quả</strong> sẽ khả dụng sau khi kỳ thi kết thúc (<span className="font-medium">Đã kết thúc</span>).
           </p>
         </div>
       ) : null}
@@ -288,7 +278,7 @@ export function ExamResultsTab({
           className="rounded-xl border border-semantic-error/30 bg-semantic-error-bg px-4 py-3 text-xs text-semantic-error"
         >
           <div className="flex items-start gap-2">
-            <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <div className="flex-1">
               <p className="font-medium">
                 {getReadableErrorMessage(statsError, 'Không thể tải thống kê kỳ thi.')}
@@ -317,27 +307,21 @@ export function ExamResultsTab({
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-56">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-text-muted"
-              />
-              <Input
-                type="search"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Tìm theo MSSV..."
-                aria-label="Tìm theo mã sinh viên"
-                className="h-9 pl-8 text-xs"
-              />
-            </div>
+            <SearchInput
+              wrapperClassName="w-full sm:w-56"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Tìm theo MSSV..."
+              aria-label="Tìm theo mã sinh viên"
+              className="text-xs"
+            />
 
             <div className="w-full sm:w-48">
               <Select
                 value={statusFilter || ALL_STATUS_VALUE}
                 onValueChange={handleStatusChange}
               >
-                <SelectTrigger aria-label="Lọc theo trạng thái bài làm" className="h-9 text-xs">
+                <SelectTrigger aria-label="Lọc theo trạng thái bài làm" className="min-h-10 text-xs">
                   <SelectValue placeholder="Tất cả trạng thái" />
                 </SelectTrigger>
                 <SelectContent>
@@ -357,7 +341,7 @@ export function ExamResultsTab({
                 variant="outline"
                 size="sm"
                 onClick={handleResetFilters}
-                className="h-9 shrink-0"
+                className="min-h-10 shrink-0"
               >
                 Đặt lại
               </Button>
@@ -372,7 +356,7 @@ export function ExamResultsTab({
               className="rounded-lg border border-semantic-error/30 bg-semantic-error-bg px-4 py-3 text-xs text-semantic-error"
             >
               <div className="flex items-start gap-2">
-                <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <AlertCircle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
                 <div className="flex-1 space-y-2">
                   <p className="font-medium">
                     {getReadableErrorMessage(rowsError, 'Không thể tải bảng điểm thí sinh.')}
@@ -409,7 +393,7 @@ export function ExamResultsTab({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
                   <th className="px-4 py-3">MSSV</th>
                   <th className="px-4 py-3">Họ và tên</th>
                   <th className="px-4 py-3">Trạng thái bài làm</th>
@@ -450,9 +434,9 @@ export function ExamResultsTab({
                           variant="outline"
                           size="sm"
                           onClick={() => setReviewTarget(row)}
-                          className="h-8 text-xs font-medium"
+                          className="min-h-9 text-xs font-medium"
                         >
-                          <Eye aria-hidden="true" className="size-3.5" />
+                          <Eye aria-hidden="true" className="size-5" />
                           <span>Xem bài chấm</span>
                         </Button>
                       ) : (

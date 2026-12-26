@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { formatDateTime } from '@/lib/utils';
 import { ApiError } from '../../../api/client';
 import { CopyButton } from '../../../components/ui/CopyButton';
@@ -84,41 +85,38 @@ export function UserDetailModal({
       isOpen={Boolean(user)}
       onClose={onClose}
       title="Chi tiết tài khoản"
-      description={`Thông tin hồ sơ và trạng thái của @${activeUser.username}`}
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         {isLoading ? (
-          <p role="status" className="text-xs text-text-secondary">
-            Đang tải thông tin mới nhất...
-          </p>
-        ) : null}
+          <LoadingState showSkeleton label="Đang tải thông tin" className="min-h-[280px]" />
+        ) : (
+          <>
+            {error ? (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-semantic-error/30 bg-semantic-error-bg p-3 text-xs text-semantic-error"
+              >
+                <span>{error}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => loadDetail(user.id)}
+                  className="min-h-10 h-auto py-1 border-semantic-error/40 bg-surface-card text-xs font-medium text-semantic-error hover:bg-semantic-error-bg hover:text-semantic-error"
+                >
+                  Thử lại
+                </Button>
+              </div>
+            ) : null}
 
-        {error ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-semantic-error/30 bg-semantic-error-bg p-3 text-xs text-semantic-error"
-          >
-            <span>{error}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => loadDetail(user.id)}
-              className="h-7 border-semantic-error/40 bg-surface-card text-xs font-medium text-semantic-error hover:bg-semantic-error-bg hover:text-semantic-error"
-            >
-              Thử lại
-            </Button>
-          </div>
-        ) : null}
-
-        <dl className="grid grid-cols-1 gap-3.5 rounded-md border border-surface-border bg-surface-muted/40 p-4 text-sm sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-3.5 rounded-md border border-surface-border bg-surface-muted/40 p-4 text-sm sm:grid-cols-2">
           <div className="sm:col-span-2">
             <dt className="text-xs font-medium text-text-secondary">Họ và tên</dt>
             <dd className="mt-1 break-words font-semibold text-text-primary">
               {activeUser.full_name}
               {isSelf ? (
-                <span className="ml-2 rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[11px] font-medium text-brand-700 dark:text-brand-200">
+                <span className="ml-2 rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[12px] font-medium text-brand-700 dark:text-brand-200">
                   Tài khoản của bạn
                 </span>
               ) : null}
@@ -224,7 +222,7 @@ export function UserDetailModal({
               variant="outline"
               size="sm"
               onClick={() => onEdit(activeUser)}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Chỉnh sửa thông tin
             </Button>
@@ -240,7 +238,7 @@ export function UserDetailModal({
                   ? 'Không thể tự khóa tài khoản đang đăng nhập'
                   : undefined
               }
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               {activeUser.status === 'ACTIVE' ? 'Khóa tài khoản' : 'Mở khóa tài khoản'}
             </Button>
@@ -250,7 +248,7 @@ export function UserDetailModal({
               variant="outline"
               size="sm"
               onClick={() => onResetPassword(activeUser)}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Đặt lại mật khẩu
             </Button>
@@ -264,7 +262,7 @@ export function UserDetailModal({
               title={
                 isSelf ? 'Không thể tự xóa tài khoản đang đăng nhập' : undefined
               }
-              className="h-8 border-semantic-error/30 bg-semantic-error-bg text-xs font-medium text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
+              className="min-h-9 border-semantic-error/30 bg-semantic-error-bg text-xs font-medium text-semantic-error hover:bg-semantic-error/15 hover:text-semantic-error"
             >
               Xóa tài khoản
             </Button>
@@ -274,11 +272,13 @@ export function UserDetailModal({
             type="button"
             size="sm"
             onClick={onClose}
-            className="ml-auto h-8 text-xs font-semibold"
+            className="ml-auto min-h-9 text-xs font-semibold"
           >
             Đóng
           </Button>
         </div>
+          </>
+        )}
       </div>
     </AccessibleModal>
   );

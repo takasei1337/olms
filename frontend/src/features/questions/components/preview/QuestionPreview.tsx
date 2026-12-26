@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Eye, CheckCircle2, ImageOff, Lightbulb } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DIFFICULTY_LABELS,
   KIND_LABELS,
@@ -65,7 +66,7 @@ export function QuestionPreview({
             {DIFFICULTY_LABELS[difficultyLevel]}
           </Badge>
           {topicTag ? (
-            <Badge variant="secondary" className="font-mono text-xs">
+            <Badge variant="secondary" className="max-w-full break-all font-mono text-xs">
               #{topicTag}
             </Badge>
           ) : null}
@@ -76,7 +77,7 @@ export function QuestionPreview({
           size="sm"
           variant={showAnswerKey ? 'default' : 'outline'}
           onClick={() => setShowAnswerKey(!showAnswerKey)}
-          className="h-7 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
         >
           <Eye aria-hidden="true" className="size-3" />
           <span>{showAnswerKey ? 'Ẩn đáp án chuẩn' : 'Hiện đáp án chuẩn'}</span>
@@ -85,7 +86,7 @@ export function QuestionPreview({
 
       {/* Breadcrumb classification info if provided */}
       {subjectName || chapterName || lessonName ? (
-        <div className="text-[11px] text-text-secondary">
+        <div className="text-[12px] text-text-secondary">
           <span>Phân loại: </span>
           <span className="font-medium text-text-primary">
             {[subjectName, chapterName, lessonName].filter(Boolean).join(' › ')}
@@ -95,7 +96,7 @@ export function QuestionPreview({
 
       {/* Question Content (Safe text rendering, no dangerouslySetInnerHTML) */}
       <div className="space-y-2">
-        <span className="text-xs font-bold text-text-secondary">Nội dung câu hỏi:</span>
+        <span className="text-xs font-bold text-text-secondary">Nội dung câu hỏi</span>
         {kind === 'DROPDOWN' && answerSpec.kind === 'DROPDOWN' ? (
           <div className="rounded-md border border-surface-border bg-surface-canvas p-3 text-sm leading-relaxed text-text-primary">
             {renderDropdownContent(
@@ -108,7 +109,7 @@ export function QuestionPreview({
             )}
           </div>
         ) : (
-          <div className="whitespace-pre-wrap rounded-md border border-surface-border bg-surface-canvas p-3 text-sm leading-relaxed text-text-primary">
+          <div className="whitespace-pre-wrap break-words rounded-md border border-surface-border bg-surface-canvas p-3 text-sm leading-relaxed text-text-primary">
             {content || <span className="italic text-text-secondary">Chưa nhập nội dung câu hỏi...</span>}
           </div>
         )}
@@ -120,7 +121,7 @@ export function QuestionPreview({
           <span className="text-xs font-semibold text-text-secondary">Hình ảnh đính kèm:</span>
           {imageError ? (
             <div className="flex items-center gap-2 rounded-md border border-surface-border bg-surface-muted p-3 text-xs text-text-secondary">
-              <ImageOff aria-hidden="true" className="size-4" />
+              <ImageOff aria-hidden="true" className="size-6" />
               <span>Không thể tải hình ảnh từ URL: {mediaUrl}</span>
             </div>
           ) : (
@@ -139,7 +140,7 @@ export function QuestionPreview({
       {/* Answer options preview by type */}
       <div className="space-y-2 border-t border-surface-border pt-3">
         <span className="text-xs font-bold text-text-secondary">
-          Mô phỏng làm bài &amp; Lựa chọn:
+          Thử trả lời
         </span>
 
         {kind === 'SINGLE_CHOICE' && answerSpec.kind === 'SINGLE_CHOICE' && (
@@ -168,14 +169,14 @@ export function QuestionPreview({
                       name="preview_single_choice"
                       checked={isSelected}
                       onChange={() => setSimulatedSingleChoice(choice.id)}
-                      className="size-3.5 accent-brand-600"
+                      className="size-5 accent-brand-600"
                     />
                     <span className="font-bold">{letter}.</span>
                     <span>{choice.text || <span className="italic text-text-secondary">(trống)</span>}</span>
                   </div>
 
                   {showAnswerKey && choice.is_correct ? (
-                    <Badge variant="default" className="gap-1 text-[10px] bg-semantic-success hover:bg-semantic-success">
+                    <Badge variant="default" className="gap-1 text-[11px] bg-semantic-success hover:bg-semantic-success">
                       <CheckCircle2 aria-hidden="true" className="size-3" />
                       <span>Đáp án đúng</span>
                     </Badge>
@@ -218,14 +219,14 @@ export function QuestionPreview({
                       type="checkbox"
                       checked={isChecked}
                       onChange={() => {}}
-                      className="size-3.5 rounded accent-brand-600"
+                      className="size-5 rounded accent-brand-600"
                     />
                     <span className="font-bold">{letter}.</span>
                     <span>{choice.text || <span className="italic text-text-secondary">(trống)</span>}</span>
                   </div>
 
                   {showAnswerKey && choice.is_correct ? (
-                    <Badge variant="default" className="gap-1 text-[10px] bg-semantic-success hover:bg-semantic-success">
+                    <Badge variant="default" className="gap-1 text-[11px] bg-semantic-success hover:bg-semantic-success">
                       <CheckCircle2 aria-hidden="true" className="size-3" />
                       <span>Đáp án đúng</span>
                     </Badge>
@@ -247,7 +248,7 @@ export function QuestionPreview({
                 value={simulatedInput}
                 onChange={(e) => setSimulatedInput(e.target.value)}
                 placeholder="Thí sinh gõ câu trả lời vào đây..."
-                className="h-8 w-full rounded border border-surface-border bg-surface-canvas px-3 text-xs text-text-primary"
+                className="min-h-9 w-full rounded border border-surface-border bg-surface-canvas px-3 text-xs text-text-primary"
               />
             </div>
 
@@ -332,7 +333,7 @@ export function QuestionPreview({
       {showAnswerKey && explanation ? (
         <div className="rounded-md border border-semantic-info/30 bg-semantic-info-bg/30 p-3 text-xs">
           <div className="flex items-center gap-1.5 font-bold text-brand-700 dark:text-brand-300">
-            <Lightbulb aria-hidden="true" className="size-3.5" />
+            <Lightbulb aria-hidden="true" className="size-5" />
             <span>Lời giải chi tiết:</span>
           </div>
           <p className="mt-1.5 whitespace-pre-wrap text-text-primary">
@@ -345,6 +346,8 @@ export function QuestionPreview({
 }
 
 // Helper to safely render dropdown placeholders in question text
+const EMPTY_CHOICE = '__OLMS_EMPTY__';
+
 function renderDropdownContent(
   content: string,
   spec: { blanks: Array<{ blank_id: string; choices: Array<{ value_id: string; label: string }>; correct_value_id: string }> },
@@ -380,26 +383,29 @@ function renderDropdownContent(
           );
         }
 
-        const selectedVal = simulatedDropdowns[blankId] || '';
+        const selectedVal = simulatedDropdowns[blankId] || EMPTY_CHOICE;
 
         return (
-          <span
+          <Select
             key={index}
-            className="inline-block align-middle mx-1 my-0.5"
+            value={selectedVal}
+            onValueChange={(value) => onSelect(blankId, value === EMPTY_CHOICE ? '' : value)}
           >
-            <select
-              value={selectedVal}
-              onChange={(e) => onSelect(blankId, e.target.value)}
-              className="h-7 rounded border border-surface-border bg-surface-card px-2 text-xs font-semibold text-text-primary shadow-sm focus:border-brand-600 focus:outline-none"
+            <SelectTrigger
+              aria-label={`Chọn đáp án cho ${blankId}`}
+              className="my-0.5 inline-flex min-h-10 w-auto max-w-full px-2 py-1 align-middle text-left text-xs font-semibold [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere]"
             >
-              <option value="">[Chọn {blankId}]</option>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="max-w-[calc(100vw-2rem)]">
+              <SelectItem value={EMPTY_CHOICE}>[Chọn {blankId}]</SelectItem>
               {blank.choices.map((ch) => (
-                <option key={ch.value_id} value={ch.value_id}>
+                <SelectItem key={ch.value_id} value={ch.value_id} className="[overflow-wrap:anywhere]">
                   {ch.label} {showAnswerKey && ch.value_id === blank.correct_value_id ? '✓' : ''}
-                </option>
+                </SelectItem>
               ))}
-            </select>
-          </span>
+            </SelectContent>
+          </Select>
         );
       })}
     </span>

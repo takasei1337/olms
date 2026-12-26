@@ -98,7 +98,7 @@ export function QuestionStatusModal({
       onClose={onClose}
       title="Đổi trạng thái câu hỏi"
       isBusy={isSubmitting}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {errorMessage ? (
@@ -127,18 +127,18 @@ export function QuestionStatusModal({
             onValueChange={(val) => setSelectedStatus(val as QuestionStatus)}
             disabled={isSubmitting}
           >
-            <SelectTrigger className="h-9 text-xs">
+            <SelectTrigger className="min-h-10 text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="DRAFT">Bản nháp (DRAFT)</SelectItem>
-              <SelectItem value="ACTIVE">Đang sử dụng (ACTIVE)</SelectItem>
-              <SelectItem value="INACTIVE">Tạm ngưng (INACTIVE)</SelectItem>
-              <SelectItem value="ARCHIVED">Lưu trữ (ARCHIVED)</SelectItem>
+              <SelectItem value="DRAFT">Bản nháp</SelectItem>
+              <SelectItem value="ACTIVE">Đang sử dụng</SelectItem>
+              <SelectItem value="INACTIVE">Tạm ngưng</SelectItem>
+              <SelectItem value="ARCHIVED">Lưu trữ</SelectItem>
             </SelectContent>
           </Select>
-          <p className="mt-1 text-[11px] text-text-secondary">
-            Chỉ những câu hỏi ở trạng thái "Đang sử dụng (ACTIVE)" mới có thể đưa vào ma trận đề thi.
+          <p className="mt-1 text-[12px] text-text-secondary">
+            Chỉ câu hỏi đang sử dụng mới được đưa vào ma trận đề thi.
           </p>
         </div>
 
@@ -149,7 +149,7 @@ export function QuestionStatusModal({
             size="sm"
             onClick={onClose}
             disabled={isSubmitting}
-            className="h-9 text-xs"
+            className="min-h-10 text-xs"
           >
             Hủy
           </Button>
@@ -157,11 +157,11 @@ export function QuestionStatusModal({
             type="submit"
             size="sm"
             disabled={isSubmitting || selectedStatus === question.status}
-            className="h-9 gap-1.5 font-semibold text-xs"
+            className="min-h-10 gap-2 text-sm font-semibold"
           >
             {isSubmitting ? (
               <>
-                <Loader2 aria-hidden="true" className="size-3.5 animate-spin" />
+                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
                 <span>Đang cập nhật...</span>
               </>
             ) : (

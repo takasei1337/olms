@@ -12,9 +12,28 @@
     text-underline-offset: 3px;
   }
 
+  .dark {
+    --olms-input-border: var(--olms-color-slate-500);
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  th {
+    font-weight: 600;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;
+    font-size: 1rem;
+    line-height: 1.5;
     background-color: var(--olms-surface-canvas);
     color: var(--olms-text-primary);
     caret-color: var(--olms-brand-primary);
@@ -26,7 +45,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--olms-brand-600);
+    outline: 2px solid var(--olms-semantic-info);
     outline-offset: 2px;
   }
 
@@ -35,6 +54,48 @@
   select,
   textarea {
     font-family: inherit;
+  }
+
+  input[type='number'] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--olms-surface-border) transparent;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--olms-surface-border);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--olms-text-muted);
   }
 }
 

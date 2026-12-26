@@ -5,11 +5,13 @@ import type {
   CreateChapterPayload,
   CreateLessonPayload,
   CreateSubjectPayload,
+  CreateTopicPayload,
   Lesson,
   LessonTopic,
   PatchChapterPayload,
   PatchLessonPayload,
   PatchSubjectPayload,
+  PatchTopicPayload,
   Subject,
 } from './types';
 
@@ -172,4 +174,35 @@ export async function getLessonTopicsApi(
       signal,
     }
   );
+}
+
+export async function createLessonTopicApi(
+  lessonId: string,
+  payload: CreateTopicPayload
+): Promise<ApiEnvelope<LessonTopic>> {
+  return apiRequest<LessonTopic>(
+    `/lessons/${encodeURIComponent(lessonId)}/topics`,
+    {
+      method: 'POST',
+      body: payload,
+    }
+  );
+}
+
+export async function updateTopicApi(
+  topicId: string,
+  payload: PatchTopicPayload
+): Promise<ApiEnvelope<LessonTopic>> {
+  return apiRequest<LessonTopic>(`/topics/${encodeURIComponent(topicId)}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export async function deleteTopicApi(
+  topicId: string
+): Promise<ApiEnvelope<{ id: string }>> {
+  return apiRequest<{ id: string }>(`/topics/${encodeURIComponent(topicId)}`, {
+    method: 'DELETE',
+  });
 }

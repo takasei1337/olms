@@ -5,11 +5,11 @@ import {
   HelpCircle,
   Plus,
   RotateCcw,
-  Search,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/SearchInput';
+import { Tooltip } from '@/components/ui/Tooltip';
 import {
   Select,
   SelectContent,
@@ -194,7 +194,7 @@ export function RootQuestionPickerModal({
       onClose={onClose}
       maxWidthClass="max-w-4xl"
       title="Chọn câu hỏi vào đề gốc"
-      description="Chỉ hiển thị câu hỏi Đang sử dụng thuộc môn học của kỳ thi."
+      description="Chỉ câu hỏi ở trạng thái “Đang sử dụng” mới được đưa vào đề gốc."
     >
       <div className="space-y-4">
         {/* Filters */}
@@ -202,29 +202,23 @@ export function RootQuestionPickerModal({
           <div className="lg:col-span-2">
             <label
               htmlFor={`${filterIdPrefix}-search`}
-              className="mb-1 block text-[11px] font-medium text-text-secondary"
+              className="mb-1 block text-[12px] font-medium text-text-secondary"
             >
               Tìm nội dung / chủ đề
             </label>
-            <div className="relative">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-2.5 top-2.5 size-3.5 text-text-muted"
-              />
-              <Input
-                id={`${filterIdPrefix}-search`}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Tìm từ khóa câu hỏi..."
-                className="h-8 bg-surface-card pl-8 text-xs text-text-primary"
-              />
-            </div>
+            <SearchInput
+              id={`${filterIdPrefix}-search`}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Tìm từ khóa câu hỏi..."
+              className="min-h-11 py-1.5 text-xs"
+            />
           </div>
 
           <div>
             <label
               htmlFor={`${filterIdPrefix}-chapter`}
-              className="mb-1 block text-[11px] font-medium text-text-secondary"
+              className="mb-1 block text-[12px] font-medium text-text-secondary"
             >
               Chương
             </label>
@@ -238,7 +232,7 @@ export function RootQuestionPickerModal({
             >
               <SelectTrigger
                 id={`${filterIdPrefix}-chapter`}
-                className="h-8 bg-surface-card text-xs text-text-primary"
+                className="min-h-9 bg-surface-card text-xs text-text-primary"
               >
                 <SelectValue placeholder="Tất cả chương" />
               </SelectTrigger>
@@ -256,7 +250,7 @@ export function RootQuestionPickerModal({
           <div>
             <label
               htmlFor={`${filterIdPrefix}-type`}
-              className="mb-1 block text-[11px] font-medium text-text-secondary"
+              className="mb-1 block text-[12px] font-medium text-text-secondary"
             >
               Dạng câu
             </label>
@@ -269,7 +263,7 @@ export function RootQuestionPickerModal({
             >
               <SelectTrigger
                 id={`${filterIdPrefix}-type`}
-                className="h-8 bg-surface-card text-xs text-text-primary"
+                className="min-h-9 bg-surface-card text-xs text-text-primary"
               >
                 <SelectValue placeholder="Tất cả dạng" />
               </SelectTrigger>
@@ -287,7 +281,7 @@ export function RootQuestionPickerModal({
           <div>
             <label
               htmlFor={`${filterIdPrefix}-difficulty`}
-              className="mb-1 block text-[11px] font-medium text-text-secondary"
+              className="mb-1 block text-[12px] font-medium text-text-secondary"
             >
               Độ khó
             </label>
@@ -303,7 +297,7 @@ export function RootQuestionPickerModal({
               >
                 <SelectTrigger
                   id={`${filterIdPrefix}-difficulty`}
-                  className="h-8 bg-surface-card text-xs text-text-primary"
+                  className="min-h-9 bg-surface-card text-xs text-text-primary"
                 >
                   <SelectValue placeholder="Độ khó" />
                 </SelectTrigger>
@@ -325,9 +319,9 @@ export function RootQuestionPickerModal({
                 onClick={handleResetFilters}
                 aria-label="Đặt lại bộ lọc"
                 title="Đặt lại bộ lọc"
-                className="h-8 shrink-0 px-2 text-xs"
+                className="min-h-9 shrink-0 px-2 text-xs"
               >
-                <RotateCcw aria-hidden="true" className="size-3.5" />
+                <RotateCcw aria-hidden="true" className="size-5" />
               </Button>
             </div>
           </div>
@@ -342,7 +336,7 @@ export function RootQuestionPickerModal({
                 setPage(1);
               }}
             >
-              <SelectTrigger className="h-8 bg-surface-card text-xs text-text-primary">
+              <SelectTrigger className="min-h-9 bg-surface-card text-xs text-text-primary">
                 <SelectValue placeholder="Lọc theo bài học" />
               </SelectTrigger>
               <SelectContent>
@@ -362,7 +356,7 @@ export function RootQuestionPickerModal({
             role="alert"
             className="flex items-center gap-2 rounded-lg border border-semantic-danger/30 bg-semantic-danger-bg px-3 py-2 text-xs text-semantic-danger"
           >
-            <AlertCircle aria-hidden="true" className="size-4 shrink-0" />
+            <AlertCircle aria-hidden="true" className="size-6 shrink-0" />
             <span>
               {loadError instanceof ApiError
                 ? loadError.message
@@ -412,7 +406,7 @@ export function RootQuestionPickerModal({
                   >
                     <span
                       aria-hidden="true"
-                      className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border ${
+                      className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded border ${
                         alreadyInRoot || isSelected
                           ? 'border-brand-600 bg-brand-600 text-white'
                           : 'border-surface-border bg-surface-card'
@@ -423,24 +417,26 @@ export function RootQuestionPickerModal({
                       ) : null}
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="line-clamp-2 text-xs leading-relaxed text-text-primary">
-                        {q.content}
-                      </p>
+                      <Tooltip content={q.content}>
+                        <p className="line-clamp-2 text-xs leading-relaxed text-text-primary">
+                          {q.content}
+                        </p>
+                      </Tooltip>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="outline" className="text-[10px]">
+                        <Badge variant="outline" className="text-[11px]">
                           {typeLabelMap.get(q.type_id) || 'Dạng câu'}
                         </Badge>
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-[11px]">
                           {DIFFICULTY_LABELS[q.difficulty_level] ||
                             q.difficulty_level}
                         </Badge>
                         {q.topic_tag ? (
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] text-text-secondary">
+                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
                             #{q.topic_tag}
                           </span>
                         ) : null}
                         {alreadyInRoot ? (
-                          <span className="text-[10px] font-semibold text-semantic-success">
+                          <span className="text-[11px] font-semibold text-semantic-success">
                             Đã có trong đề gốc
                           </span>
                         ) : null}
@@ -476,7 +472,7 @@ export function RootQuestionPickerModal({
               variant="outline"
               size="sm"
               onClick={onClose}
-              className="h-8 text-xs font-medium"
+              className="min-h-9 text-xs font-medium"
             >
               Đóng
             </Button>
@@ -488,9 +484,9 @@ export function RootQuestionPickerModal({
                 onConfirmAdd(Array.from(selectedMap.values()));
                 onClose();
               }}
-              className="h-8 gap-1.5 text-xs font-semibold"
+              className="min-h-9 gap-1.5 text-xs font-semibold"
             >
-              <Plus aria-hidden="true" className="size-3.5" />
+              <Plus aria-hidden="true" className="size-5" />
               <span>Thêm vào đề gốc ({selectedMap.size})</span>
             </Button>
           </div>

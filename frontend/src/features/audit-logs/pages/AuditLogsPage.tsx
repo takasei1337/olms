@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -200,30 +201,19 @@ export function AuditLogsPage() {
   return (
     <div className="space-y-5">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 border-b border-surface-border pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <History aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-300" />
-            <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-              Nhật ký hệ thống
-            </h1>
-          </div>
-          <p className="text-sm text-text-secondary">
-            Theo dõi dấu vết thao tác quản trị, khóa tài khoản và điều chỉnh kỳ thi không thể sửa xóa.
-          </p>
-        </div>
-
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold sm:text-2xl">Nhật ký hệ thống</h1>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={() => setReloadTick((t) => t + 1)}
           disabled={isLoading}
-          className="h-9 gap-1.5 self-start text-xs font-semibold sm:self-auto"
+          className="min-h-10 text-sm"
         >
           <RefreshCw
             aria-hidden="true"
-            className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`}
+            className={`size-5 ${isLoading ? 'animate-spin' : ''}`}
           />
           <span>Làm mới</span>
         </Button>
@@ -231,18 +221,18 @@ export function AuditLogsPage() {
 
       {/* Immutability & Data Masking Policy Notice */}
       <div className="flex items-start gap-2.5 rounded-md border border-surface-border bg-surface-muted/50 px-3.5 py-2.5 text-xs text-text-secondary">
-        <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-600 dark:text-brand-300" />
+        <Info aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-brand-600 dark:text-brand-300" />
         <p className="leading-relaxed">
-          Nhật ký chỉ hiển thị thông tin tóm tắt đã lọc (thời điểm, thao tác, đối tượng và mã người thực hiện). Dữ liệu nhạy cảm trước/sau thay đổi và địa chỉ IP được ẩn theo quy định bảo mật.
+          Nhật ký ẩn địa chỉ IP và dữ liệu nhạy cảm.
         </p>
       </div>
 
       {/* Filter Bar */}
-      <Card className="border-surface-border bg-surface-card shadow-sm">
+      <Card className="min-w-0 border-surface-border bg-surface-card shadow-sm">
         <CardContent className="p-4">
           <form onSubmit={handleApplyFilters} className="space-y-3" noValidate>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+              <div className="min-w-0">
                 <label
                   htmlFor={entitySelectId}
                   className="mb-1 block text-xs font-semibold text-text-primary"
@@ -252,7 +242,7 @@ export function AuditLogsPage() {
                 <Select value={draftEntityName} onValueChange={setDraftEntityName}>
                   <SelectTrigger
                     id={entitySelectId}
-                    className="h-9 bg-surface-card text-xs text-text-primary"
+                    className="min-h-10 w-full min-w-0 bg-surface-card text-xs text-text-primary"
                   >
                     <SelectValue placeholder="Tất cả đối tượng" />
                   </SelectTrigger>
@@ -267,7 +257,7 @@ export function AuditLogsPage() {
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor={actionSelectId}
                   className="mb-1 block text-xs font-semibold text-text-primary"
@@ -277,7 +267,7 @@ export function AuditLogsPage() {
                 <Select value={draftAction} onValueChange={setDraftAction}>
                   <SelectTrigger
                     id={actionSelectId}
-                    className="h-9 bg-surface-card text-xs text-text-primary"
+                    className="min-h-10 w-full min-w-0 bg-surface-card text-xs text-text-primary"
                   >
                     <SelectValue placeholder="Tất cả thao tác" />
                   </SelectTrigger>
@@ -292,12 +282,12 @@ export function AuditLogsPage() {
                 </Select>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor={actorInputId}
                   className="mb-1 block text-xs font-semibold text-text-primary"
                 >
-                  Mã người thực hiện (UUID)
+                  Mã người thực hiện
                 </label>
                 <Input
                   id={actorInputId}
@@ -307,45 +297,41 @@ export function AuditLogsPage() {
                     if (filterError) setFilterError(null);
                   }}
                   placeholder="Ví dụ: 0199ac14-..."
-                  className="h-9 font-mono text-xs"
+                  className="min-h-10 w-full min-w-0 font-mono text-xs"
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor={fromDateId}
                   className="mb-1 block text-xs font-semibold text-text-primary"
                 >
                   Từ ngày
                 </label>
-                <Input
+                <DatePicker
                   id={fromDateId}
-                  type="date"
                   value={draftFromDate}
-                  onChange={(e) => {
-                    setDraftFromDate(e.target.value);
+                  onChange={(val) => {
+                    setDraftFromDate(val);
                     if (filterError) setFilterError(null);
                   }}
-                  className="h-9 text-xs tabular-nums"
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor={toDateId}
                   className="mb-1 block text-xs font-semibold text-text-primary"
                 >
                   Đến ngày
                 </label>
-                <Input
+                <DatePicker
                   id={toDateId}
-                  type="date"
                   value={draftToDate}
-                  onChange={(e) => {
-                    setDraftToDate(e.target.value);
+                  onChange={(val) => {
+                    setDraftToDate(val);
                     if (filterError) setFilterError(null);
                   }}
-                  className="h-9 text-xs tabular-nums"
                 />
               </div>
             </div>
@@ -368,15 +354,15 @@ export function AuditLogsPage() {
                   variant="ghost"
                   size="sm"
                   onClick={handleResetFilters}
-                  className="h-8 gap-1.5 text-xs text-text-secondary"
+                  className="min-h-9 gap-1.5 text-xs text-text-secondary"
                 >
-                  <RotateCcw aria-hidden="true" className="size-3.5" />
+                  <RotateCcw aria-hidden="true" className="size-5" />
                   <span>Xóa bộ lọc</span>
                 </Button>
               ) : null}
 
-              <Button type="submit" size="sm" className="h-8 gap-1.5 text-xs font-semibold">
-                <Filter aria-hidden="true" className="size-3.5" />
+              <Button type="submit" size="sm" className="min-h-9 gap-1.5 text-xs font-semibold">
+                <Filter aria-hidden="true" className="size-5" />
                 <span>Áp dụng bộ lọc</span>
               </Button>
             </div>
@@ -397,7 +383,7 @@ export function AuditLogsPage() {
               variant="outline"
               size="sm"
               onClick={() => setReloadTick((t) => t + 1)}
-              className="h-8 border-semantic-error/40 bg-surface-card text-xs text-semantic-error hover:bg-semantic-error-bg"
+              className="min-h-9 border-semantic-error/40 bg-surface-card text-xs text-semantic-error hover:bg-semantic-error-bg"
             >
               Thử lại
             </Button>
@@ -411,7 +397,7 @@ export function AuditLogsPage() {
       ) : null}
 
       {/* Table / Card Results */}
-      <Card className="overflow-hidden border-surface-border bg-surface-card shadow-sm">
+      <Card className="min-w-0 overflow-hidden border-surface-border bg-surface-card shadow-sm">
         {isLoading && logs.length === 0 ? (
           <div className="space-y-3 p-4">
             <Skeleton className="h-12 w-full rounded-md" />
@@ -436,11 +422,11 @@ export function AuditLogsPage() {
           </div>
         ) : (
           <>
-            {/* Desktop Table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left text-xs">
+            {/* Desktop Table (xl+ so sidebar + 5 columns fit without horizontal clipping) */}
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-surface-border bg-surface-muted/50 text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                  <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
                     <th className="px-4 py-3">Thời gian</th>
                     <th className="px-4 py-3">Thao tác</th>
                     <th className="px-4 py-3">Đối tượng</th>
@@ -464,23 +450,23 @@ export function AuditLogsPage() {
                           {formatTimestamp(row.created_at)}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-text-primary">
+                          <div className="font-semibold text-text-primary [overflow-wrap:anywhere]">
                             {actionLabel}
                           </div>
-                          <div className="mt-0.5 font-mono text-[11px] text-text-secondary">
+                          <div className="mt-0.5 font-mono text-[12px] text-text-secondary [overflow-wrap:anywhere]">
                             {row.action}
                           </div>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
-                          <Badge variant="outline" className="text-[11px] font-medium">
+                          <Badge variant="outline" className="text-[12px] font-medium">
                             {entityLabel}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {row.entity_id ? (
                             <div className="inline-flex items-center gap-1.5">
                               <span
-                                className="font-mono text-xs text-text-primary"
+                                className="whitespace-nowrap font-mono text-xs text-text-primary"
                                 title={row.entity_id}
                               >
                                 {shortUuid(row.entity_id)}
@@ -494,11 +480,11 @@ export function AuditLogsPage() {
                             <span className="text-text-secondary">—</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-4 py-3">
                           {row.actor_user_id ? (
                             <div className="inline-flex items-center gap-1.5">
                               <span
-                                className="font-mono text-xs text-text-primary"
+                                className="whitespace-nowrap font-mono text-xs text-text-primary"
                                 title={row.actor_user_id}
                               >
                                 {shortUuid(row.actor_user_id)}
@@ -521,38 +507,43 @@ export function AuditLogsPage() {
               </table>
             </div>
 
-            {/* Mobile Card List (< md) */}
-            <div className="divide-y divide-surface-border md:hidden">
+            {/* Compact Card List (< xl: 1 col on mobile, 2 cols on tablet/intermediate) */}
+            <div className="grid grid-cols-1 divide-y divide-surface-border md:grid-cols-2 md:gap-3 md:divide-y-0 md:p-4 xl:hidden">
               {logs.map((row) => {
                 const actionLabel = AUDIT_ACTION_LABELS[row.action] || row.action;
                 const entityLabel =
                   AUDIT_ENTITY_LABELS[row.entity_name] || row.entity_name;
 
                 return (
-                  <div key={row.id} className="space-y-2 p-4 text-xs">
+                  <div
+                    key={row.id}
+                    className="min-w-0 space-y-2 p-4 text-xs md:rounded-lg md:border md:border-surface-border md:bg-surface-card md:p-3.5"
+                  >
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="font-semibold text-text-primary">{actionLabel}</p>
-                        <p className="mt-0.5 font-mono text-[11px] text-text-secondary">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-text-primary [overflow-wrap:anywhere]">
+                          {actionLabel}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[12px] text-text-secondary [overflow-wrap:anywhere]">
                           {row.action}
                         </p>
                       </div>
-                      <Badge variant="outline" className="shrink-0 text-[11px]">
+                      <Badge variant="outline" className="shrink-0 text-[12px]">
                         {entityLabel}
                       </Badge>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1.5 text-[11px] text-text-secondary">
+                    <div className="grid grid-cols-1 gap-1.5 text-[12px] text-text-secondary">
                       <div className="flex items-center justify-between gap-2">
                         <span>Thời gian:</span>
-                        <span className="font-mono tabular-nums text-text-primary">
+                        <span className="whitespace-nowrap font-mono tabular-nums text-text-primary">
                           {formatTimestamp(row.created_at)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <span>Mã đối tượng:</span>
                         {row.entity_id ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-text-primary">
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-text-primary">
                             {shortUuid(row.entity_id)}
                             <CopyButton
                               value={row.entity_id}
@@ -566,7 +557,7 @@ export function AuditLogsPage() {
                       <div className="flex items-center justify-between gap-2">
                         <span>Người thực hiện:</span>
                         {row.actor_user_id ? (
-                          <span className="inline-flex items-center gap-1 font-mono text-text-primary">
+                          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-text-primary">
                             {shortUuid(row.actor_user_id)}
                             <CopyButton
                               value={row.actor_user_id}
@@ -574,7 +565,7 @@ export function AuditLogsPage() {
                             />
                           </span>
                         ) : (
-                          <span>Hệ thống tự động</span>
+                          <span className="text-right">Hệ thống tự động</span>
                         )}
                       </div>
                     </div>

@@ -174,5 +174,7 @@ function buildStudentRenderSpec(optionsSnapshot, optionOrder) {
 module.exports = {
     indexToDisplayLabel,
     getOrderedChoices,
+    getOrderedMatchingPairs,
+    getOrderedDropdownBlanks,
     buildStudentRenderSpec
 };

@@ -40,7 +40,7 @@ export function SubmitConfirmModal({
       title="Xác nhận nộp bài thi"
       description="Sau khi nộp bài, bạn không thể chỉnh sửa hoặc làm lại bài thi này."
       isBusy={isBusy}
-      maxWidthClass="max-w-md"
+      maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-surface-border bg-surface-panel p-3.5 text-sm">
@@ -72,7 +72,7 @@ export function SubmitConfirmModal({
 
         {pendingCount > 0 ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-brand-500/30 bg-semantic-info-bg p-3 text-xs text-brand-700 dark:text-brand-200">
-            <Loader2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 animate-spin" />
+            <Loader2 aria-hidden="true" className="mt-0.5 size-6 shrink-0 animate-spin" />
             <span>
               Còn {pendingCount} câu đang chờ đồng bộ máy chủ. Hệ thống sẽ tự động lưu xong trước khi gửi nộp bài.
             </span>
@@ -81,7 +81,7 @@ export function SubmitConfirmModal({
 
         {errorCount > 0 ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-semantic-danger/35 bg-semantic-danger-bg p-3 text-xs text-semantic-danger">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertTriangle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <span>
               Có {errorCount} câu gặp lỗi lưu trước đó. Khi bấm Xác nhận nộp bài, hệ thống sẽ thử đồng bộ lại một lần nữa.
             </span>
@@ -90,7 +90,7 @@ export function SubmitConfirmModal({
 
         {unansweredCount > 0 && errorCount === 0 ? (
           <div className="flex items-start gap-2.5 rounded-lg border border-semantic-warning/35 bg-semantic-warning-bg p-3 text-xs text-semantic-warning">
-            <AlertTriangle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <AlertTriangle aria-hidden="true" className="mt-0.5 size-6 shrink-0" />
             <span>
               Bạn vẫn còn {unansweredCount} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài ngay bây giờ không?
             </span>
@@ -122,9 +122,9 @@ export function SubmitConfirmModal({
             className="gap-2 bg-brand-600 text-white hover:bg-brand-700"
           >
             {isBusy ? (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="size-6 animate-spin" />
             ) : (
-              <CheckCircle2 aria-hidden="true" className="size-4" />
+              <CheckCircle2 aria-hidden="true" className="size-6" />
             )}
             <span>
               {isFlushing

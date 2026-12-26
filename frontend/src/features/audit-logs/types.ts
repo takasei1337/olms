@@ -32,6 +32,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   submissions: 'Bài làm',
   grades: 'Điểm thi',
   detected_answers: 'Phiếu OMR',
+  scan_images: 'Ảnh quét OMR',
 };
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
@@ -53,6 +54,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   SUBMISSION_DEADLINE_FORCE_SUBMITTED: 'Hệ thống tự thu bài hết giờ',
   GRADE_RECALCULATED: 'Chấm lại điểm bài thi',
   MANUAL_OMR_CORRECTION: 'Hiệu chỉnh nhận dạng OMR',
+  OMR_RESCANNED: 'Quét lại ảnh OMR',
 };
 
 export const AUDIT_ENTITY_OPTIONS = Object.entries(AUDIT_ENTITY_LABELS).map(

@@ -22,7 +22,7 @@ export function AccessibleModal({
   title,
   description,
   isBusy = false,
-  maxWidthClass = 'max-w-lg',
+  maxWidthClass = 'max-w-3xl',
   children,
 }: AccessibleModalProps) {
   const titleId = useId();
@@ -156,7 +156,7 @@ export function AccessibleModal({
             aria-label="Đóng hộp thoại"
             className="size-8 shrink-0 text-text-secondary hover:text-text-primary"
           >
-            <X aria-hidden="true" className="size-4" />
+            <X aria-hidden="true" className="size-6" />
           </Button>
         </div>
 

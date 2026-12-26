@@ -43,7 +43,7 @@ export const EXAM_STATUS_LABELS: Record<ExamStatus, string> = {
 
 export const DELIVERY_MODE_LABELS: Record<ExamDeliveryMode, string> = {
   ONLINE: 'Thi trực tuyến',
-  PAPER: 'Thi giấy (OMR)',
+  PAPER: 'Thi giấy',
   BOTH: 'Kết hợp (Trực tuyến & Giấy)',
 };
 
@@ -180,6 +180,26 @@ export interface MatrixValidationResult {
   issues: MatrixValidationIssue[];
 }
 
+export interface MatrixAvailabilityBucket {
+  chapter_id: string;
+  lesson_id: string;
+  question_type_id: string;
+  difficulty_level: QuestionDifficulty;
+  count: number;
+}
+
+export interface MatrixTopicBucket extends MatrixAvailabilityBucket {
+  topic_key: string;
+}
+
+export interface MatrixAvailabilityResponse {
+  exam_id: string;
+  subject_id: string;
+  total_available: number;
+  buckets: MatrixAvailabilityBucket[];
+  topic_buckets?: MatrixTopicBucket[];
+}
+
 export interface GradingRuleInput {
   question_type_id: string;
   scoring_mode: GradingScoringMode;
@@ -283,6 +303,7 @@ export interface ParticipantRecord {
   student_profile_id: string;
   student_code: string;
   full_name_snapshot: string;
+  username?: string | null;
   variant_id: string | null;
   status: ParticipantStatus;
   attendance_status: AttendanceStatus;
@@ -323,10 +344,18 @@ export interface ParticipantImportPreviewResult {
   rows: ParticipantImportPreviewRow[];
 }
 
+export interface IssuedParticipantCredential {
+  student_code: string;
+  full_name: string;
+  username: string;
+  initial_password: string;
+}
+
 export interface ParticipantImportCommitResult {
   created_count: number;
   skipped_duplicate_count: number;
   invalid_count: number;
+  issued_credentials?: IssuedParticipantCredential[];
 }
 
 export interface CredentialsExportResult {

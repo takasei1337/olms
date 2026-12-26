@@ -6,12 +6,14 @@ import { cn } from '@/lib/utils';
 export interface PasswordInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string;
+  hideToggleText?: boolean;
   error?: string;
   hint?: string;
 }
 
 export function PasswordInput({
   label,
+  hideToggleText = false,
   error,
   hint,
   id: providedId,
@@ -51,10 +53,10 @@ export function PasswordInput({
           aria-invalid={Boolean(error)}
           aria-describedby={describedBy}
           className={cn(
-            'h-10 bg-surface-card pr-20 text-sm text-text-primary placeholder:text-text-secondary',
+            'bg-surface-card pr-12 sm:pr-24 text-sm text-text-primary placeholder:text-text-secondary',
             error
               ? 'border-semantic-error focus-visible:ring-semantic-error'
-              : 'border-surface-border focus-visible:border-brand-600 focus-visible:ring-brand-500/30',
+              : 'focus-visible:border-brand-600',
             'disabled:bg-surface-muted disabled:text-text-secondary',
             className
           )}
@@ -69,13 +71,13 @@ export function PasswordInput({
         >
           {visible ? (
             <>
-              <EyeOff aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>Ẩn</span>
+              <EyeOff aria-hidden="true" className="size-5 shrink-0" />
+              {!hideToggleText ? <span className="hidden sm:inline">Ẩn</span> : null}
             </>
           ) : (
             <>
-              <Eye aria-hidden="true" className="size-3.5 shrink-0" />
-              <span>Hiện</span>
+              <Eye aria-hidden="true" className="size-5 shrink-0" />
+              {!hideToggleText ? <span className="hidden sm:inline">Hiện</span> : null}
             </>
           )}
         </button>
