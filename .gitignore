@@ -6,7 +6,7 @@ coverage/
 __pycache__/
 *.pyc
 /graphify-out/
-/output/playwright/
+/output/
 /.playwright-cli/
 
 # Local environment and credentials (templates remain public)
@@ -37,8 +37,10 @@ service-account*.json
 /backup/
 /backups/
 /database/dumps/
+/database/migrations/backup/
 /uploads/
 /storage/
+backend/storage/
 /tmp/
 /temp/
 /supabase/.temp/
