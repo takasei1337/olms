@@ -958,5 +958,86 @@ STU002,Tran,Thi B,12A1,101,100.0,B,C,D,A,B
                 supabase.from = origFrom;
             }
         });
+
+        test('processSingleScan discards duplicate scan with same observed_student_code and page_no', async () => {
+            const supabase = require('../../config/supabase');
+            const tmpPath = path.join(require('node:os').tmpdir(), `olms-dup-scan-${Date.now()}.jpg`);
+            fs.writeFileSync(tmpPath, Buffer.from('fake-duplicate-scan'));
+
+            const origProcessScan = omrEngineService.processScan;
+            const origFrom = supabase.from;
+            const deletedIds = [];
+
+            omrEngineService.processScan = async () => ({
+                observed_student_code: '235637',
+                observed_variant_code: '101',
+                observed_page_no: 1,
+                sharpness_score: 25,
+                quality: { is_usable: true, markers_detected: 4 },
+                recognition_payload: {
+                    summary: { total_questions: 40, selected_count: 10, blank_count: 30, multiple_count: 0, ambiguous_count: 0 },
+                    detected_answers: []
+                }
+            });
+
+            supabase.from = (table) => {
+                if (table === 'scan_images') {
+                    return {
+                        select: () => ({
+                            eq: () => ({
+                                eq: () => ({
+                                    eq: () => ({
+                                        neq: () => ({
+                                            not: () => ({
+                                                order: () => ({
+                                                    limit: () => ({
+                                                        maybeSingle: async () => ({
+                                                            data: {
+                                                                id: 'scan-existing-1',
+                                                                file_path: '/different/existing.jpg',
+                                                                observed_student_code: '235637',
+                                                                page_no: 1,
+                                                                processing_status: 'PROCESSED'
+                                                            },
+                                                            error: null
+                                                        })
+                                                    })
+                                                })
+                                            })
+                                        })
+                                    })
+                                })
+                            })
+                        }),
+                        delete: () => ({
+                            eq: async (_col, id) => {
+                                deletedIds.push(id);
+                                return { error: null };
+                            }
+                        })
+                    };
+                }
+                return origFrom.call(supabase, table);
+            };
+
+            try {
+                const res = await omrService.processSingleScan(
+                    { id: 'scan-new-dup', exam_id: 'exam-1', file_path: tmpPath },
+                    tmpPath,
+                    'OLMS_STANDARD_40',
+                    40,
+                    []
+                );
+                assert.equal(res.is_duplicate, true);
+                assert.equal(res.duplicate_reason, 'DUPLICATE_STUDENT_CODE');
+                assert.equal(res.id, 'scan-existing-1');
+                assert.deepEqual(deletedIds, ['scan-new-dup']);
+                assert.equal(fs.existsSync(tmpPath), false);
+            } finally {
+                omrEngineService.processScan = origProcessScan;
+                supabase.from = origFrom;
+                if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+            }
+        });
     });
 });

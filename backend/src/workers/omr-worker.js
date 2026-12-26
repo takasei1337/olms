@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const supabase = require('../config/supabase');
 const omrEngineService = require('../services/omr-engine.service');
 
@@ -61,15 +62,47 @@ async function sweepQueuedOmrScans(options = {}) {
 
             try {
                 const result = await omrEngineService.processScan(scan.file_path);
+                const observedStudentCode = result.observed_student_code || null;
+                const pageNo = result.observed_page_no || 1;
+
+                // Discard duplicate scans with the same observed MSSV/SBD and page in this exam.
+                if (observedStudentCode) {
+                    const { data: existingDup } = await client
+                        .from('scan_images')
+                        .select('id, file_path')
+                        .eq('exam_id', scan.exam_id)
+                        .eq('observed_student_code', observedStudentCode)
+                        .eq('page_no', pageNo)
+                        .neq('id', scan.id)
+                        .not('processing_status', 'in', '(REJECTED,FAILED)')
+                        .limit(1)
+                        .maybeSingle();
+
+                    if (existingDup) {
+                        await client
+                            .from('scan_images')
+                            .delete()
+                            .eq('id', scan.id);
+                        if (scan.file_path && scan.file_path !== existingDup.file_path) {
+                            try {
+                                if (fs.existsSync(scan.file_path)) fs.unlinkSync(scan.file_path);
+                            } catch (_) {
+                                // Ignore disk cleanup failure for discarded duplicate
+                            }
+                        }
+                        summary.processed++;
+                        continue;
+                    }
+                }
 
                 // Check student matching
                 let autoAssociation = 'UNMATCHED';
-                if (result.observed_student_code) {
+                if (observedStudentCode) {
                     const { data: matchedPart } = await client
                         .from('participants')
                         .select('id')
                         .eq('exam_id', scan.exam_id)
-                        .eq('student_code', result.observed_student_code)
+                        .eq('student_code', observedStudentCode)
                         .is('deleted_at', null)
                         .maybeSingle();
 
@@ -78,13 +111,18 @@ async function sweepQueuedOmrScans(options = {}) {
                     }
                 }
 
+                const normalizedSharpness = result.sharpness_score != null
+                    ? Math.min(1.0, Math.max(0, Number((result.sharpness_score / 100).toFixed(2))))
+                    : null;
+
                 await client
                     .from('scan_images')
                     .update({
+                        page_no: pageNo,
                         processing_status: 'COMPLETED',
                         association_status: autoAssociation,
-                        sharpness_score: result.sharpness_score,
-                        observed_student_code: result.observed_student_code,
+                        sharpness_score: normalizedSharpness,
+                        observed_student_code: observedStudentCode,
                         observed_variant_code: result.observed_variant_code,
                         recognition_payload: result.recognition_payload,
                         processed_at: new Date().toISOString(),

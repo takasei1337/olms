@@ -105,8 +105,47 @@ class OmrService {
                 maxQuestions: totalQuestions
             });
 
+            const observedStudentCode = result.observed_student_code || null;
+            const pageNo = result.observed_page_no || 1;
+
+            // Drop duplicate scans with the same observed MSSV/SBD and page in this exam.
+            if (observedStudentCode) {
+                const { data: existingDup } = await supabase
+                    .from('scan_images')
+                    .select('id, file_path, checksum, observed_student_code, page_no, association_status, processing_status, approval_status, created_at')
+                    .eq('exam_id', scanRow.exam_id)
+                    .eq('observed_student_code', observedStudentCode)
+                    .eq('page_no', pageNo)
+                    .neq('id', scanRow.id)
+                    .not('processing_status', 'in', '(REJECTED,FAILED)')
+                    .order('created_at', { ascending: true })
+                    .limit(1)
+                    .maybeSingle();
+
+                if (existingDup) {
+                    await supabase
+                        .from('scan_images')
+                        .delete()
+                        .eq('id', scanRow.id);
+
+                    if (filePath && filePath !== existingDup.file_path) {
+                        try {
+                            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+                        } catch (_) {
+                            // Ignore disk cleanup failure for discarded duplicate
+                        }
+                    }
+
+                    return {
+                        ...existingDup,
+                        is_duplicate: true,
+                        duplicate_reason: 'DUPLICATE_STUDENT_CODE'
+                    };
+                }
+            }
+
             // Deterministic participant matching (no guessing)
-            const matchRes = matchParticipantByCode(examParticipants || [], result.observed_student_code);
+            const matchRes = matchParticipantByCode(examParticipants || [], observedStudentCode);
             const autoAssociationStatus = matchRes.associationStatus;
 
             // Processing status per contract: PROCESSED vs NEEDS_REVIEW
@@ -127,11 +166,11 @@ class OmrService {
             const { data: updatedScan, error: updateErr } = await supabase
                 .from('scan_images')
                 .update({
-                    page_no: result.observed_page_no || 1,
+                    page_no: pageNo,
                     processing_status: processingStatus,
                     association_status: autoAssociationStatus,
                     sharpness_score: normalizedSharpness,
-                    observed_student_code: result.observed_student_code,
+                    observed_student_code: observedStudentCode,
                     observed_variant_code: result.observed_variant_code,
                     recognition_payload: result.recognition_payload,
                     processed_at: now,

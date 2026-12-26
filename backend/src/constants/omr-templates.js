@@ -16,8 +16,9 @@ const BUBBLE_DIMENSIONS = {
     radius_pt: 5.5,
     digit_radius_pt: 4.8,
     fill_threshold: 0.18,
-    ambiguous_low: 0.08,
+    ambiguous_low: 0.10,
     ambiguous_high: 0.18,
+    ambiguous_min_delta: 0.06,
     min_delta: 0.09
 };
 

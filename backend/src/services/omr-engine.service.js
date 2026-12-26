@@ -1,5 +1,5 @@
 const sharp = require('sharp');
-const { findMarkers, createProjection, locateColumn } = require('./omr-alignment');
+const { findMarkers, createProjection, locateGrid } = require('./omr-alignment');
 const { getFormTemplate } = require('../constants/omr-templates');
 
 /**
@@ -58,9 +58,10 @@ class OmrEngineService {
         return Number(normalized.toFixed(2));
     }
 
-    // Compare the interior to nearby paper. A printed letter darkens only
-    // a minority of pixels. A pencil fill darkens most of the disk.
-    measureFill(pixels, width, { x, y }, radius) {
+    // Compare the interior to nearby paper. Use a trimmed lower-middle quantile
+    // mean instead of the strict median so partial/incomplete pencil marks ("tô không kín")
+    // still register clearly while ignoring crisp printed glyph ink on empty circles.
+    measureFill(pixels, width, { x, y }, radius, { lowPct = 0.25, highPct = 0.65 } = {}) {
         const inside = [];
         const outside = [];
         const limit = Math.ceil(radius * 1.4);
@@ -68,25 +69,29 @@ class OmrEngineService {
             for (let dx = -limit; dx <= limit; dx++) {
                 const distance = (dx * dx + dy * dy) / (radius * radius);
                 const value = pixels[(Math.round(y) + dy) * width + Math.round(x) + dx];
-                if (distance < 0.75 ** 2) inside.push(value);
+                if (distance < 0.78 ** 2) inside.push(value);
                 if (distance > 1.23 ** 2 && distance < 1.4 ** 2) outside.push(value);
             }
         }
         const paper = outside.sort((a, b) => a - b)[Math.floor(outside.length / 2)];
         inside.sort((a, b) => a - b);
-        // Average across the median so a few blurred edge pixels do not
-        // turn the printed glyph into a mark on lower-resolution photos.
-        const ink = (inside[Math.floor(inside.length * 0.45)] + inside[Math.floor(inside.length * 0.55)]) / 2;
+        const startIdx = Math.floor(inside.length * lowPct);
+        const endIdx = Math.max(startIdx + 1, Math.floor(inside.length * highPct));
+        let sum = 0;
+        for (let i = startIdx; i < endIdx; i++) sum += inside[i];
+        const ink = sum / (endIdx - startIdx);
         return Math.max(0, 1 - ink / Math.max(1, paper));
     }
 
-    decodeDigitGrid(roi, readColumn, threshold, minDelta, field, marks) {
+    decodeDigitGrid(roi, readGrid, threshold, minDelta, field, marks) {
         if (!roi) return null;
+        const xs = Array.from({ length: roi.digits }, (_, col) =>
+            roi.x + (col + 0.5) * roi.width / roi.digits);
+        const cols = readGrid(roi, xs);
         let digits = '';
         const digitMarks = [];
         for (let col = 0; col < roi.digits; col++) {
-            const x = roi.x + (col + 0.5) * roi.width / roi.digits;
-            const cells = readColumn(roi, x);
+            const cells = cols[col];
             const scores = cells.map(cell => cell.score);
             const ranked = [...scores].sort((a, b) => b - a);
             if (ranked[0] < threshold || ranked[1] >= threshold || ranked[0] - ranked[1] < minDelta) {
@@ -159,32 +164,45 @@ class OmrEngineService {
                 .toBuffer()
             : rawBuffer;
 
-        const minRingScore = isBlurryCamera ? 0.06 : 0.14;
-        const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.14) : bubbleCfg.fill_threshold;
-        const ambLow = bubbleCfg.ambiguous_low;
-        const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.07) : bubbleCfg.min_delta;
+        const minRingScore = isBlurryCamera ? 0.04 : 0.10;
+        const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.115) : bubbleCfg.fill_threshold;
+        const digitFillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.14) : bubbleCfg.fill_threshold;
+        const ambLow = isBlurryCamera ? Math.min(bubbleCfg.ambiguous_low, 0.082) : bubbleCfg.ambiguous_low;
+        const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.055) : bubbleCfg.min_delta;
+        const ambMinDelta = isBlurryCamera
+            ? Math.min(bubbleCfg.ambiguous_min_delta ?? 0.06, 0.030)
+            : (bubbleCfg.ambiguous_min_delta ?? 0.06);
 
-        const readColumn = (grid, x) => {
-            const radiusPt = grid.digits ? bubbleCfg.digit_radius_pt : bubbleCfg.radius_pt;
-            const centers = Array.from({ length: grid.rows }, (_, row) =>
-                project(x, grid.y + (row + 0.5) * grid.height / grid.rows));
+        const readGrid = (grid, xs) => {
+            const isDigitGrid = Boolean(grid.digits);
+            const radiusPt = isDigitGrid ? bubbleCfg.digit_radius_pt : bubbleCfg.radius_pt;
+            const fillOpts = isBlurryCamera && !isDigitGrid
+                ? { lowPct: 0.17, highPct: 0.57 }
+                : { lowPct: 0.25, highPct: 0.65 };
             const middle = grid.y + grid.height / 2;
-            const radius = project(x + radiusPt / template.page.width_pt, middle).x - project(x, middle).x;
-            const aligned = locateColumn(readBuffer, W, centers, radius, minRingScore);
+            const midX = xs[Math.floor(xs.length / 2)];
+            const radius = project(midX + radiusPt / template.page.width_pt, middle).x - project(midX, middle).x;
+            const gridCenters = xs.map(x =>
+                Array.from({ length: grid.rows }, (_, row) =>
+                    project(x, grid.y + (row + 0.5) * grid.height / grid.rows)));
+            const alignedGrid = locateGrid(readBuffer, W, H, gridCenters, radius, minRingScore);
             // Sample and annotate the same aligned pixel. Normalized coordinates
             // map back to the upright source even when its aspect ratio differs.
-            return aligned.map(point => ({
-                score: this.measureFill(readBuffer, W, point, radius),
-                location: {
-                    x: (Math.round(point.x) + 0.5) / W,
-                    y: (Math.round(point.y) + 0.5) / H,
-                    radius: radius / W
-                }
-            }));
+            return alignedGrid.map((colPoints, colIdx) => {
+                const colRadius = project(xs[colIdx] + radiusPt / template.page.width_pt, middle).x - project(xs[colIdx], middle).x;
+                return colPoints.map(point => ({
+                    score: this.measureFill(readBuffer, W, point, colRadius, fillOpts),
+                    location: {
+                        x: (Math.round(point.x) + 0.5) / W,
+                        y: (Math.round(point.y) + 0.5) / H,
+                        radius: colRadius / W
+                    }
+                }));
+            });
         };
 
         const marks = [];
-        const readDigits = field => this.decodeDigitGrid(roi[field], readColumn, fillThreshold, minDelta, field, marks);
+        const readDigits = field => this.decodeDigitGrid(roi[field], readGrid, digitFillThreshold, minDelta, field, marks);
         const observedStudentCode = readDigits('student_code');
         const observedVariantCode = readDigits('variant_code');
         const observedPageCode = readDigits('page_number');
@@ -213,7 +231,8 @@ class OmrEngineService {
             const numChoices = choices.length;
             const start = colCfg.x + colCfg.width * colCfg.label_ratio;
             const step = colCfg.width * (1 - colCfg.label_ratio - colCfg.margin_right_ratio) / numChoices;
-            const cells = choices.map((_, i) => readColumn(colCfg, start + (i + 0.5) * step));
+            const xs = choices.map((_, i) => start + (i + 0.5) * step);
+            const cells = readGrid(colCfg, xs);
 
             for (let r = 0; r < numRows; r++) {
                 const localQNum = colCfg.start_q + r;
@@ -223,56 +242,84 @@ class OmrEngineService {
 
                 const fillScores = {};
                 const candidateChoices = [];
-                let maxDarkness = -1;
-                let runnerUpDarkness = -1;
-                let maxChoice = null;
+                const rankedChoices = [];
 
                 for (let c = 0; c < numChoices; c++) {
                     const choiceLabel = choices[c];
                     const darkness = cells[c][r].score;
                     const roundedDarkness = Number(darkness.toFixed(3));
                     fillScores[choiceLabel] = roundedDarkness;
+                    rankedChoices.push({ choice: choiceLabel, score: roundedDarkness });
 
                     if (roundedDarkness >= fillThreshold) {
                         candidateChoices.push(choiceLabel);
                     }
-
-                    if (roundedDarkness > maxDarkness) {
-                        runnerUpDarkness = maxDarkness;
-                        maxDarkness = roundedDarkness;
-                        maxChoice = choiceLabel;
-                    } else if (roundedDarkness > runnerUpDarkness) {
-                        runnerUpDarkness = roundedDarkness;
-                    }
                 }
+                rankedChoices.sort((a, b) => b.score - a.score);
+                const maxChoice = rankedChoices[0]?.choice ?? null;
+                const maxDarkness = rankedChoices[0]?.score ?? 0;
+                const runnerUpChoice = rankedChoices[1]?.choice ?? null;
+                const runnerUpDarkness = rankedChoices[1]?.score ?? 0;
+                const thirdDarkness = rankedChoices[2]?.score ?? 0;
+                const minDarkness = rankedChoices[rankedChoices.length - 1]?.score ?? 0;
+
+                // When multiple options cross fillThreshold on a noisy/blurry row,
+                // keep only options that genuinely stand out from the row's blank bubbles
+                // (or are within minDelta of the top mark) so printed-glyph noise never
+                // turns a single clear answer into a false MULTIPLE.
+                const effectiveCandidates = candidateChoices.length > 1 && numChoices >= 4
+                    ? candidateChoices.filter(choice => {
+                        const score = fillScores[choice];
+                        return (maxDarkness - score) < minDelta || (score - minDarkness) >= minDelta * 1.5;
+                    })
+                    : candidateChoices;
+
+                // Detect two bubbles both clearly shaded above the remaining blank bubbles
+                // (even when one or both are lightly shaded below fillThreshold).
+                const hasDualMarks = numChoices >= 4
+                    && runnerUpDarkness >= ambLow
+                    && (runnerUpDarkness - thirdDarkness) >= 0.035
+                    && (runnerUpDarkness - minDarkness) >= 0.060;
 
                 let detectionStatus = 'BLANK';
                 let detectedOptions = [];
                 let confidence = 0.99;
 
-                if (candidateChoices.length === 1) {
+                if (effectiveCandidates.length === 1) {
                     const margin = maxDarkness - runnerUpDarkness;
                     if (margin >= minDelta) {
                         detectionStatus = 'SELECTED';
-                        detectedOptions = candidateChoices;
+                        detectedOptions = effectiveCandidates;
                         // Confidence follows separation from other options, not pencil darkness.
                         confidence = Number((1 - minDelta / (2 * margin)).toFixed(3));
                         selectedCount++;
+                    } else if (hasDualMarks) {
+                        detectionStatus = 'MULTIPLE';
+                        detectedOptions = choices.filter(ch => ch === maxChoice || ch === runnerUpChoice);
+                        confidence = 0.35;
+                        multipleCount++;
                     } else {
                         // Margin between winner and runner-up is too small
                         detectionStatus = 'AMBIGUOUS';
-                        detectedOptions = candidateChoices;
+                        detectedOptions = effectiveCandidates;
                         confidence = 0.55;
                         ambiguousCount++;
                     }
-                } else if (candidateChoices.length > 1) {
+                } else if (effectiveCandidates.length > 1) {
                     detectionStatus = 'MULTIPLE';
-                    detectedOptions = candidateChoices;
+                    detectedOptions = effectiveCandidates;
                     confidence = 0.35;
                     multipleCount++;
                 } else {
-                    // No candidate >= fillThreshold
-                    if (maxDarkness >= ambLow) {
+                    // No candidate >= fillThreshold: require both minimum darkness and separation
+                    // from blank bubbles so printed letters (B/D) on blank rows stay BLANK.
+                    const margin = maxDarkness - runnerUpDarkness;
+                    if (hasDualMarks && margin < minDelta) {
+                        detectionStatus = 'MULTIPLE';
+                        detectedOptions = choices.filter(ch => ch === maxChoice || ch === runnerUpChoice);
+                        confidence = 0.35;
+                        multipleCount++;
+                    } else if (maxDarkness >= ambLow && margin >= ambMinDelta) {
                         detectionStatus = 'AMBIGUOUS';
                         detectedOptions = [maxChoice];
                         confidence = 0.40;

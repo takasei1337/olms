@@ -127,4 +127,167 @@ function locateColumn(pixels, width, centers, radius, minRingScore = 0.14) {
     return best;
 }
 
-module.exports = { findMarkers, createProjection, locateColumn };
+// Align an entire 2D bubble grid (columns x rows) jointly so faint/washed-out
+// columns follow their neighbors and no column can jump by ±1 full row.
+function locateGrid(pixels, width, height, gridCenters, radius, minRingScore = 0.06) {
+    if (!gridCenters.length || !gridCenters[0].length) return gridCenters;
+    const numCols = gridCenters.length;
+    const numRows = gridCenters[0].length;
+
+    const fullOffsets = [];
+    const coarseOffsets = [];
+    for (let i = 0; i < 24; i++) {
+        const theta = i * Math.PI / 12;
+        const entry = [
+            Math.round(radius * Math.cos(theta)),
+            Math.round(radius * Math.sin(theta)),
+            Math.round(radius * 1.32 * Math.cos(theta)),
+            Math.round(radius * 1.32 * Math.sin(theta)),
+        ];
+        fullOffsets.push(entry);
+        if (i % 2 === 0) coarseOffsets.push(entry);
+    }
+
+    const margin = Math.ceil(radius * 1.4) + 2;
+    function ringScore(cx, cy, offsets) {
+        const x = Math.round(cx);
+        const y = Math.round(cy);
+        if (x < margin || x >= width - margin || y < margin || y >= height - margin) return 0;
+        let ring = 0;
+        let paper = 0;
+        for (const [ix, iy, ox, oy] of offsets) {
+            ring += pixels[(y + iy) * width + (x + ix)];
+            paper += pixels[(y + oy) * width + (x + ox)];
+        }
+        return (paper - ring) / Math.max(paper, offsets.length * 60);
+    }
+
+    const rowPitch = numRows > 1
+        ? Math.abs(gridCenters[0][numRows - 1].y - gridCenters[0][0].y) / (numRows - 1)
+        : radius * 3;
+    const maxDy = numRows >= 15
+        ? Math.round(rowPitch * 0.72)
+        : Math.min(Math.round(rowPitch * 1.5), 36);
+    const maxDx = Math.round(radius * 1.8);
+
+    // Step 1: Coarse 2D translation lock over all rows with top+bottom endpoint ring lock.
+    let bestGlobal = { score: -1, rawAvg: 0, dx: 0, dy: 0 };
+    for (let dy = -maxDy; dy <= maxDy; dy += 2) {
+        for (let dx = -maxDx; dx <= maxDx; dx += 2) {
+            let sum = 0;
+            let firstRow = 0;
+            let lastRow = 0;
+            for (let r = 0; r < numRows; r++) {
+                let rowSum = 0;
+                for (let c = 0; c < numCols; c++) {
+                    const pt = gridCenters[c][r];
+                    const s = ringScore(pt.x + dx, pt.y + dy, coarseOffsets);
+                    if (s > 0) rowSum += s;
+                }
+                const rowAvg = rowSum / numCols;
+                sum += rowAvg;
+                if (r === 0) firstRow = rowAvg;
+                if (r === numRows - 1) lastRow = rowAvg;
+            }
+            const avg = sum / numRows;
+            const endpointScore = Math.min(firstRow, lastRow);
+            const total = avg + 0.5 * endpointScore - Math.abs(dy) * 0.00025;
+            if (total > bestGlobal.score) {
+                bestGlobal = { score: total, rawAvg: avg, dx, dy };
+            }
+        }
+    }
+
+    if (bestGlobal.rawAvg < minRingScore * 0.5) {
+        return gridCenters;
+    }
+
+    // Step 2: Smooth row-by-row joint tracking from middle row outward to follow vertical bow.
+    const rowDx = new Float64Array(numRows);
+    const rowDy = new Float64Array(numRows);
+    const midRow = Math.floor(numRows / 2);
+
+    function refineRow(r, initDx, initDy, searchR) {
+        let best = { score: -1, dx: initDx, dy: initDy };
+        for (let dy = initDy - searchR; dy <= initDy + searchR; dy++) {
+            for (let dx = initDx - searchR; dx <= initDx + searchR; dx++) {
+                let s = 0;
+                for (let c = 0; c < numCols; c++) {
+                    const pt = gridCenters[c][r];
+                    const rs = ringScore(pt.x + dx, pt.y + dy, fullOffsets);
+                    if (rs > 0) s += rs;
+                }
+                if (s > best.score) best = { score: s, dx, dy };
+            }
+        }
+        return (best.score / numCols >= minRingScore * 0.55) ? best : { dx: initDx, dy: initDy };
+    }
+
+    const mid = refineRow(midRow, bestGlobal.dx, bestGlobal.dy, 3);
+    rowDx[midRow] = mid.dx;
+    rowDy[midRow] = mid.dy;
+    for (let r = midRow - 1; r >= 0; r--) {
+        const res = refineRow(r, rowDx[r + 1], rowDy[r + 1], 3);
+        rowDx[r] = res.dx;
+        rowDy[r] = res.dy;
+    }
+    for (let r = midRow + 1; r < numRows; r++) {
+        const res = refineRow(r, rowDx[r - 1], rowDy[r - 1], 3);
+        rowDx[r] = res.dx;
+        rowDy[r] = res.dy;
+    }
+
+    // Step 3: Smooth column-by-column offset tracking from the middle column outward.
+    // Adjacent columns can curve smoothly across a bent spine without any column jumping a full row.
+    const stepColDy = Math.min(7, Math.max(4, Math.floor(rowPitch * 0.28)));
+    const maxColDx = Math.min(5, Math.max(2, Math.round(radius * 0.45)));
+    const colBaseDx = new Float64Array(numCols);
+    const colBaseDy = new Float64Array(numCols);
+
+    function refineCol(c, initDx, initDy) {
+        let bestCol = { score: -1, dx: initDx, dy: initDy };
+        for (let cdy = initDy - stepColDy; cdy <= initDy + stepColDy; cdy += 2) {
+            for (let cdx = initDx - maxColDx; cdx <= initDx + maxColDx; cdx++) {
+                let s = 0;
+                for (let r = 0; r < numRows; r++) {
+                    const pt = gridCenters[c][r];
+                    const rs = ringScore(pt.x + rowDx[r] + cdx, pt.y + rowDy[r] + cdy, coarseOffsets);
+                    if (rs > 0) s += rs;
+                }
+                const penalized = s / numRows - (Math.abs(cdx - initDx) + Math.abs(cdy - initDy)) * 0.0004;
+                if (penalized > bestCol.score) bestCol = { score: penalized, dx: cdx, dy: cdy };
+            }
+        }
+        return bestCol;
+    }
+
+    const midCol = Math.floor(numCols / 2);
+    const midColRes = refineCol(midCol, 0, 0);
+    colBaseDx[midCol] = midColRes.dx;
+    colBaseDy[midCol] = midColRes.dy;
+    for (let c = midCol - 1; c >= 0; c--) {
+        const res = refineCol(c, colBaseDx[c + 1], colBaseDy[c + 1]);
+        colBaseDx[c] = res.dx;
+        colBaseDy[c] = res.dy;
+    }
+    for (let c = midCol + 1; c < numCols; c++) {
+        const res = refineCol(c, colBaseDx[c - 1], colBaseDy[c - 1]);
+        colBaseDx[c] = res.dx;
+        colBaseDy[c] = res.dy;
+    }
+
+    const result = [];
+    for (let c = 0; c < numCols; c++) {
+        const baseDx = colBaseDx[c];
+        const baseDy = colBaseDy[c];
+        const colPts = new Array(numRows);
+        for (let r = 0; r < numRows; r++) {
+            const pt = gridCenters[c][r];
+            colPts[r] = { x: pt.x + rowDx[r] + baseDx, y: pt.y + rowDy[r] + baseDy };
+        }
+        result.push(colPts);
+    }
+    return result;
+}
+
+module.exports = { findMarkers, createProjection, locateColumn, locateGrid };
