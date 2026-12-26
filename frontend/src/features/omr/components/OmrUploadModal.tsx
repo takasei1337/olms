@@ -4,18 +4,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { cn } from '@/lib/utils';
 import {
   AlertCircle,
+  Camera,
   CheckCircle2,
   FileImage,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { uploadOmrScansApi } from '../omr.api';
 import type { UploadScansResponse } from '../types';
+import { OmrCamera } from './OmrCamera';
 
 interface OmrUploadModalProps {
-  isOpen: boolean;
+  initialMode: 'camera' | 'files';
   examId: string;
+  totalQuestions: number;
+  onCameraUpload: (sent: number, review: number) => void;
   onClose: () => void;
   onSuccess: (result: UploadScansResponse) => void;
 }
@@ -32,34 +36,24 @@ const MAX_FILES = 50;
 const MAX_FILE_SIZE = 15 * 1024 * 1024; // 15MB
 
 export function OmrUploadModal({
-  isOpen,
+  initialMode,
   examId,
+  totalQuestions,
+  onCameraUpload,
   onClose,
   onSuccess,
 }: OmrUploadModalProps) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [templateCode, setTemplateCode] = useState('OLMS_STANDARD_40');
+  const [templateCode, setTemplateCode] = useState(totalQuestions > 40 ? 'OLMS_STANDARD_MULTI' : 'OLMS_STANDARD_40');
+  const [cameraOpen, setCameraOpen] = useState(initialMode === 'camera');
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadScansResponse | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
-  const resetState = () => {
-    setSelectedFiles([]);
-    setErrorMessage(null);
-    setValidationError(null);
-    setUploadResult(null);
-    setIsUploading(false);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
   const handleClose = () => {
     if (isUploading) return;
-    resetState();
     onClose();
   };
 
@@ -145,12 +139,31 @@ export function OmrUploadModal({
     }
   };
 
+  if (cameraOpen) {
+    return (
+      <OmrCamera
+        examId={examId}
+        templateCode={templateCode}
+        onFinish={({ sent, review, unsent, chooseFiles }) => {
+          setCameraOpen(false);
+          if (sent) onCameraUpload(sent, review);
+          if (unsent.length) {
+            setSelectedFiles(unsent);
+            setValidationError('Các ảnh chưa gửi được giữ bên dưới. Kiểm tra kết nối rồi tải lại.');
+          } else if (!chooseFiles && (sent || initialMode === 'camera')) {
+            handleClose();
+          }
+        }}
+      />
+    );
+  }
+
   return (
     <AccessibleModal
-      isOpen={isOpen}
+      isOpen
       onClose={handleClose}
       title="Tải lên ảnh bài thi trắc nghiệm OMR"
-      description="Chọn hoặc kéo thả các tệp ảnh phiếu làm bài (PNG, JPEG). Hệ thống sẽ tự động căn chỉnh và nhận dạng đáp án."
+      isBusy={isUploading}
       maxWidthClass="max-w-2xl"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -175,6 +188,16 @@ export function OmrUploadModal({
           </Select>
         </div>
 
+        {!uploadResult && !selectedFiles.length && (
+          <Button type="button" className="min-h-11 w-full" onClick={() => {
+            setValidationError(null);
+            setErrorMessage(null);
+            setCameraOpen(true);
+          }}>
+            <Camera aria-hidden="true" /> Quét bằng camera
+          </Button>
+        )}
+
         {/* Dropzone */}
         {!uploadResult ? (
           <label
@@ -189,7 +212,6 @@ export function OmrUploadModal({
             )}
           >
             <input
-              ref={fileInputRef}
               type="file"
               multiple
               accept="image/png,image/jpeg,image/jpg"
@@ -222,6 +244,7 @@ export function OmrUploadModal({
               <button
                 type="button"
                 onClick={() => setSelectedFiles([])}
+                disabled={isUploading}
                 className="text-[12px] text-semantic-danger hover:underline"
               >
                 Xóa tất cả
@@ -245,10 +268,11 @@ export function OmrUploadModal({
                     type="button"
                     onClick={() => handleRemoveFile(idx)}
                     disabled={isUploading}
+                    aria-label={`Xóa ${file.name}`}
                     className="text-text-secondary hover:text-semantic-danger p-1 rounded"
                     title="Xóa tệp này"
                   >
-                    <Trash2 className="size-5" />
+                    <Trash2 aria-hidden="true" className="size-5" />
                   </button>
                 </div>
               ))}
@@ -273,7 +297,7 @@ export function OmrUploadModal({
               <div>
                 Nhận dạng thành công:{' '}
                 <strong className="tabular-nums font-semibold text-emerald-700">
-                  {uploadResult.processed_count}
+                  {uploadResult.processed_count ?? uploadResult.scans.filter(scan => scan.processing_status === 'PROCESSED').length}
                 </strong>
               </div>
             </div>
@@ -318,7 +342,7 @@ export function OmrUploadModal({
             {uploadResult ? 'Đóng' : 'Hủy'}
           </Button>
 
-          {!uploadResult ? (
+          {!uploadResult && selectedFiles.length > 0 ? (
             <Button
               type="submit"
               size="sm"
@@ -337,7 +361,7 @@ export function OmrUploadModal({
                 </>
               )}
             </Button>
-          ) : (
+          ) : uploadResult ? (
             <Button
               type="button"
               size="sm"
@@ -346,7 +370,7 @@ export function OmrUploadModal({
             >
               Xem danh sách bài quét
             </Button>
-          )}
+          ) : null}
         </div>
       </form>
     </AccessibleModal>

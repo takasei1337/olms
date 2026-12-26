@@ -1,0 +1,255 @@
+import { Camera, CheckCircle2, ScanLine } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AccessibleModal } from '@/components/ui/AccessibleModal';
+import { Button } from '@/components/ui/button';
+import { uploadOmrScansApi } from '../omr.api';
+import { createSheetDetector, drawSheet, FRAME_HEIGHT, FRAME_WIDTH, type SheetState } from '../sheetDetection';
+
+const guidance = {
+  align: 'Đặt đủ 4 ô đen vào khung',
+  hold: 'Giữ yên để tự chụp',
+  capture: 'Đang chụp…',
+  replace: 'Đã chụp. Nhấc phiếu ra để quét tiếp.',
+};
+
+interface CameraProps {
+  examId: string;
+  templateCode: string;
+  onFinish: (result: { sent: number; review: number; unsent: File[]; chooseFiles?: boolean }) => void;
+}
+
+function captureSheet(video: HTMLVideoElement) {
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(6, video.videoWidth / FRAME_WIDTH, video.videoHeight / FRAME_HEIGHT);
+  canvas.width = Math.round(FRAME_WIDTH * scale);
+  canvas.height = Math.round(FRAME_HEIGHT * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  drawSheet(ctx, video);
+  return new Promise<File>((resolve, reject) => {
+    canvas.toBlob(blob => {
+      if (!blob?.size) return reject(new Error('Empty photo'));
+      resolve(new File([blob], `phieu-${Date.now()}.jpg`, { type: 'image/jpeg' }));
+    }, 'image/jpeg', 0.94);
+  });
+}
+
+export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [detector] = useState(createSheetDetector);
+  const capturing = useRef(false);
+  const [cameraError, setCameraError] = useState('');
+  const [ready, setReady] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [state, setState] = useState<SheetState>('align');
+  const supportsAuto = templateCode.startsWith('OLMS_STANDARD_');
+  const [auto, setAuto] = useState(supportsAuto);
+  const [queue, setQueue] = useState<File[]>([]);
+  const [uploadError, setUploadError] = useState('');
+  const [sent, setSent] = useState(0);
+  const [review, setReview] = useState(0);
+  const paused = queue.length >= 5 || !!uploadError;
+  const currentFile = queue[0];
+
+  // One request per photo. Appending to the queue must never restart the active request.
+  useEffect(() => {
+    if (!currentFile || uploadError) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 60000);
+    let disposed = false;
+    async function upload() {
+      try {
+        const { data } = await uploadOmrScansApi(examId, [currentFile], templateCode, controller.signal);
+        if (disposed) return;
+        if (!data.uploaded_count) throw new Error(data.errors?.[0]?.error || 'Ảnh chưa được tải lên.');
+        setSent(n => n + 1);
+        if (data.scans?.some(scan => !['PROCESSED', 'SUCCESS'].includes(scan.processing_status))) {
+          setReview(n => n + 1);
+        }
+        setQueue(files => files.slice(1));
+      } catch (error) {
+        if (disposed) return;
+        setUploadError(controller.signal.aborted ? 'Gửi ảnh quá lâu. Hãy kiểm tra kết nối.'
+          : error instanceof Error ? error.message : 'Không gửi được ảnh.');
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    void upload();
+    return () => {
+      disposed = true;
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [currentFile, examId, templateCode, uploadError]);
+
+  useEffect(() => {
+    if (finishing && !queue.length) onFinish({ sent, review, unsent: queue });
+  }, [finishing, queue, sent, review, onFinish]);
+
+  function handleClose() {
+    if (capturing.current) return;
+    if (!currentFile || uploadError) onFinish({ sent, review, unsent: queue, chooseFiles: !!cameraError });
+    else setFinishing(true);
+  }
+
+  const takePhoto = useCallback(async (manual: boolean) => {
+    const video = videoRef.current;
+    if (capturing.current || paused || !ready || !video?.videoWidth || video.readyState < 2) return;
+    capturing.current = true;
+    setSaving(true);
+    if (manual) detector.lock();
+    setState('capture');
+    try {
+      const file = await captureSheet(video);
+      setQueue(files => [...files, file]);
+      setState('replace');
+    } catch {
+      setCameraError('Không lưu được ảnh. Hãy mở lại camera.');
+    } finally {
+      setSaving(false);
+      capturing.current = false;
+    }
+  }, [ready, paused, detector]);
+
+  useEffect(() => {
+    if (!ready || paused || !auto || finishing || cameraError) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = FRAME_WIDTH;
+    canvas.height = FRAME_HEIGHT;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return;
+    const timer = window.setInterval(() => {
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || !video.videoWidth || capturing.current || document.hidden) return;
+      drawSheet(ctx, video);
+      const frame = ctx.getImageData(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+      const next = detector.inspect(frame.data, performance.now());
+      setState(next);
+      if (next === 'capture') void takePhoto(false);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [ready, paused, auto, finishing, cameraError, detector, takePhoto]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || finishing || cameraError) return;
+    let disposed = false;
+    let stream: MediaStream | undefined;
+    function interrupted() {
+      if (!disposed) setCameraError('Camera đã dừng. Mở lại để tiếp tục quét.');
+    }
+    function stop() {
+      disposed = true;
+      stream?.getVideoTracks()[0]?.removeEventListener('ended', interrupted);
+      stream?.getTracks().forEach(track => track.stop());
+      if (video) video.srcObject = null;
+    }
+    function onVisibilityChange() {
+      if (document.hidden) {
+        interrupted();
+        stop();
+      }
+    }
+    async function open(element: HTMLVideoElement) {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError(window.isSecureContext ? 'Trình duyệt này không hỗ trợ quét trực tiếp.'
+          : 'Cần mở trang bằng HTTPS để sử dụng camera.');
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } },
+          audio: false,
+        });
+        if (disposed) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        stream.getVideoTracks()[0]?.addEventListener('ended', interrupted);
+        element.srcObject = stream;
+        await element.play();
+        if (disposed) return;
+        setReady(true);
+      } catch (error) {
+        if (!disposed) setCameraError((error as { name?: string } | null)?.name === 'NotAllowedError'
+          ? 'Hãy cấp quyền camera trong trình duyệt rồi thử lại.'
+          : 'Không mở được camera. Kiểm tra thiết bị hoặc chọn ảnh có sẵn.');
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    void open(video);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      stop();
+    };
+  }, [finishing, cameraError]);
+
+  const hint = !ready ? 'Đang mở camera…' : paused ? 'Tạm dừng để gửi ảnh'
+    : auto || saving ? guidance[state] : 'Căn phiếu rồi nhấn Chụp';
+
+  return (
+    <AccessibleModal isOpen title="Quét phiếu OMR" onClose={handleClose}
+      isBusy={saving || (finishing && !uploadError)} maxWidthClass="max-w-md">
+      <div className="space-y-3">
+        <div className="flex flex-wrap justify-between gap-1 text-xs font-medium tabular-nums text-text-secondary" role="status">
+          <span>Đã gửi {sent} ảnh</span>
+          {review > 0 && <span>Cần kiểm tra {review}</span>}
+          <span>{queue.length ? `${queue.length} ảnh chưa gửi` : 'Tự tải lên sau khi chụp'}</span>
+        </div>
+        {finishing ? (
+          !uploadError && <p role="status" className="text-sm">Đang gửi các ảnh còn lại…</p>
+        ) : cameraError ? (
+          <div className="space-y-3">
+            <p role="alert" className="text-sm text-text-secondary">{cameraError}</p>
+            <Button variant="outline" onClick={() => {
+              setReady(false);
+              setCameraError('');
+            }}>Mở lại camera</Button>
+          </div>
+        ) : (
+          <>
+            <div className="relative mx-auto aspect-[300/424] w-full max-w-[max(120px,calc(60dvh-174px))] overflow-hidden rounded-lg bg-brand-950">
+              <video ref={videoRef} muted playsInline aria-label="Khung ngắm phiếu trả lời"
+                className="absolute inset-0 size-full object-cover" />
+              <svg aria-hidden="true" viewBox="0 0 300 424" fill="none" stroke="currentColor" strokeWidth="3"
+                className={`pointer-events-none absolute inset-0 size-full ${state === 'hold' ? 'text-brand-500' : 'text-white'}`}>
+                <path d="M12 40V12H40 M260 12H288V40 M12 384V412H40 M260 412H288V384" />
+              </svg>
+            </div>
+            <p role="status" className="flex items-center justify-center gap-1.5 text-center text-sm font-medium">
+              {state === 'replace' && auto && !paused
+                ? <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-semantic-success" />
+                : <ScanLine aria-hidden="true" className="size-4 shrink-0 text-brand" />}
+              {hint}
+            </p>
+          </>
+        )}
+        {uploadError && (
+          <div role="alert" className="space-y-2 text-sm text-semantic-danger">
+            <p>{uploadError}</p>
+            <Button variant="outline" onClick={() => setUploadError('')}>Thử gửi lại</Button>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!cameraError && !finishing && (
+            <>
+              {supportsAuto && <label className="mr-auto flex min-h-11 items-center gap-1.5 text-sm">
+                <input type="checkbox" name="autoCapture" checked={auto} onChange={e => setAuto(e.target.checked)}
+                  className="size-4 accent-brand" />
+                Tự chụp
+              </label>}
+              <Button variant="outline" className="min-h-11 px-3" disabled={!ready || paused || saving} onClick={() => takePhoto(true)}>
+                <Camera aria-hidden="true" />Chụp
+              </Button>
+            </>
+          )}
+          <Button className="min-h-11 px-3" disabled={saving || (finishing && !uploadError)} onClick={handleClose}>
+            {uploadError ? 'Giữ ảnh chưa gửi' : cameraError ? 'Về tải ảnh' : 'Xong'}
+          </Button>
+        </div>
+      </div>
+    </AccessibleModal>
+  );
+}

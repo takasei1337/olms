@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import {
   AlertCircle,
   ArrowRight,
+  Camera,
   FileSpreadsheet,
   Link2,
   MoreHorizontal,
@@ -104,7 +105,7 @@ export function ExamOmrScansTab({
   const [feedbackBanner, setFeedbackBanner] = useState<string | null>(null);
 
   // Modals state
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [uploadMode, setUploadMode] = useState<'camera' | 'files' | null>(null);
   const [isZipGradeOpen, setIsZipGradeOpen] = useState(false);
   const [resolveTargetScan, setResolveTargetScan] = useState<OmrScanItem | null>(null);
 
@@ -168,50 +169,56 @@ export function ExamOmrScansTab({
     <div className="space-y-4">
       {/* Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <h2 className="text-base font-semibold text-text-primary">
             Phiếu trả lời OMR
           </h2>
           <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs tabular-nums text-text-secondary">
             {totalItems} bài quét
           </span>
+          {canManage && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => loadScans()}
+              disabled={isLoading}
+              className="ml-auto size-9 text-text-secondary hover:text-text-primary"
+              aria-label="Làm mới danh sách bài quét"
+              title="Làm mới"
+            >
+              <RefreshCw aria-hidden="true" className={cn(isLoading && 'motion-safe:animate-spin')} />
+            </Button>
+          )}
         </div>
 
         {canManage ? (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full gap-2 sm:w-auto [&>button]:min-h-10 [&>button]:grow [&>button]:gap-1.5 [&>button]:px-2 sm:[&>button]:min-h-9 sm:[&>button]:px-3">
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => setIsZipGradeOpen(true)}
-              className="min-h-9 gap-1.5 text-xs font-medium"
             >
-              <FileSpreadsheet className="size-5 text-teal-600" />
-              <span>Nhập CSV<span className="sr-only sm:not-sr-only"> ZipGrade</span></span>
+              <FileSpreadsheet aria-hidden="true" />
+              <span><span className="sr-only sm:not-sr-only">Nhập </span>CSV<span className="sr-only sm:not-sr-only"> ZipGrade</span></span>
             </Button>
 
             <Button
               type="button"
               size="sm"
-              onClick={() => setIsUploadOpen(true)}
-              className="min-h-9 gap-1.5 text-xs font-semibold"
+              variant="outline"
+              onClick={() => setUploadMode('files')}
             >
-              <UploadCloud className="size-5" />
+              <UploadCloud aria-hidden="true" />
               <span>Tải lên ảnh<span className="sr-only sm:not-sr-only"> bài thi</span></span>
             </Button>
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => loadScans()}
-              disabled={isLoading}
-              className="size-9 p-0 text-text-secondary hover:text-text-primary"
-              aria-label="Làm mới danh sách bài quét"
-              title="Làm mới"
-            >
-              <RefreshCw className={cn('size-5', isLoading && 'animate-spin')} />
+            <Button type="button" size="sm" onClick={() => setUploadMode('camera')}>
+              <Camera aria-hidden="true" />
+              <span>Quét<span className="sr-only sm:not-sr-only"> bằng camera</span></span>
             </Button>
+
           </div>
         ) : null}
       </div>
@@ -305,7 +312,7 @@ export function ExamOmrScansTab({
               Xóa bộ lọc
             </Button>
           ) : canManage && (
-            <p className="text-xs text-text-secondary">Tải ảnh bài thi hoặc nhập tệp CSV từ ZipGrade để bắt đầu chấm.</p>
+            <p className="text-xs text-text-secondary">Quét bằng camera, tải ảnh hoặc nhập CSV từ ZipGrade.</p>
           )}
         </Card>
       )}
@@ -478,15 +485,23 @@ export function ExamOmrScansTab({
       )}
 
       {/* Modals */}
-      <OmrUploadModal
-        isOpen={isUploadOpen}
-        examId={exam.id}
-        onClose={() => setIsUploadOpen(false)}
-        onSuccess={() => {
-          setFeedbackBanner('Đã tải lên và nhận dạng xong các ảnh bài thi.');
-          loadScans();
-        }}
-      />
+      {canManage && uploadMode && (
+        <OmrUploadModal
+          key={exam.id}
+          initialMode={uploadMode}
+          examId={exam.id}
+          totalQuestions={exam.total_questions}
+          onCameraUpload={(sent, review) => {
+            setFeedbackBanner(`Đã gửi ${sent} ảnh từ camera.${review ? ` Cần kiểm tra ${review} ảnh.` : ''}`);
+            loadScans();
+          }}
+          onClose={() => setUploadMode(null)}
+          onSuccess={() => {
+            setFeedbackBanner('Đã tải lên ảnh bài thi.');
+            loadScans();
+          }}
+        />
+      )}
 
       <ZipGradeImportModal
         isOpen={isZipGradeOpen}
