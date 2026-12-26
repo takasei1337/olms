@@ -128,7 +128,7 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
       const next = detector.inspect(frame.data, performance.now());
       setState(next);
       if (next === 'capture') void takePhoto(false);
-    }, 100);
+    }, 65);
     return () => window.clearInterval(timer);
   }, [ready, paused, auto, finishing, cameraError, detector, takePhoto]);
 

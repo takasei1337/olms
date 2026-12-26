@@ -16,37 +16,61 @@ function frame(markers = 4, dx = 0, choice = 0) {
 }
 
 describe('OMR automatic shutter', () => {
-  it('does not fire on a solid background, missing markers, movement or a suspended tab', () => {
+  it('captures immediately when all four corner markers are present without double-capturing', () => {
+    const reader = createSheetDetector();
+    const positions = [0, 1, 2, 1, 0, 2, 3, 1];
+    const states = Array.from({ length: 10 }, (_, i) => {
+      const dx = positions[i % positions.length];
+      const pixels = frame(4, dx);
+      return reader.inspect(pixels, i * 65);
+    });
+    expect(states[0]).toBe('capture');
+    expect(states.filter(state => state === 'capture')).toHaveLength(1);
+    expect(states.slice(1).every(state => state === 'replace')).toBe(true);
+  });
+
+  it('detects tilted, zoomed-out, lower-contrast sheets as soon as all four corners are visible', () => {
+    const pixels = new Uint8ClampedArray(FRAME_WIDTH * FRAME_HEIGHT * 4).fill(185);
+    const drawSquare = (cx: number, cy: number, size: number) => {
+      const half = Math.floor(size / 2);
+      for (let y = cy - half; y < cy - half + size; y++) {
+        const offset = (y * FRAME_WIDTH + (cx - half)) * 4;
+        pixels.fill(65, offset, offset + size * 4);
+      }
+    };
+    drawSquare(56, 68, 9);
+    drawSquare(248, 44, 9);
+    drawSquare(36, 376, 9);
+    drawSquare(228, 352, 9);
+    const reader = createSheetDetector();
+    expect(reader.inspect(pixels, 0)).toBe('capture');
+  });
+
+  it('does not fire on a solid background or when fewer than four markers are visible', () => {
     const reader = createSheetDetector();
     expect(reader.inspect(frame().fill(0), 0)).toBe('align');
     expect(reader.inspect(frame(3), 100)).toBe('align');
-    for (let i = 0; i < 10; i++) {
-      expect(reader.inspect(frame(4, i % 2 ? 6 : 0), 200 + i * 100)).toBe('hold');
-    }
-    expect(reader.inspect(frame(4, 6), 5000)).toBe('hold');
   });
 
-  it('takes one picture per stable sheet and waits for replacement', () => {
+  it('takes one picture per sheet and waits for replacement', () => {
     const reader = createSheetDetector();
     const sheet = frame();
-    const states = Array.from({ length: 12 }, (_, i) => reader.inspect(sheet, i * 100));
+    const states = Array.from({ length: 6 }, (_, i) => reader.inspect(sheet, i * 100));
     expect(states.filter(state => state === 'capture')).toHaveLength(1);
-    expect(reader.inspect(frame(2), 1200)).toBe('replace');
-    expect(reader.inspect(sheet, 1300)).toBe('replace');
-    reader.inspect(frame(0), 1400);
-    expect(reader.inspect(frame(0), 1500)).toBe('align');
-    for (let i = 0; i < 5; i++) expect(reader.inspect(sheet, 1600 + 100 * i)).toBe('hold');
-    expect(reader.inspect(sheet, 2100)).toBe('capture');
+    expect(reader.inspect(frame(2), 600)).toBe('replace');
+    expect(reader.inspect(sheet, 700)).toBe('replace');
+    reader.inspect(frame(0), 800);
+    expect(reader.inspect(frame(0), 900)).toBe('align');
+    expect(reader.inspect(sheet, 1000)).toBe('capture');
   });
 
   it('recognizes a quick change of answers with the four corners still aligned', () => {
     const reader = createSheetDetector();
     const first = frame();
     const next = frame(4, 0, 2);
-    for (let i = 0; i <= 5; i++) reader.inspect(first, i * 100);
-    expect(reader.inspect(frame(4, 1), 600)).toBe('replace');
-    for (let i = 0; i < 5; i++) expect(reader.inspect(next, 700 + i * 100)).toBe('hold');
-    expect(reader.inspect(next, 1200)).toBe('capture');
-    expect(reader.inspect(next, 1300)).toBe('replace');
+    expect(reader.inspect(first, 0)).toBe('capture');
+    expect(reader.inspect(frame(4, 1), 100)).toBe('replace');
+    expect(reader.inspect(next, 200)).toBe('capture');
+    expect(reader.inspect(next, 300)).toBe('replace');
   });
 });

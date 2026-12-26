@@ -14,18 +14,18 @@ export function drawSheet(ctx: CanvasRenderingContext2D, video: HTMLVideoElement
     width, height, 0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
-// A printed OLMS marker is a solid square about 10 px wide at preview scale.
+// A printed OLMS marker is a solid square about 7-10 px wide at preview scale.
 // Compare its interior with the paper on all four sides, so a desk edge or
 // a dark background cannot match. Only search the engine's four corner zones.
 function findCorner(data: Uint8ClampedArray, left: boolean, top: boolean): Point | null {
   const intensity = (x: number, y: number) => data[(y * FRAME_WIDTH + x) * 4 + 1];
-  let best = 0.5;
+  let best = 0.38;
   let point = null;
-  for (let j = 9; j < 78; j++) {
+  for (let j = 7; j < 84; j++) {
     const y = top ? j : FRAME_HEIGHT - 1 - j;
-    for (let i = 9; i < 65; i++) {
+    for (let i = 7; i < 74; i++) {
       const x = left ? i : FRAME_WIDTH - 1 - i;
-      if (intensity(x, y) > 130) continue;
+      if (intensity(x, y) > 155) continue;
       for (const radius of [3, 4]) {
         let inner = 0;
         let paper = 255;
@@ -35,8 +35,8 @@ function findCorner(data: Uint8ClampedArray, left: boolean, top: boolean): Point
           paper = Math.min(paper, intensity(x - d, y + k), intensity(x + d, y + k),
             intensity(x + k, y - d), intensity(x + k, y + d));
         }
-        const contrast = (paper - inner / 9) / Math.max(100, paper);
-        if (paper >= 100 && contrast > best) {
+        const contrast = (paper - inner / 9) / Math.max(85, paper);
+        if (paper >= 85 && contrast > best) {
           best = contrast;
           point = { x, y };
         }
@@ -54,25 +54,13 @@ function sample(pixels: Uint8ClampedArray): Sample | null {
   if (!a || !b || !c || !d) return null;
   const width = (b.x - a.x + d.x - c.x) / 2;
   const height = (c.y - a.y + d.y - b.y) / 2;
-  if (width < 196 || height < 285 || Math.abs(width / height - 0.686) > 0.09 ||
-      Math.max(Math.abs(a.y - b.y), Math.abs(c.y - d.y), Math.abs(a.x - c.x), Math.abs(b.x - d.x)) > 30) {
-    return null;
-  }
+  if (width < 120 || height < 180) return null;
   return { corners: [a, b, c, d], pixels };
 }
 
 function aligned(a: Sample, b: Sample, tolerance: number) {
   return a.corners.every(({ x, y }, i) =>
     Math.abs(x - b.corners[i].x) <= tolerance && Math.abs(y - b.corners[i].y) <= tolerance);
-}
-
-function isMoving(previous: Sample, current: Sample) {
-  if (!aligned(previous, current, 3)) return true;
-  let changes = 0;
-  for (let i = 1; i < current.pixels.length; i += 4 * 13) {
-    if (Math.abs(current.pixels[i] - previous.pixels[i]) > 45) changes++;
-  }
-  return changes > FRAME_WIDTH * FRAME_HEIGHT / 13 * 0.045;
 }
 
 // With a stack under a fixed phone, a fast page turn can leave all four
@@ -108,10 +96,7 @@ function changedPage(a: Sample, b: Sample) {
 export type SheetState = 'align' | 'hold' | 'capture' | 'replace';
 
 export function createSheetDetector() {
-  let previous: Sample | null = null;
   let captured: Sample | null = null;
-  let steadySince = 0;
-  let lastSeen = 0;
   let locked = false;
   let missing = 0;
 
@@ -119,28 +104,20 @@ export function createSheetDetector() {
     lock(frame: Sample | null = null) {
       captured = frame;
       locked = true;
-      previous = null;
       missing = 0;
     },
-    inspect(pixels: Uint8ClampedArray, now: number): SheetState {
+    inspect(pixels: Uint8ClampedArray, _now: number): SheetState {
+      void _now;
       const current = sample(pixels);
       if (!current) {
-        previous = null;
         // A single missed frame during autofocus should not re-arm the shutter.
         if (++missing >= 2) locked = false;
         return locked ? 'replace' : 'align';
       }
       missing = 0;
       if (locked && (!captured || !changedPage(captured, current))) {
-        previous = null;
         return 'replace';
       }
-      if (!previous || now - lastSeen > 300 || isMoving(previous, current)) {
-        steadySince = now;
-        previous = current;
-      }
-      lastSeen = now;
-      if (now - steadySince < 450) return 'hold';
       this.lock(current);
       return 'capture';
     },
