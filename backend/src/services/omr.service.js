@@ -49,6 +49,121 @@ function resolveCorrectionOptions(correction = {}) {
 }
 
 class OmrService {
+    constructor() {
+        this._bgQueue = [];
+        this._bgRunning = false;
+    }
+
+    /**
+     * Enqueue a newly ingested scan for sequential background OMR grading
+     * so rapid camera uploads return immediately without exhausting RAM.
+     */
+    enqueueBackgroundProcessing(job) {
+        this._bgQueue.push(job);
+        if (!this._bgRunning) {
+            this._bgRunning = true;
+            setImmediate(() => {
+                void this._drainBackgroundQueue();
+            });
+        }
+    }
+
+    async _drainBackgroundQueue() {
+        try {
+            while (this._bgQueue.length > 0) {
+                const job = this._bgQueue.shift();
+                try {
+                    await this.processSingleScan(
+                        job.scanRow,
+                        job.filePath,
+                        job.templateCode,
+                        job.totalQuestions,
+                        job.examParticipants
+                    );
+                } catch (err) {
+                    console.error('[OMR BG Worker] Unexpected error processing scan:', job?.scanRow?.id, err);
+                }
+            }
+        } finally {
+            this._bgRunning = false;
+            if (this._bgQueue.length > 0) {
+                this._bgRunning = true;
+                setImmediate(() => {
+                    void this._drainBackgroundQueue();
+                });
+            }
+        }
+    }
+
+    /**
+     * Execute OMR recognition & participant matching for a single scan_images row.
+     */
+    async processSingleScan(scanRow, filePath, effectiveTemplateCode, totalQuestions, examParticipants) {
+        try {
+            const result = await omrEngineService.processScan(filePath, {
+                templateCode: effectiveTemplateCode,
+                maxQuestions: totalQuestions
+            });
+
+            // Deterministic participant matching (no guessing)
+            const matchRes = matchParticipantByCode(examParticipants || [], result.observed_student_code);
+            const autoAssociationStatus = matchRes.associationStatus;
+
+            // Processing status per contract: PROCESSED vs NEEDS_REVIEW
+            const summary = result.recognition_payload?.summary || {};
+            const hasQualityIssue = !result.quality?.is_usable
+                || (summary.multiple_count > 0)
+                || (summary.ambiguous_count > 0)
+                || (summary.blank_count === summary.total_questions)
+                || (autoAssociationStatus === 'UNMATCHED');
+            const processingStatus = hasQualityIssue ? 'NEEDS_REVIEW' : 'PROCESSED';
+
+            // Normalize sharpness score to 0.00..1.00 for database constraint
+            const normalizedSharpness = result.sharpness_score != null
+                ? Math.min(1.0, Math.max(0, Number((result.sharpness_score / 100).toFixed(2))))
+                : null;
+
+            const now = new Date().toISOString();
+            const { data: updatedScan, error: updateErr } = await supabase
+                .from('scan_images')
+                .update({
+                    page_no: result.observed_page_no || 1,
+                    processing_status: processingStatus,
+                    association_status: autoAssociationStatus,
+                    sharpness_score: normalizedSharpness,
+                    observed_student_code: result.observed_student_code,
+                    observed_variant_code: result.observed_variant_code,
+                    recognition_payload: result.recognition_payload,
+                    processed_at: now,
+                    last_attempt_at: now
+                })
+                .eq('id', scanRow.id)
+                .select('*')
+                .single();
+
+            if (!updateErr && updatedScan) {
+                return updatedScan;
+            }
+            return scanRow;
+        } catch (engineErr) {
+            await supabase
+                .from('scan_images')
+                .update({
+                    processing_status: 'REJECTED',
+                    error_code: engineErr.code || 'OMR_PROCESSING_ERROR',
+                    error_detail: engineErr.message,
+                    last_attempt_at: new Date().toISOString()
+                })
+                .eq('id', scanRow.id);
+
+            return {
+                ...scanRow,
+                processing_status: 'REJECTED',
+                error_detail: engineErr.message
+            };
+        }
+    }
+
     /**
      * Verify caller has ADMIN or TEACHER exam creator access (P-02 Ownership).
      */
@@ -142,71 +257,24 @@ class OmrService {
 
             if (insErr) throw insErr;
 
-            // Execute OMR engine immediately so client gets recognized data
-            try {
-                const result = await omrEngineService.processScan(saved.filePath, {
+            if (options.asyncProcess) {
+                this.enqueueBackgroundProcessing({
+                    scanRow,
+                    filePath: saved.filePath,
                     templateCode: effectiveTemplateCode,
-                    maxQuestions: totalQuestions
+                    totalQuestions,
+                    examParticipants: examParticipants || []
                 });
-
-                // Deterministic participant matching (no guessing)
-                const matchRes = matchParticipantByCode(examParticipants || [], result.observed_student_code);
-                const autoAssociationStatus = matchRes.associationStatus;
-
-                // Processing status per contract: PROCESSED vs NEEDS_REVIEW
-                const summary = result.recognition_payload?.summary || {};
-                const hasQualityIssue = !result.quality?.is_usable
-                    || (summary.multiple_count > 0)
-                    || (summary.ambiguous_count > 0)
-                    || (summary.blank_count === summary.total_questions)
-                    || (autoAssociationStatus === 'UNMATCHED');
-                const processingStatus = hasQualityIssue ? 'NEEDS_REVIEW' : 'PROCESSED';
-
-                // Normalize sharpness score to 0.00..1.00 for database constraint
-                const normalizedSharpness = result.sharpness_score != null
-                    ? Math.min(1.0, Math.max(0, Number((result.sharpness_score / 100).toFixed(2))))
-                    : null;
-
-                const now = new Date().toISOString();
-                const { data: updatedScan, error: updateErr } = await supabase
-                    .from('scan_images')
-                    .update({
-                        page_no: result.observed_page_no || 1,
-                        processing_status: processingStatus,
-                        association_status: autoAssociationStatus,
-                        sharpness_score: normalizedSharpness,
-                        observed_student_code: result.observed_student_code,
-                        observed_variant_code: result.observed_variant_code,
-                        recognition_payload: result.recognition_payload,
-                        processed_at: now,
-                        last_attempt_at: now
-                    })
-                    .eq('id', scanRow.id)
-                    .select('*')
-                    .single();
-
-                if (!updateErr && updatedScan) {
-                    uploadedScans.push(updatedScan);
-                } else {
-                    uploadedScans.push(scanRow);
-                }
-            } catch (engineErr) {
-                // If engine failed on this image, record error
-                await supabase
-                    .from('scan_images')
-                    .update({
-                        processing_status: 'REJECTED',
-                        error_code: engineErr.code || 'OMR_PROCESSING_ERROR',
-                        error_detail: engineErr.message,
-                        last_attempt_at: new Date().toISOString()
-                    })
-                    .eq('id', scanRow.id);
-
-                uploadedScans.push({
-                    ...scanRow,
-                    processing_status: 'REJECTED',
-                    error_detail: engineErr.message
-                });
+                uploadedScans.push(scanRow);
+            } else {
+                const processedScan = await this.processSingleScan(
+                    scanRow,
+                    saved.filePath,
+                    effectiveTemplateCode,
+                    totalQuestions,
+                    examParticipants || []
+                );
+                uploadedScans.push(processedScan);
             }
         }
 

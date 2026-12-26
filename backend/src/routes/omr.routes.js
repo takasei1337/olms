@@ -155,7 +155,8 @@ router.post('/exams/:examId/omr/scans', authenticate, requireAdminOrTeacher, upl
         const { examId } = req.params;
         const files = req.files || [];
         const options = {
-            templateCode: req.body?.template_code || 'OLMS_STANDARD_40'
+            templateCode: req.body?.template_code || 'OLMS_STANDARD_40',
+            asyncProcess: req.body?.async_process === 'true' || req.body?.async_process === true
         };
 
         const currentUser = req.currentUser || req.user;

@@ -119,9 +119,11 @@ export function ExamOmrScansTab({
   }, [searchInput]);
 
   const loadScans = useCallback(
-    async (signal?: AbortSignal) => {
-      setIsLoading(true);
-      setErrorMessage(null);
+    async (signal?: AbortSignal, options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setIsLoading(true);
+        setErrorMessage(null);
+      }
 
       try {
         const res = await getOmrScansApi(
@@ -142,9 +144,11 @@ export function ExamOmrScansTab({
         setTotalPages(res.data.total_pages || 1);
       } catch (err: unknown) {
         if ((err as { name?: string })?.name === 'AbortError' || signal?.aborted) return;
-        setErrorMessage((err as Error)?.message || 'Không thể tải danh sách bài quét OMR.');
+        if (!options?.silent) {
+          setErrorMessage((err as Error)?.message || 'Không thể tải danh sách bài quét OMR.');
+        }
       } finally {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && !options?.silent) {
           setIsLoading(false);
         }
       }
@@ -157,6 +161,22 @@ export function ExamOmrScansTab({
     loadScans(controller.signal);
     return () => controller.abort();
   }, [loadScans]);
+
+  // Auto-poll silently while any scan is still being processed in the background OMR worker.
+  const hasPendingScans = scans.some(
+    (s) => s.processing_status === 'QUEUED' || s.processing_status === 'PROCESSING'
+  );
+  useEffect(() => {
+    if (!hasPendingScans) return;
+    const controller = new AbortController();
+    const timer = window.setInterval(() => {
+      void loadScans(controller.signal, { silent: true });
+    }, 2500);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [hasPendingScans, loadScans]);
 
   const paginationMeta: PaginationMeta = {
     page,

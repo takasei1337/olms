@@ -100,13 +100,17 @@ export async function uploadOmrScansApi(
   examId: string,
   files: File[],
   templateCode: string = 'OLMS_STANDARD_40',
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  options?: { asyncProcess?: boolean }
 ): Promise<ApiEnvelope<UploadScansResponse>> {
   const formData = new FormData();
   for (const file of files) {
     formData.append('files', file);
   }
   formData.append('template_code', templateCode);
+  if (options?.asyncProcess) {
+    formData.append('async_process', 'true');
+  }
 
   return apiRequest<UploadScansResponse>(
     `/exams/${encodeURIComponent(examId)}/omr/scans`,

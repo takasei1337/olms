@@ -18,9 +18,13 @@ interface CameraProps {
   onFinish: (result: { sent: number; review: number; unsent: File[]; chooseFiles?: boolean }) => void;
 }
 
+const MAX_QUEUE = 20;
+const UPLOAD_CONCURRENCY = 2;
+
 function captureSheet(video: HTMLVideoElement) {
   const canvas = document.createElement('canvas');
-  const scale = Math.min(6, video.videoWidth / FRAME_WIDTH, video.videoHeight / FRAME_HEIGHT);
+  // Match backend OMR engine working size (1200x1696 = 4x preview) to cut encode & upload time ~3-4x.
+  const scale = Math.min(4, video.videoWidth / FRAME_WIDTH, video.videoHeight / FRAME_HEIGHT);
   canvas.width = Math.round(FRAME_WIDTH * scale);
   canvas.height = Math.round(FRAME_HEIGHT * scale);
   const ctx = canvas.getContext('2d');
@@ -30,13 +34,15 @@ function captureSheet(video: HTMLVideoElement) {
     canvas.toBlob(blob => {
       if (!blob?.size) return reject(new Error('Empty photo'));
       resolve(new File([blob], `phieu-${Date.now()}.jpg`, { type: 'image/jpeg' }));
-    }, 'image/jpeg', 0.94);
+    }, 'image/jpeg', 0.85);
   });
 }
 
 export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [detector] = useState(createSheetDetector);
+  const workerRef = useRef<Worker | null>(null);
+  const workerBusy = useRef(false);
   const capturing = useRef(false);
   const [cameraError, setCameraError] = useState('');
   const [ready, setReady] = useState(false);
@@ -49,40 +55,61 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
   const [uploadError, setUploadError] = useState('');
   const [sent, setSent] = useState(0);
   const [review, setReview] = useState(0);
-  const paused = queue.length >= 5 || !!uploadError;
-  const currentFile = queue[0];
+  const paused = queue.length >= MAX_QUEUE || !!uploadError;
+  const inFlightFiles = useRef<Map<File, AbortController>>(new Map());
 
-  // One request per photo. Appending to the queue must never restart the active request.
+  // Abort any in-flight uploads only on unmount.
   useEffect(() => {
-    if (!currentFile || uploadError) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 60000);
-    let disposed = false;
-    async function upload() {
-      try {
-        const { data } = await uploadOmrScansApi(examId, [currentFile], templateCode, controller.signal);
-        if (disposed) return;
-        if (!data.uploaded_count) throw new Error(data.errors?.[0]?.error || 'Ảnh chưa được tải lên.');
-        setSent(n => n + 1);
-        if (data.scans?.some(scan => !['PROCESSED', 'SUCCESS'].includes(scan.processing_status))) {
-          setReview(n => n + 1);
-        }
-        setQueue(files => files.slice(1));
-      } catch (error) {
-        if (disposed) return;
-        setUploadError(controller.signal.aborted ? 'Gửi ảnh quá lâu. Hãy kiểm tra kết nối.'
-          : error instanceof Error ? error.message : 'Không gửi được ảnh.');
-      } finally {
-        window.clearTimeout(timer);
-      }
-    }
-    void upload();
+    const active = inFlightFiles.current;
     return () => {
-      disposed = true;
-      controller.abort();
-      window.clearTimeout(timer);
+      for (const controller of active.values()) controller.abort();
+      active.clear();
     };
-  }, [currentFile, examId, templateCode, uploadError]);
+  }, []);
+
+  // Stream 2 (Upload): up to UPLOAD_CONCURRENCY parallel requests, independent of capture loop.
+  useEffect(() => {
+    if (uploadError) return;
+    const active = inFlightFiles.current;
+    for (const file of queue) {
+      if (active.size >= UPLOAD_CONCURRENCY) break;
+      if (active.has(file)) continue;
+      const controller = new AbortController();
+      active.set(file, controller);
+      const timer = window.setTimeout(() => controller.abort(), 60000);
+      void (async () => {
+        try {
+          const { data } = await uploadOmrScansApi(
+            examId,
+            [file],
+            templateCode,
+            controller.signal,
+            { asyncProcess: true }
+          );
+          if (controller.signal.aborted) return;
+          if (!data.uploaded_count) throw new Error(data.errors?.[0]?.error || 'Ảnh chưa được tải lên.');
+          setSent(n => n + 1);
+          if (
+            data.scans?.some(
+              scan => !['PROCESSED', 'SUCCESS', 'QUEUED', 'PROCESSING'].includes(scan.processing_status)
+            )
+          ) {
+            setReview(n => n + 1);
+          }
+          active.delete(file);
+          setQueue(files => files.filter(f => f !== file));
+        } catch (error) {
+          active.delete(file);
+          if (controller.signal.aborted) return;
+          setUploadError(
+            error instanceof Error ? error.message : 'Không gửi được ảnh.'
+          );
+        } finally {
+          window.clearTimeout(timer);
+        }
+      })();
+    }
+  }, [queue, examId, templateCode, uploadError]);
 
   useEffect(() => {
     if (finishing && !queue.length) onFinish({ sent, review, unsent: queue });
@@ -90,7 +117,7 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
 
   function handleClose() {
     if (capturing.current) return;
-    if (!currentFile || uploadError) onFinish({ sent, review, unsent: queue, chooseFiles: !!cameraError });
+    if (!queue.length || uploadError) onFinish({ sent, review, unsent: queue, chooseFiles: !!cameraError });
     else setFinishing(true);
   }
 
@@ -99,10 +126,14 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
     if (capturing.current || paused || !ready || !video?.videoWidth || video.readyState < 2) return;
     capturing.current = true;
     setSaving(true);
-    if (manual) detector.lock();
+    if (manual) {
+      detector.lock();
+      workerRef.current?.postMessage({ type: 'lock' });
+    }
     setState('capture');
     try {
       const file = await captureSheet(video);
+      navigator.vibrate?.(35);
       setQueue(files => [...files, file]);
       setState('replace');
     } catch {
@@ -113,6 +144,7 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
     }
   }, [ready, paused, detector]);
 
+  // Stream 1 (Detection & Capture): offload 4-corner detection to Web Worker when available.
   useEffect(() => {
     if (!ready || paused || !auto || finishing || cameraError) return;
     const canvas = document.createElement('canvas');
@@ -120,16 +152,60 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
     canvas.height = FRAME_HEIGHT;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
+
+    let worker: Worker | null = null;
+    if (typeof Worker !== 'undefined') {
+      try {
+        worker = new Worker(new URL('../sheetDetector.worker.ts', import.meta.url), {
+          type: 'module',
+        });
+        workerRef.current = worker;
+        workerBusy.current = false;
+        worker.onmessage = (event: MessageEvent<{ state: SheetState }>) => {
+          workerBusy.current = false;
+          const next = event.data.state;
+          setState(next);
+          if (next === 'capture') void takePhoto(false);
+        };
+        worker.onerror = () => {
+          workerBusy.current = false;
+          worker?.terminate();
+          worker = null;
+          workerRef.current = null;
+        };
+      } catch {
+        worker = null;
+        workerRef.current = null;
+      }
+    }
+
     const timer = window.setInterval(() => {
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth || capturing.current || document.hidden) return;
+      if (worker) {
+        if (workerBusy.current) return;
+        drawSheet(ctx, video);
+        const frame = ctx.getImageData(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        workerBusy.current = true;
+        worker.postMessage({ type: 'inspect', buffer: frame.data.buffer, now: performance.now() }, [
+          frame.data.buffer,
+        ]);
+        return;
+      }
       drawSheet(ctx, video);
       const frame = ctx.getImageData(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
       const next = detector.inspect(frame.data, performance.now());
       setState(next);
       if (next === 'capture') void takePhoto(false);
     }, 65);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      workerBusy.current = false;
+      if (worker) {
+        worker.terminate();
+        if (workerRef.current === worker) workerRef.current = null;
+      }
+    };
   }, [ready, paused, auto, finishing, cameraError, detector, takePhoto]);
 
   useEffect(() => {

@@ -64,7 +64,7 @@ it('sends each photo immediately, retries the same JPEG and releases the camera 
   expect(await screen.findByRole('alert')).toHaveTextContent('Mất kết nối');
   expect(shutter).toBeDisabled();
   expect(upload).toHaveBeenCalledWith('exam-2', [expect.objectContaining({ type: 'image/jpeg' })],
-    'OLMS_STANDARD_MULTI', expect.any(AbortSignal));
+    'OLMS_STANDARD_MULTI', expect.any(AbortSignal), { asyncProcess: true });
   await user.click(screen.getByRole('button', { name: 'Thử gửi lại' }));
   expect(await screen.findByText('Đã gửi 1 ảnh')).toBeInTheDocument();
   expect(upload.mock.calls[1][1][0]).toBe(upload.mock.calls[0][1][0]);
