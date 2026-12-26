@@ -291,6 +291,20 @@ describe('OMR Subsystem Unit & Integration Tests', () => {
             }
         });
 
+        test('does not mark blank rows with printed A/B/C/D glyphs as MULTIPLE on blurry shadowed photos', async () => {
+            const svg = createSheetSvg('235637', '101', { 1: ['A'] });
+            // Simulate soft camera blur + bottom shadow like a handheld phone photo
+            const blurred = await sharp(Buffer.from(svg))
+                .blur(1.4)
+                .modulate({ brightness: 0.85 })
+                .jpeg({ quality: 82 })
+                .toBuffer();
+            const result = await omrEngineService.processScan(blurred);
+            assert.equal(result.recognition_payload.summary.multiple_count, 0);
+            assert.equal(result.recognition_payload.summary.blank_count, 39);
+            assert.deepEqual(result.recognition_payload.detected_answers[0].detected_options, ['A']);
+        });
+
         test('rejects missing corner markers instead of reporting 40 confident blanks', async () => {
             const input = await sharp(syntheticImageBuffer)
                 .composite([{ input: { create: { width: 150, height: 150, channels: 3, background: 'white' } }, top: 0, left: 0 }])

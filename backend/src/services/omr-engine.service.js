@@ -158,27 +158,25 @@ class OmrEngineService {
         // bubble alignment and fill measurement while keeping corner detection on rawBuffer.
         const readBuffer = isBlurryCamera
             ? await sharp(rawBuffer, { raw: { width: W, height: H, channels: 1 } })
-                .sharpen({ sigma: 1.8, m1: 0.4, m2: 2.0 })
+                .sharpen({ sigma: 1.2, m1: 0.25, m2: 1.2 })
                 .greyscale()
                 .raw()
                 .toBuffer()
             : rawBuffer;
 
         const minRingScore = isBlurryCamera ? 0.04 : 0.10;
-        const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.115) : bubbleCfg.fill_threshold;
-        const digitFillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.14) : bubbleCfg.fill_threshold;
-        const ambLow = isBlurryCamera ? Math.min(bubbleCfg.ambiguous_low, 0.082) : bubbleCfg.ambiguous_low;
-        const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.055) : bubbleCfg.min_delta;
+        const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.155) : bubbleCfg.fill_threshold;
+        const digitFillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.155) : bubbleCfg.fill_threshold;
+        const ambLow = isBlurryCamera ? Math.max(bubbleCfg.ambiguous_low, 0.10) : bubbleCfg.ambiguous_low;
+        const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.075) : bubbleCfg.min_delta;
         const ambMinDelta = isBlurryCamera
-            ? Math.min(bubbleCfg.ambiguous_min_delta ?? 0.06, 0.030)
+            ? Math.min(bubbleCfg.ambiguous_min_delta ?? 0.06, 0.045)
             : (bubbleCfg.ambiguous_min_delta ?? 0.06);
 
         const readGrid = (grid, xs) => {
             const isDigitGrid = Boolean(grid.digits);
             const radiusPt = isDigitGrid ? bubbleCfg.digit_radius_pt : bubbleCfg.radius_pt;
-            const fillOpts = isBlurryCamera && !isDigitGrid
-                ? { lowPct: 0.17, highPct: 0.57 }
-                : { lowPct: 0.25, highPct: 0.65 };
+            const fillOpts = { lowPct: 0.25, highPct: 0.65 };
             const middle = grid.y + grid.height / 2;
             const midX = xs[Math.floor(xs.length / 2)];
             const radius = project(midX + radiusPt / template.page.width_pt, middle).x - project(midX, middle).x;
@@ -275,11 +273,12 @@ class OmrEngineService {
                     : candidateChoices;
 
                 // Detect two bubbles both clearly shaded above the remaining blank bubbles
-                // (even when one or both are lightly shaded below fillThreshold).
+                // (even when one or both are lightly shaded below fillThreshold), while
+                // ignoring printed B/D glyph ink differences on empty rows.
                 const hasDualMarks = numChoices >= 4
-                    && runnerUpDarkness >= ambLow
-                    && (runnerUpDarkness - thirdDarkness) >= 0.035
-                    && (runnerUpDarkness - minDarkness) >= 0.060;
+                    && runnerUpDarkness >= Math.max(ambLow, 0.12)
+                    && (runnerUpDarkness - thirdDarkness) >= 0.05
+                    && (runnerUpDarkness - minDarkness) >= 0.08;
 
                 let detectionStatus = 'BLANK';
                 let detectedOptions = [];
