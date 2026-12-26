@@ -418,7 +418,7 @@ export function RootQuestionPickerModal({
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <Tooltip content={q.content}>
-                        <p className="line-clamp-2 text-xs leading-relaxed text-text-primary">
+                        <p className="truncate text-xs leading-relaxed text-text-primary">
                           {q.content}
                         </p>
                       </Tooltip>
@@ -431,9 +431,11 @@ export function RootQuestionPickerModal({
                             q.difficulty_level}
                         </Badge>
                         {q.topic_tag ? (
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
-                            #{q.topic_tag}
-                          </span>
+                          <Tooltip content={`#${q.topic_tag}`}>
+                            <span className="inline-block max-w-[180px] truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
+                              #{q.topic_tag}
+                            </span>
+                          </Tooltip>
                         ) : null}
                         {alreadyInRoot ? (
                           <span className="text-[11px] font-semibold text-semantic-success">

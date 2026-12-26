@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
 import {
   Circle,
@@ -156,22 +157,23 @@ export function OmrImageViewer({
     <div
       ref={containerRef}
       className={cn(
-        'relative flex flex-col rounded-lg border border-surface-border bg-slate-900 text-white overflow-hidden shadow-sm',
+        'relative flex flex-col overflow-hidden rounded-xl border border-surface-border bg-surface-card text-text-primary shadow-sm',
         isFullscreen ? 'h-dvh w-screen rounded-none' : 'min-h-[500px] h-[640px]',
         className
       )}
     >
       {/* Viewer toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/80 px-3 py-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border bg-surface-muted/60 px-3 py-2 text-xs">
         <div className="flex min-w-0 flex-1 basis-56 items-center gap-2">
-          <span title={title} className="truncate font-medium text-slate-300">
-            {title}
-          </span>
-          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px] tabular-nums text-slate-400">
+          <TruncatedText
+            text={title}
+            className="min-w-0 font-medium text-text-primary"
+          />
+          <span className="shrink-0 rounded border border-surface-border bg-surface-card px-1.5 py-0.5 text-[12px] tabular-nums text-text-secondary">
             {Math.round(scale * 100)}%
           </span>
           {rotation > 0 ? (
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[12px] text-slate-400">
+            <span className="shrink-0 rounded border border-surface-border bg-surface-card px-1.5 py-0.5 text-[12px] tabular-nums text-text-secondary">
               {rotation}°
             </span>
           ) : null}
@@ -185,7 +187,7 @@ export function OmrImageViewer({
             onClick={handleZoomIn}
             aria-label="Phóng to ảnh"
             title="Phóng to"
-            className="h-10 w-10 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-9 w-9 p-0 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
           >
             <ZoomIn className="size-5" />
           </Button>
@@ -196,7 +198,7 @@ export function OmrImageViewer({
             onClick={handleZoomOut}
             aria-label="Thu nhỏ ảnh"
             title="Thu nhỏ"
-            className="h-10 w-10 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-9 w-9 p-0 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
           >
             <ZoomOut className="size-5" />
           </Button>
@@ -207,7 +209,7 @@ export function OmrImageViewer({
             onClick={handleRotate}
             aria-label="Xoay 90 độ"
             title="Xoay 90°"
-            className="h-10 w-10 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-9 w-9 p-0 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
           >
             <RotateCw className="size-5" />
           </Button>
@@ -218,7 +220,7 @@ export function OmrImageViewer({
             onClick={handleReset}
             aria-label="Đặt lại góc nhìn"
             title="Về ban đầu"
-            className="h-10 w-10 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-9 w-9 p-0 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
           >
             <RefreshCw className="size-5" />
           </Button>
@@ -229,7 +231,7 @@ export function OmrImageViewer({
             onClick={toggleFullscreen}
             aria-label={isFullscreen ? 'Thu nhỏ cửa sổ' : 'Toàn màn hình'}
             title={isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
-            className="h-10 w-10 p-0 text-slate-300 hover:bg-slate-800 hover:text-white"
+            className="h-9 w-9 p-0 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
           >
             {isFullscreen ? (
               <Minimize2 className="size-5" />
@@ -243,7 +245,7 @@ export function OmrImageViewer({
       {/* Main Image Viewport */}
       <div
         className={cn(
-          'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-slate-950 p-3 select-none [container-type:size]',
+          'relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-surface-muted/40 p-3 select-none [container-type:size] dark:bg-surface-input',
           scale > 1 ? 'touch-none cursor-grab active:cursor-grabbing' : 'cursor-default'
         )}
         onPointerDown={handlePointerDown}
@@ -251,7 +253,7 @@ export function OmrImageViewer({
         onLostPointerCapture={() => setIsDragging(false)}
       >
         {failedUrl === resolvedUrl ? (
-          <div className="text-center text-rose-400 text-xs max-w-sm">
+          <div className="max-w-sm text-center text-xs text-semantic-error">
             Không thể tải ảnh bài thi. Vui lòng kiểm tra lại quyền truy cập hoặc thử tải lại trang.
           </div>
         ) : (
@@ -277,11 +279,11 @@ export function OmrImageViewer({
       </div>
 
       {loaded ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-slate-800 bg-slate-950 px-3 py-1 text-xs text-slate-200">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-surface-border bg-surface-muted/60 px-3 py-1 text-xs text-text-primary">
           {marks?.length ? (
             <>
               {showMarks ? (
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1 text-text-secondary">
                   {Object.values(MARK_STYLES).map(({ label, icon: Icon, color }) => (
                     <span key={label} className="inline-flex items-center gap-1">
                       <Icon aria-hidden="true" className={cn('size-3.5', color)} strokeWidth={3} />
@@ -289,21 +291,21 @@ export function OmrImageViewer({
                     </span>
                   ))}
                 </div>
-              ) : <span>Ảnh gốc</span>}
+              ) : <span className="text-text-secondary">Ảnh gốc</span>}
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 title="Dấu nhận dạng theo ảnh gốc, trước khi sửa tay"
                 onClick={() => setShowMarks((shown) => !shown)}
-                className="min-h-10 gap-1 px-1.5 text-slate-200 hover:bg-slate-800 hover:text-white"
+                className="min-h-9 gap-1 px-2 text-text-secondary hover:bg-surface-card hover:text-text-primary dark:hover:bg-surface-muted"
               >
                 {showMarks ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 {showMarks ? 'Ẩn dấu' : 'Hiện dấu'}
               </Button>
             </>
           ) : (
-            <span className="py-2 text-slate-300">
+            <span className="py-2 text-text-secondary">
               {marks ? 'Không có ô tô được nhận dạng.' : 'Phiếu này chưa có tọa độ ô tô.'}
             </span>
           )}

@@ -19,6 +19,7 @@ import {
 } from '../../../components/ui/select';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { ExamPaginationFooter } from '../../exams/components/ExamPaginationFooter';
 import type { ExamRecord } from '../../exams/types';
 import { getExamResultsApi, getExamStatisticsApi } from '../results.api';
@@ -391,14 +392,14 @@ export function ExamResultsTab({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+            <table className="w-full min-w-[640px] table-fixed border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
-                  <th className="px-4 py-3">MSSV</th>
+                  <th className="w-36 px-4 py-3 whitespace-nowrap">MSSV</th>
                   <th className="px-4 py-3">Họ và tên</th>
-                  <th className="px-4 py-3">Trạng thái bài làm</th>
-                  <th className="px-4 py-3 text-right">Điểm số</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                  <th className="w-44 px-4 py-3 whitespace-nowrap">Trạng thái bài làm</th>
+                  <th className="w-32 px-4 py-3 text-right whitespace-nowrap">Điểm số</th>
+                  <th className="w-40 px-4 py-3 text-right whitespace-nowrap">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
@@ -408,9 +409,11 @@ export function ExamResultsTab({
                     className="transition-colors hover:bg-surface-muted/40"
                   >
                     <td className="px-4 py-3 font-mono font-semibold tabular-nums text-text-primary">
-                      {row.student_code}
+                      <TruncatedText as="p" text={row.student_code} />
                     </td>
-                    <td className="px-4 py-3 font-medium text-text-primary">{row.full_name}</td>
+                    <td className="px-4 py-3 font-medium text-text-primary">
+                      <TruncatedText as="p" text={row.full_name} />
+                    </td>
                     <td className="px-4 py-3">
                       <ParticipantResultStatusBadge status={row.status} />
                     </td>

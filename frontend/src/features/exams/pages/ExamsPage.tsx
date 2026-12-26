@@ -419,18 +419,24 @@ export function ExamsPage() {
               <div key={exam.id} className="space-y-2.5 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1 space-y-1">
-                    <Link
-                      to={`/exams/${exam.id}`}
-                      className="line-clamp-2 break-words text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline dark:hover:text-brand-300"
-                    >
-                      {exam.name}
-                    </Link>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-text-secondary">
-                      <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-text-primary">
-                        {exam.code}
-                      </span>
+                    <Tooltip content={exam.name}>
+                      <Link
+                        to={`/exams/${exam.id}`}
+                        className="block w-fit max-w-full truncate text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline dark:hover:text-brand-300"
+                      >
+                        {exam.name}
+                      </Link>
+                    </Tooltip>
+                    <div className="flex min-w-0 items-center gap-1.5 text-[12px] text-text-secondary">
+                      <Tooltip content={exam.code}>
+                        <span className="max-w-full shrink-0 truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-text-primary">
+                          {exam.code}
+                        </span>
+                      </Tooltip>
                       {exam.subjects ? (
-                        <span className="truncate">{exam.subjects.name}</span>
+                        <Tooltip content={exam.subjects.name}>
+                          <span className="min-w-0 truncate">{exam.subjects.name}</span>
+                        </Tooltip>
                       ) : null}
                     </div>
                   </div>
@@ -578,15 +584,17 @@ export function ExamsPage() {
                         <Tooltip content={exam.name}>
                           <Link
                             to={`/exams/${exam.id}`}
-                            className="line-clamp-2 break-words text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
+                            className="block w-fit max-w-full truncate text-sm font-semibold text-text-primary hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 dark:hover:text-brand-300"
                           >
                             {exam.name}
                           </Link>
                         </Tooltip>
-                        <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-text-primary">
-                            {exam.code}
-                          </span>
+                        <div className="flex min-w-0 items-center gap-2 text-[12px] text-text-secondary">
+                          <Tooltip content={exam.code}>
+                            <span className="inline-block max-w-full truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-text-primary">
+                              {exam.code}
+                            </span>
+                          </Tooltip>
                         </div>
                       </div>
                     </td>
@@ -595,13 +603,15 @@ export function ExamsPage() {
                       {exam.subjects ? (
                         <div className="space-y-0.5 min-w-0">
                           <Tooltip content={exam.subjects.name}>
-                            <p className="line-clamp-2 break-words font-medium text-text-primary">
+                            <p className="truncate font-medium text-text-primary">
                               {exam.subjects.name}
                             </p>
                           </Tooltip>
-                          <p className="truncate font-mono text-[12px] text-text-secondary">
-                            {exam.subjects.code}
-                          </p>
+                          <Tooltip content={exam.subjects.code}>
+                            <p className="truncate font-mono text-[12px] text-text-secondary">
+                              {exam.subjects.code}
+                            </p>
+                          </Tooltip>
                         </div>
                       ) : (
                         <span className="text-text-muted">Chưa rõ môn</span>
@@ -625,13 +635,13 @@ export function ExamsPage() {
 
                     <td className="px-3 py-3 align-top text-[12px] tabular-nums text-text-secondary">
                       <div className="space-y-0.5">
-                        <p>
+                        <p className="whitespace-nowrap">
                           Mở:{' '}
                           <span className="font-medium text-text-primary">
                             {formatExamDateTime(exam.opens_at)}
                           </span>
                         </p>
-                        <p>
+                        <p className="whitespace-nowrap">
                           Đóng:{' '}
                           <span className="font-medium text-text-primary">
                             {formatExamDateTime(exam.closes_at)}

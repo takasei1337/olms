@@ -276,7 +276,7 @@ export function QuestionPreview({
           <div className="space-y-3">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="rounded border border-surface-border bg-surface-canvas p-2 text-xs">
-                <span className="font-bold text-brand-600">Cột A:</span>
+                <span className="font-bold text-brand-600 dark:text-brand-300">Cột A:</span>
                 <ul className="mt-1 space-y-1">
                   {answerSpec.left_items.map((it, i) => (
                     <li key={it.id}>

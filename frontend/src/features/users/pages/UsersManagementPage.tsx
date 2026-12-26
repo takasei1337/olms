@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PaginationFooter } from '@/components/ui/PaginationFooter';
 import { SearchInput } from '@/components/ui/SearchInput';
-import { Tooltip } from '@/components/ui/Tooltip';
+import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
 import {
   Select,
   SelectContent,
@@ -569,12 +569,13 @@ export function UsersManagementPage() {
                             role="cell"
                             className="col-span-2 sm:col-span-6 lg:table-cell lg:w-[28%] lg:max-w-[300px] lg:px-4 lg:py-3.5 lg:align-middle"
                           >
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="break-words font-semibold text-text-primary">
-                                {row.full_name}
-                              </span>
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              <TruncatedText
+                                text={row.full_name}
+                                className="min-w-0 font-semibold text-text-primary"
+                              />
                               {isSelf ? (
-                                <span className="inline-flex items-center rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[12px] font-semibold text-brand-700 dark:text-brand-200">
+                                <span className="inline-flex shrink-0 items-center rounded border border-brand-500/30 bg-semantic-info-bg px-1.5 py-0.5 text-[12px] font-semibold text-brand-700 dark:text-brand-200">
                                   Bạn
                                 </span>
                               ) : null}

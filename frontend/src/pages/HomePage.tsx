@@ -5,6 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { UserRole } from '@/features/auth/types';
 import { ExamStatusBadge } from '@/features/exams/components/ExamStatusBadge';
@@ -88,8 +89,12 @@ function ExamOverview({ student }: { student: boolean }) {
                   to={student ? '/my-exams?q=' + encodeURIComponent(exam.code) : '/exams/' + exam.id}
                   className="group flex flex-col items-start gap-2 rounded-lg px-5 py-4 hover:bg-surface-muted sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <p className="break-words text-sm font-semibold group-hover:underline">{exam.name}</p>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <TruncatedText
+                      as="p"
+                      text={exam.name}
+                      className="text-sm font-semibold group-hover:underline"
+                    />
                     <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-text-secondary">
                       <span>{exam.status === 'IN_PROGRESS'
                         ? 'Đóng lúc ' + formatExamDateTime(exam.closes_at)
@@ -140,8 +145,11 @@ export function HomePage() {
             <dl className="space-y-3 text-xs text-text-secondary">
               <div>
                 <dt>Tên đăng nhập</dt>
-                <dd className="mt-1 flex items-center justify-between gap-2">
-                  <span title={user.username} className="truncate font-mono text-text-primary">{user.username}</span>
+                <dd className="mt-1 flex min-w-0 items-center justify-between gap-2">
+                  <TruncatedText
+                    text={user.username}
+                    className="min-w-0 font-mono text-text-primary"
+                  />
                   <CopyButton value={user.username} ariaLabel="Sao chép tên đăng nhập" />
                 </dd>
               </div>

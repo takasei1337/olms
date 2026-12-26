@@ -956,7 +956,7 @@ export function ExamGenerateTab({
                           ) : null}
                         </div>
                         <Tooltip content={pq.content}>
-                          <p className="line-clamp-2 leading-relaxed text-text-primary">
+                          <p className="truncate leading-relaxed text-text-primary">
                             {pq.content}
                           </p>
                         </Tooltip>

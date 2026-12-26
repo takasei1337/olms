@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TechnicalDetails } from '@/components/ui/TechnicalDetails';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { ApiError } from '../../../api/client';
 import { ExamPaginationFooter } from '../../exams/components/ExamPaginationFooter';
 import {
@@ -350,20 +351,23 @@ export function StudentExamsPage() {
                   key={exam.id}
                   className="flex flex-col justify-between rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-md border border-surface-border bg-surface-panel px-2 py-0.5 font-mono text-xs font-semibold text-text-primary">
-                        {exam.code}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <TruncatedText
+                        text={exam.code}
+                        className="inline-block max-w-full rounded-md border border-surface-border bg-surface-panel px-2 py-0.5 font-mono text-xs font-semibold text-text-primary"
+                      />
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                         <DeliveryModeBadge mode={exam.delivery_mode} />
                         <ExamStatusBadge status={exam.status} />
                       </div>
                     </div>
 
-                    <h2 className="mt-3 font-display text-lg font-bold leading-snug text-text-primary">
-                      {exam.name}
-                    </h2>
+                    <TruncatedText
+                      as="h2"
+                      text={exam.name}
+                      className="mt-3 font-display text-lg font-bold leading-snug text-text-primary"
+                    />
 
                     <div className="mt-4 space-y-2 text-xs text-text-secondary">
                       <div className="flex items-center gap-2">

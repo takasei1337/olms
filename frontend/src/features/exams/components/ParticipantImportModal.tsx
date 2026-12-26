@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
 import { ApiError } from '../../../api/client';
 import { AccessibleModal } from '../../../components/ui/AccessibleModal';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
@@ -282,19 +283,19 @@ export function ParticipantImportModal({
             </div>
 
             <div className="max-h-64 overflow-auto rounded-lg border border-surface-border">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[560px] table-fixed text-left text-xs">
                 <thead className="sticky top-0 border-b border-surface-border bg-surface-muted text-[12px] font-semibold text-text-secondary">
                   <tr>
-                    <th scope="col" className="w-28 px-3 py-2">
+                    <th scope="col" className="w-28 px-3 py-2 whitespace-nowrap">
                       MSSV
                     </th>
-                    <th scope="col" className="min-w-[150px] px-3 py-2">
+                    <th scope="col" className="px-3 py-2">
                       Họ và tên
                     </th>
-                    <th scope="col" className="min-w-[140px] px-3 py-2">
+                    <th scope="col" className="w-40 px-3 py-2 whitespace-nowrap">
                       Tài khoản
                     </th>
-                    <th scope="col" className="w-36 px-3 py-2">
+                    <th scope="col" className="w-36 px-3 py-2 whitespace-nowrap">
                       Mật khẩu
                     </th>
                   </tr>
@@ -303,15 +304,15 @@ export function ParticipantImportModal({
                   {(commitResult.issued_credentials || []).map((cred) => (
                     <tr key={`${cred.student_code}-${cred.username}`}>
                       <td className="px-3 py-2 font-mono text-xs font-medium text-text-primary">
-                        {cred.student_code}
+                        <TruncatedText as="p" text={cred.student_code} />
                       </td>
                       <td className="px-3 py-2 text-xs text-text-primary">
-                        {cred.full_name}
+                        <TruncatedText as="p" text={cred.full_name} />
                       </td>
                       <td className="px-3 py-2 font-mono text-xs text-text-primary">
-                        {cred.username}
+                        <TruncatedText as="p" text={cred.username} />
                       </td>
-                      <td className="px-3 py-2 font-mono text-xs font-semibold text-brand-700">
+                      <td className="px-3 py-2 font-mono text-xs font-semibold text-brand-700 dark:text-brand-300 whitespace-nowrap">
                         {cred.initial_password}
                       </td>
                     </tr>
@@ -451,11 +452,19 @@ export function ParticipantImportModal({
                 >
                   Chọn tệp
                 </label>
-                <span className="max-w-[260px] truncate text-xs text-text-secondary">
-                  {selectedFile
-                    ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
-                    : 'Chưa chọn tệp nào'}
-                </span>
+                <Tooltip
+                  content={
+                    selectedFile
+                      ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
+                      : undefined
+                  }
+                >
+                  <span className="max-w-[260px] truncate text-xs text-text-secondary">
+                    {selectedFile
+                      ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
+                      : 'Chưa chọn tệp nào'}
+                  </span>
+                </Tooltip>
               </div>
             </div>
 
@@ -514,22 +523,22 @@ export function ParticipantImportModal({
 
             {/* Rows preview */}
             <div className="max-h-64 overflow-auto rounded-lg border border-surface-border">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[600px] table-fixed text-left text-xs">
                 <thead className="sticky top-0 border-b border-surface-border bg-surface-muted text-[12px] font-semibold text-text-secondary">
                   <tr>
-                    <th scope="col" className="w-16 px-3 py-2">
+                    <th scope="col" className="w-16 px-3 py-2 whitespace-nowrap">
                       Dòng
                     </th>
-                    <th scope="col" className="w-32 px-3 py-2">
+                    <th scope="col" className="w-32 px-3 py-2 whitespace-nowrap">
                       MSSV
                     </th>
-                    <th scope="col" className="min-w-[160px] px-3 py-2">
+                    <th scope="col" className="w-44 px-3 py-2 whitespace-nowrap">
                       Họ và tên
                     </th>
-                    <th scope="col" className="w-28 px-3 py-2">
+                    <th scope="col" className="w-24 px-3 py-2 whitespace-nowrap">
                       Kết quả
                     </th>
-                    <th scope="col" className="min-w-[180px] px-3 py-2">
+                    <th scope="col" className="px-3 py-2">
                       Ghi chú
                     </th>
                   </tr>
@@ -541,12 +550,12 @@ export function ParticipantImportModal({
                         #{row.row_no}
                       </td>
                       <td className="px-3 py-2 font-mono text-xs font-medium text-text-primary">
-                        {row.student_code || '—'}
+                        <TruncatedText as="p" text={row.student_code || '—'} />
                       </td>
                       <td className="px-3 py-2 text-xs text-text-primary">
-                        {row.full_name || '—'}
+                        <TruncatedText as="p" text={row.full_name || '—'} />
                       </td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 whitespace-nowrap">
                         {row.valid ? (
                           <Badge variant="outline" className="text-[11px] text-semantic-success border-semantic-success/40">
                             Hợp lệ
@@ -558,7 +567,7 @@ export function ParticipantImportModal({
                         )}
                       </td>
                       <td className="px-3 py-2 text-[12px] text-text-secondary">
-                        {row.warning || 'Sẵn sàng ghi danh'}
+                        <TruncatedText as="p" text={row.warning || 'Sẵn sàng ghi danh'} />
                       </td>
                     </tr>
                   ))}

@@ -23,8 +23,11 @@ module.exports = {
         },
         surface: {
           canvas: 'var(--olms-surface-canvas)',
+          sidebar: 'var(--olms-surface-sidebar)',
           card: 'var(--olms-surface-card)',
           panel: 'var(--olms-surface-card)',
+          input: 'var(--olms-surface-input)',
+          popover: 'var(--olms-surface-popover)',
           overlay: 'var(--olms-surface-overlay)',
           muted: 'var(--olms-surface-muted)',
           border: 'var(--olms-surface-border)',

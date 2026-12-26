@@ -380,7 +380,7 @@ export function ExamOmrScansTab({
                             <div className="flex items-center gap-1.5 font-semibold text-text-primary tabular-nums">
                               <span>{scan.observed_student_code || participant?.student_code || '(Chưa rõ SBD)'}</span>
                               {scan.observed_student_code && participant?.student_code && scan.observed_student_code !== participant.student_code ? (
-                                <span className="text-[11px] text-amber-600 font-normal">
+                                <span className="text-[11px] text-amber-600 dark:text-amber-300 font-normal">
                                   (Khác: {participant.student_code})
                                 </span>
                               ) : null}
@@ -408,7 +408,7 @@ export function ExamOmrScansTab({
                               {resolvedVariantCode ? `Mã ${resolvedVariantCode}` : scan.observed_variant_code ? `Mã ${scan.observed_variant_code}` : '(Chưa rõ)'}
                             </div>
                             {scan.observed_variant_code && resolvedVariantCode && scan.observed_variant_code !== resolvedVariantCode ? (
-                              <div className="text-[11px] text-amber-600">
+                              <div className="text-[11px] text-amber-600 dark:text-amber-300">
                                 Quét: {scan.observed_variant_code}
                               </div>
                             ) : null}
@@ -462,7 +462,7 @@ export function ExamOmrScansTab({
                                   onSelect={() => setResolveTargetScan(scan)}
                                   className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
                                 >
-                                  <Link2 aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                                  <Link2 aria-hidden="true" className="size-4 shrink-0 text-brand dark:text-brand-300" />
                                   <span>Liên kết</span>
                                 </DropdownMenuItem>
                               ) : null}
@@ -471,7 +471,7 @@ export function ExamOmrScansTab({
                                 className="cursor-pointer gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-text-primary focus:bg-surface-muted focus:text-text-primary"
                               >
                                 <Link to={`/exams/${exam.id}/omr/scans/${scan.id}`}>
-                                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand" />
+                                  <ArrowRight aria-hidden="true" className="size-4 shrink-0 text-brand dark:text-brand-300" />
                                   <span>Kiểm tra chi tiết</span>
                                 </Link>
                               </DropdownMenuItem>

@@ -110,7 +110,7 @@ export function QuestionVersionsModal({
             >
               <div className="flex items-center justify-between border-b border-surface-border pb-2">
                 <div className="flex items-center gap-2">
-                  <History aria-hidden="true" className="size-5 text-brand-600" />
+                  <History aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-400" />
                   <span className="font-bold text-text-primary">
                     Phiên bản #{v.version_no}
                   </span>

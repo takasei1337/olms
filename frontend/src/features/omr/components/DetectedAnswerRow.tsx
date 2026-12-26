@@ -42,9 +42,10 @@ export function DetectedAnswerRow({
       ? answer.detected_options.join(', ')
       : 'Bỏ trống';
 
-  const isMultiple = (answer.detected_options || []).length > 1;
-  const isBlank = (answer.detected_options || []).length === 0;
+  const isMultiple = answer.detection_status === 'MULTIPLE' || (answer.detected_options || []).length > 1;
+  const isAmbiguous = answer.detection_status === 'AMBIGUOUS';
   const isLowConfidence = (answer.confidence ?? 1) < 0.7;
+  const needsAttention = isMultiple || isAmbiguous || isLowConfidence;
 
   const handleStartEdit = () => {
     setSelectedValue(
@@ -84,12 +85,12 @@ export function DetectedAnswerRow({
   return (
     <div
       className={cn(
-        'group flex flex-col gap-2 rounded-lg border p-3 text-xs transition-colors',
+        'group flex flex-col gap-2 rounded-lg border px-3 py-2 text-xs transition-colors',
         isEditing
           ? 'border-brand bg-brand-50/20 dark:bg-brand-950/20'
           : answer.manually_corrected
           ? 'border-teal-200 bg-teal-50/30 dark:border-teal-900/40 dark:bg-teal-950/20'
-          : isMultiple || isBlank || isLowConfidence
+          : needsAttention
           ? 'border-amber-200 bg-amber-50/30 dark:border-amber-900/40 dark:bg-amber-950/20'
           : 'border-surface-border bg-surface hover:bg-surface-muted/30'
       )}
@@ -109,7 +110,7 @@ export function DetectedAnswerRow({
                 : 'bg-brand text-white dark:bg-brand dark:text-white'
             )}
           >
-            {displayChoice}
+            {displayChoice === 'Bỏ trống' && answer.detection_status === 'BLANK' ? '—' : displayChoice}
           </span>
 
           <OmrDetectionBadge status={answer.detection_status} />
@@ -139,7 +140,7 @@ export function DetectedAnswerRow({
             variant="ghost"
             size="sm"
             onClick={handleStartEdit}
-            className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-medium text-text-secondary hover:text-brand"
+            className="h-7 gap-1 px-2 text-[12px] font-medium text-text-secondary hover:text-brand dark:hover:text-brand-300"
             title="Chỉnh sửa nhận dạng câu hỏi này"
           >
             <Edit2 className="size-3" />

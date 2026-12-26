@@ -7,6 +7,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { CopyButton } from '@/components/ui/CopyButton';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
@@ -123,11 +124,11 @@ export function ExamDetailHeader(props: ExamDetailHeaderProps) {
   return (
     <header className="space-y-2 sm:space-y-3">
       <div className="flex items-center gap-2 text-xs text-text-secondary">
-        <Link to="/exams" className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded font-medium hover:text-brand-600">
+        <Link to="/exams" className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded font-medium hover:text-brand-600 dark:hover:text-brand-300">
           <ArrowLeft aria-hidden="true" className="size-4" /> Kỳ thi
         </Link>
         <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="truncate font-medium" title={exam.code}>{exam.code}</span>
+        <TruncatedText text={exam.code} className="min-w-0 font-medium" />
         <CopyButton value={exam.code} ariaLabel="Sao chép mã kỳ thi" className="min-h-8 border-0 bg-transparent hover:bg-surface-card [&_svg]:size-4" />
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

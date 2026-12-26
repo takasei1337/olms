@@ -464,7 +464,7 @@ export function ExamFormModal({
 
               {templateFetchStatus === 'loading' ? (
                 <div className="flex items-center gap-2 rounded-lg border border-surface-border bg-surface-muted/30 p-3 text-xs text-text-secondary">
-                  <Loader2 aria-hidden="true" className="size-6 animate-spin text-brand-600" />
+                  <Loader2 aria-hidden="true" className="size-6 animate-spin text-brand-600 dark:text-brand-400" />
                   <span>Đang tải mẫu phiếu…</span>
                 </div>
               ) : templateFetchStatus === 'error' ? (

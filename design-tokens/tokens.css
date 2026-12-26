@@ -93,10 +93,15 @@
 
   --olms-surface-bg: var(--olms-color-slate-50);
   --olms-surface-canvas: var(--olms-surface-bg);
+  --olms-surface-sidebar: #ffffff;
   --olms-surface-card: #ffffff;
+  --olms-surface-input: #ffffff;
+  --olms-surface-popover: #ffffff;
   --olms-surface-overlay: rgba(15, 23, 42, 0.6);
   --olms-surface-muted: var(--olms-color-slate-100);
   --olms-surface-border: var(--olms-color-slate-200);
+  --olms-input-border: var(--olms-color-slate-300);
+  --olms-focus-ring: var(--olms-brand-600);
 
   --olms-text-primary: var(--olms-color-slate-900);
   --olms-text-secondary: var(--olms-color-slate-600);
@@ -162,35 +167,66 @@
   --olms-omr-ambiguous-glow: 0 0 8px rgba(245, 158, 11, 0.6);
 }
 
-/* Dark Mode Tokens */
+/* Dark Mode Tokens — calibrated 4-step elevation & WCAG AA/AAA contrast */
 .dark {
-  --olms-surface-bg: #0f172a;
+  --olms-surface-bg: #0d1321;
   --olms-surface-canvas: var(--olms-surface-bg);
-  --olms-surface-card: #1e293b;
-  --olms-surface-overlay: rgba(2, 6, 23, 0.75);
-  --olms-surface-muted: #334155;
-  --olms-surface-border: #334155;
+  --olms-surface-sidebar: #090d16;
+  --olms-surface-card: #151e30;
+  --olms-surface-input: #0f1726;
+  --olms-surface-popover: #1c273e;
+  --olms-surface-overlay: rgba(5, 9, 18, 0.78);
+  --olms-surface-muted: #1c273d;
+  --olms-surface-border: #2a3752;
+  --olms-input-border: #364766;
+  --olms-focus-ring: var(--olms-color-blue-400);
 
-  --olms-text-primary: #f8fafc;
-  --olms-text-secondary: #cbd5e1;
-  --olms-text-muted: var(--olms-color-slate-300);
+  --olms-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --olms-shadow-md: 0 6px 16px -2px rgb(0 0 0 / 0.45), 0 2px 6px -2px rgb(0 0 0 / 0.35);
+  --olms-shadow-lg: 0 14px 28px -4px rgb(0 0 0 / 0.55), 0 4px 10px -4px rgb(0 0 0 / 0.4);
+  --olms-shadow-exam-focus: 0 0 0 3px rgba(96, 165, 250, 0.32);
+
+  --olms-text-primary: #ecf1f8;
+  --olms-text-secondary: #a7b6cc;
+  --olms-text-muted: #8496b2;
   --olms-text-tertiary: var(--olms-text-muted);
-  --olms-text-inverse: #0f172a;
+  --olms-text-inverse: #0d1321;
 
   --olms-semantic-success: #6ee7b7;
   --olms-semantic-warning: #fcd34d;
   --olms-semantic-error: #fda4af;
-  --olms-semantic-info: var(--olms-color-blue-300);
-  --olms-semantic-success-bg: rgba(5, 150, 105, 0.15);
-  --olms-semantic-warning-bg: rgba(217, 119, 6, 0.15);
-  --olms-semantic-error-bg: rgba(225, 29, 72, 0.15);
-  --olms-semantic-info-bg: rgba(37, 99, 235, 0.15);
+  --olms-semantic-info: #93c5fd;
+  --olms-semantic-success-bg: rgba(16, 185, 129, 0.14);
+  --olms-semantic-warning-bg: rgba(245, 158, 11, 0.14);
+  --olms-semantic-error-bg: rgba(244, 63, 94, 0.15);
+  --olms-semantic-info-bg: rgba(59, 130, 246, 0.16);
 
-  --olms-exam-status-unanswered: var(--olms-color-slate-600);
+  --olms-exam-status-saved: #34d399;
+  --olms-exam-status-saving: #fbbf24;
+  --olms-exam-status-unanswered: #475569;
+  --olms-exam-status-flagged: #c4b5fd;
 
-  --olms-diff-easy-bg: rgba(5, 150, 105, 0.15);
-  --olms-diff-medium-bg: rgba(217, 119, 6, 0.15);
-  --olms-diff-hard-bg: rgba(225, 29, 72, 0.15);
+  --olms-answer-unanswered: #475569;
+  --olms-answer-answered: #60a5fa;
+  --olms-answer-flagged: #c4b5fd;
+  --olms-answer-confirmed: #34d399;
 
-  --olms-ai-similarity-badge-bg: rgba(217, 119, 6, 0.15);
+  --olms-diff-easy: #6ee7b7;
+  --olms-diff-easy-bg: rgba(16, 185, 129, 0.14);
+  --olms-diff-medium: #fcd34d;
+  --olms-diff-medium-bg: rgba(245, 158, 11, 0.14);
+  --olms-diff-hard: #fda4af;
+  --olms-diff-hard-bg: rgba(244, 63, 94, 0.15);
+
+  --olms-ai-pending: #94a3b8;
+  --olms-ai-checked: #34d399;
+  --olms-ai-duplicate: #fbbf24;
+  --olms-ai-overridden: #c4b5fd;
+  --olms-ai-similarity-badge: #fcd34d;
+  --olms-ai-similarity-badge-bg: rgba(245, 158, 11, 0.14);
+  --olms-ai-override-notice: #c4b5fd;
+
+  --olms-omr-valid: #34d399;
+  --olms-omr-ambiguous: #fbbf24;
+  --olms-omr-invalid: #fb7185;
 }

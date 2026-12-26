@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
 import { ExamMatrixRow } from './ExamMatrixRow';
 import {
   Select,
@@ -742,10 +743,10 @@ export function ExamMatrixAndRootTab({
           ) : null}
 
           {showQuickBuilder && isDraft ? (
-            <div className="rounded-lg border border-brand-500/25 bg-brand-50/40 p-3.5">
+            <div className="rounded-lg border border-brand-500/25 bg-semantic-info-bg p-3.5">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-text-primary">
-                  <Wand2 aria-hidden="true" className="size-5 text-brand-600" />
+                  <Wand2 aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-300" />
                   <span>Tạo nhanh ma trận từ ngân hàng hiện có</span>
                 </div>
                 <span className="text-[12px] text-text-secondary">
@@ -1240,23 +1241,23 @@ export function ExamMatrixAndRootTab({
             </div>
           ) : (
             <div role="region" aria-label="Danh sách câu hỏi đề gốc" tabIndex={0} className="overflow-x-auto rounded-lg border border-surface-border">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[680px] table-fixed text-left text-xs">
                 <thead className="border-b border-surface-border bg-surface-muted/50 text-[12px] font-semibold text-text-secondary">
                   <tr>
-                    <th scope="col" className="w-12 px-3 py-2.5">
+                    <th scope="col" className="w-12 px-3 py-2.5 whitespace-nowrap">
                       STT
                     </th>
-                    <th scope="col" className="min-w-[260px] px-3 py-2.5">
+                    <th scope="col" className="px-3 py-2.5">
                       Nội dung câu hỏi
                     </th>
-                    <th scope="col" className="w-56 px-3 py-2.5">
+                    <th scope="col" className="w-56 px-3 py-2.5 whitespace-nowrap">
                       Dạng / Độ khó
                     </th>
-                    <th scope="col" className="w-28 px-3 py-2.5">
+                    <th scope="col" className="w-28 px-3 py-2.5 whitespace-nowrap">
                       Điểm câu
                     </th>
                     {isDraft ? (
-                      <th scope="col" className="w-28 px-3 py-2.5 text-right">
+                      <th scope="col" className="w-32 px-3 py-2.5 text-right whitespace-nowrap">
                         Sắp xếp
                       </th>
                     ) : null}
@@ -1269,11 +1270,17 @@ export function ExamMatrixAndRootTab({
                         {idx + 1}
                       </td>
                       <td className="px-3 py-2.5">
-                        <p className="text-sm leading-relaxed text-text-primary [overflow-wrap:anywhere]">{item.content}</p>
+                        <TruncatedText
+                          as="p"
+                          text={item.content}
+                          className="text-sm text-text-primary"
+                        />
                         {item.topic_tag ? (
-                          <span className="mt-1 inline-block rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
-                            #{item.topic_tag}
-                          </span>
+                          <Tooltip content={`#${item.topic_tag}`}>
+                            <span className="mt-1 inline-block max-w-full truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-text-secondary">
+                              #{item.topic_tag}
+                            </span>
+                          </Tooltip>
                         ) : null}
                       </td>
                       <td className="px-3 py-2.5">

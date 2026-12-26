@@ -499,9 +499,9 @@ describe('OMR Subsystem Frontend - Unit & Component Tests', () => {
 
       expect(screen.getByText(/Cấu hình xuất đề thi & Phiếu trả lời trắc nghiệm/i)).toBeInTheDocument();
       expect(screen.getByText(/2 mã đề thi khả dụng/i)).toBeInTheDocument();
-      expect(screen.getByText(/Đề thi trắc nghiệm \(Booklet\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Phiếu trả lời OMR \(Bubble Sheet\)/i)).toBeInTheDocument();
-      expect(screen.getByText(/Bảng đáp án \(Answer Key\)/i)).toBeInTheDocument();
+      expect(screen.getByText('Đề thi trắc nghiệm')).toBeInTheDocument();
+      expect(screen.getByText('Phiếu trả lời')).toBeInTheDocument();
+      expect(screen.getByText('Bảng đáp án')).toBeInTheDocument();
       expect(screen.getByText(/Mã 101/i)).toBeInTheDocument();
       expect(screen.getByText(/Mã 102/i)).toBeInTheDocument();
     });

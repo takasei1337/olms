@@ -235,7 +235,7 @@ export function ExamPaperTab({
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2">
-                <Printer className="size-6 text-brand" />
+                <Printer className="size-6 text-brand dark:text-brand-400" />
                 <span>Cấu hình xuất đề thi &amp; Phiếu trả lời trắc nghiệm</span>
               </div>
               <Badge variant="outline" className="text-[12px]">
@@ -264,8 +264,8 @@ export function ExamPaperTab({
                   />
                   <div className="space-y-0.5">
                     <span className="font-semibold text-text-primary flex items-center gap-1.5">
-                      <FileText className="size-5 text-brand" />
-                      Đề thi trắc nghiệm (Booklet)
+                      <FileText className="size-5 text-brand dark:text-brand-400" />
+                      Đề thi trắc nghiệm
                     </span>
                     <p className="text-[12px] text-text-secondary">
                       Câu hỏi và lựa chọn theo từng mã đề.
@@ -296,10 +296,10 @@ export function ExamPaperTab({
                   />
                   <div className="space-y-0.5">
                     <span className="font-semibold text-text-primary flex items-center gap-1.5">
-                      <FileSpreadsheet className="size-5 text-teal-600" />
+                      <FileSpreadsheet className="size-5 text-teal-600 dark:text-teal-400" />
                       {templateCode === 'OLMS_MIXED_100'
                         ? 'Phiếu trả lời tổng hợp (5 dạng)'
-                        : 'Phiếu trả lời OMR (Bubble Sheet)'}
+                        : 'Phiếu trả lời'}
                     </span>
                     <p className="text-[12px] text-text-secondary">
                       {isBubbleSheetUnsupported
@@ -329,8 +329,8 @@ export function ExamPaperTab({
                   />
                   <div className="space-y-0.5">
                     <span className="font-semibold text-text-primary flex items-center gap-1.5">
-                      <FileCheck className="size-5 text-indigo-600" />
-                      Bảng đáp án (Answer Key)
+                      <FileCheck className="size-5 text-indigo-600 dark:text-indigo-400" />
+                      Bảng đáp án
                     </span>
                     <p className="text-[12px] text-text-secondary">
                       Đáp án đúng theo từng mã đề.
@@ -359,7 +359,7 @@ export function ExamPaperTab({
                         value="OLMS_STANDARD_40"
                         disabled={hasNonChoiceQuestions}
                       >
-                        OLMS Chuẩn 40 câu (Chỉ A–D · Quét OMR)
+                        OLMS Chuẩn 40 câu (Chỉ ABCD · Quét OMR)
                       </SelectItem>
                       <SelectItem
                         value="OLMS_STANDARD_MULTI"
@@ -383,7 +383,7 @@ export function ExamPaperTab({
                       onClick={() =>
                         handleToggleAllVariants(selectedVariantIds.length !== variants.length)
                       }
-                      className="text-[12px] text-brand hover:underline"
+                      className="text-[12px] text-brand dark:text-brand-300 hover:underline"
                     >
                       {selectedVariantIds.length === variants.length
                         ? 'Bỏ chọn tất cả'
@@ -400,7 +400,7 @@ export function ExamPaperTab({
                           className={cn(
                             'flex items-center gap-1.5 rounded px-2 py-1 text-xs cursor-pointer border transition-colors',
                             isChecked
-                              ? 'border-brand bg-brand-50/60 dark:bg-brand-950/40 text-brand font-medium'
+                              ? 'border-brand bg-brand-50/60 dark:border-brand-400 dark:bg-brand-500/15 text-brand dark:text-brand-200 font-medium'
                               : 'border-surface-border bg-surface text-text-secondary'
                           )}
                         >
@@ -469,7 +469,7 @@ export function ExamPaperTab({
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <FileText className="size-6 text-emerald-600" />
+                <FileText className="size-6 text-emerald-600 dark:text-emerald-400" />
                 <span>Danh sách tệp in đã tạo sẵn sàng tải xuống</span>
               </div>
               <span className="text-xs text-text-secondary font-normal">
@@ -496,31 +496,33 @@ export function ExamPaperTab({
                       f.type === 'BOOKLET'
                         ? 'Đề thi trắc nghiệm'
                         : f.type === 'BUBBLE_SHEET'
-                        ? 'Phiếu trả lời OMR'
-                        : 'Đáp án & Hướng dẫn chấm';
+                        ? 'Phiếu trả lời'
+                        : 'Bảng đáp án';
 
                     return (
                       <tr key={idx} className="hover:bg-surface-muted/30 transition-colors">
-                        <td className="py-2.5 px-3 font-medium text-text-primary">
+                        <td className="py-2.5 px-3 font-medium text-text-primary whitespace-nowrap">
                           <span className="flex items-center gap-1.5">
                             {f.type === 'BOOKLET' ? (
-                              <FileText className="size-5 text-brand" />
+                              <FileText className="size-5 shrink-0 text-brand dark:text-brand-400" />
                             ) : f.type === 'BUBBLE_SHEET' ? (
-                              <FileSpreadsheet className="size-5 text-teal-600" />
+                              <FileSpreadsheet className="size-5 shrink-0 text-teal-600 dark:text-teal-400" />
                             ) : (
-                              <FileCheck className="size-5 text-indigo-600" />
+                              <FileCheck className="size-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
                             )}
                             {typeLabel}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 tabular-nums font-semibold text-text-primary">
+                        <td className="py-2.5 px-3 tabular-nums font-semibold text-text-primary whitespace-nowrap">
                           {f.variant_code ? `Mã ${f.variant_code}` : 'Chung'}
                         </td>
-                        <Tooltip content={f.file_name}>
-                          <td className="py-2.5 px-3 text-text-secondary font-mono text-[12px] truncate max-w-[240px]">
-                            {f.file_name}
-                          </td>
-                        </Tooltip>
+                        <td className="py-2.5 px-3 max-w-[240px]">
+                          <Tooltip content={f.file_name}>
+                            <p className="truncate font-mono text-[12px] text-text-secondary">
+                              {f.file_name}
+                            </p>
+                          </Tooltip>
+                        </td>
                         <td className="py-2.5 px-3 text-right space-x-1.5 whitespace-nowrap">
                           <a
                             href={fullDownloadUrl}

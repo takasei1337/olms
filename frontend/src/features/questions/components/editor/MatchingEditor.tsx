@@ -134,7 +134,7 @@ export function MatchingEditor({
           <div className="space-y-2">
             {spec.left_items.map((item, index) => (
               <div key={item.id} className="flex items-center gap-1.5">
-                <span className="w-8 shrink-0 font-mono text-[12px] font-bold text-brand-600">
+                <span className="w-8 shrink-0 font-mono text-[12px] font-bold text-brand-600 dark:text-brand-300">
                   A{index + 1}:
                 </span>
                 <Input
@@ -211,7 +211,7 @@ export function MatchingEditor({
       <div className="space-y-3 rounded-md border border-surface-border bg-surface-muted/30 p-3.5 shadow-sm">
         <div className="flex items-center justify-between border-b border-surface-border pb-2">
           <div className="flex items-center gap-1.5">
-            <Link2 aria-hidden="true" className="size-6 text-brand-600" />
+            <Link2 aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
             <span className="text-xs font-bold text-text-primary">
               Quy tắc ghép cặp đúng (Đáp án chuẩn)
             </span>

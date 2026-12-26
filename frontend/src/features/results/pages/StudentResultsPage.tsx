@@ -21,6 +21,7 @@ import {
 } from '../../../components/ui/select';
 import { Skeleton } from '../../../components/ui/skeleton';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { cn } from '../../../lib/utils';
 import { ExamPaginationFooter } from '../../exams/components/ExamPaginationFooter';
 import { getMyResultsApi } from '../results.api';
@@ -285,12 +286,13 @@ export function StudentResultsPage() {
                   key={item.exam_id}
                   className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-surface-muted/35 sm:flex-row sm:items-center sm:p-5"
                 >
-                  <div className="space-y-2">
+                  <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.exam_code ? (
-                        <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-semibold text-text-primary">
-                          {item.exam_code}
-                        </span>
+                        <TruncatedText
+                          text={item.exam_code}
+                          className="inline-block max-w-full rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-[12px] font-semibold text-text-primary"
+                        />
                       ) : null}
                       <ParticipantResultStatusBadge
                         status={normalizeParticipantStatus(item.submission_status)}
@@ -305,12 +307,14 @@ export function StudentResultsPage() {
                       )}
                     </div>
 
-                    <h2 className="text-sm font-semibold text-text-primary sm:text-base">
-                      {item.exam_name}
-                    </h2>
+                    <TruncatedText
+                      as="h2"
+                      text={item.exam_name}
+                      className="text-sm font-semibold text-text-primary sm:text-base"
+                    />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 sm:justify-end">
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 sm:justify-end">
                     <div className="text-left sm:text-right">
                       <span className="block text-[12px] text-text-secondary">Tổng điểm</span>
                       {hasScore ? (

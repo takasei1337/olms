@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { ApiError } from '../../../api/client';
 import { AccessibleModal } from '../../../components/ui/AccessibleModal';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
@@ -534,22 +535,22 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
       {/* Table Card */}
       <Card className="overflow-hidden border-surface-border bg-surface-card shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[680px] table-fixed text-left text-xs">
             <thead className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
               <tr>
-                <th scope="col" className="w-32 px-4 py-3">
+                <th scope="col" className="w-44 px-4 py-3 whitespace-nowrap">
                   MSSV
                 </th>
-                <th scope="col" className="min-w-[200px] px-3 py-3">
+                <th scope="col" className="px-3 py-3">
                   Họ và tên
                 </th>
-                <th scope="col" className="w-40 px-3 py-3">
+                <th scope="col" className="w-40 px-3 py-3 whitespace-nowrap">
                   Trạng thái thi
                 </th>
-                <th scope="col" className="w-36 px-3 py-3">
+                <th scope="col" className="w-36 px-3 py-3 whitespace-nowrap">
                   Điểm danh
                 </th>
-                <th scope="col" className="w-56 px-4 py-3 text-right">
+                <th scope="col" className="w-32 px-4 py-3 text-right whitespace-nowrap">
                   Thao tác
                 </th>
               </tr>
@@ -605,19 +606,23 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
                       className="transition-colors hover:bg-surface-muted/30"
                     >
                       <td className="px-4 py-3 text-xs font-semibold text-text-primary">
-                        <div className="font-mono">{p.student_code}</div>
+                        <TruncatedText
+                          as="div"
+                          text={p.student_code}
+                          className="font-mono"
+                        />
                         {p.username ? (
-                          <div
-                            className="mt-1 flex items-center gap-1 font-mono text-[12px] font-normal text-text-secondary"
-                            title="Tên đăng nhập phòng thi của thí sinh"
-                          >
-                            <span className="text-[11px] uppercase text-text-muted">TK:</span>
-                            <span className="select-all font-semibold text-brand">{p.username}</span>
+                          <div className="mt-1 flex min-w-0 items-center gap-1 font-mono text-[12px] font-normal text-text-secondary">
+                            <span className="shrink-0 text-[11px] uppercase text-text-muted">TK:</span>
+                            <TruncatedText
+                              text={p.username}
+                              className="min-w-0 select-all font-semibold text-brand-700 dark:text-brand-300"
+                            />
                           </div>
                         ) : null}
                       </td>
                       <td className="px-3 py-3 text-xs font-medium text-text-primary">
-                        {p.full_name_snapshot}
+                        <TruncatedText as="p" text={p.full_name_snapshot} />
                       </td>
                       <td className="px-3 py-3">
                         <ParticipantStatusBadge status={p.status} />

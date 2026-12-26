@@ -162,7 +162,7 @@ export function DropdownEditor({
             Quản lý các vị trí chỗ trống (Blanks)
           </span>
           <p className="text-[12px] text-text-secondary">
-            Mỗi chỗ trống cần có thẻ dạng <code className="font-mono font-bold text-brand-600">{'{{tên_chỗ_trống}}'}</code> xuất hiện đúng một lần trong nội dung đề.
+            Mỗi chỗ trống cần có thẻ dạng <code className="font-mono font-bold text-brand-600 dark:text-brand-300">{'{{tên_chỗ_trống}}'}</code> xuất hiện đúng một lần trong nội dung đề.
           </p>
         </div>
         <Button
@@ -250,7 +250,7 @@ export function DropdownEditor({
                     variant="ghost"
                     onClick={() => handleAddChoice(blankIndex)}
                     disabled={disabled}
-                    className="h-6 gap-1 px-1.5 text-[12px] text-brand-600 hover:text-brand-700"
+                    className="h-6 gap-1 px-1.5 text-[12px] text-brand-600 hover:text-brand-700 dark:text-brand-300 dark:hover:text-brand-200"
                   >
                     <Plus aria-hidden="true" className="size-2.5" />
                     <span>Thêm lựa chọn</span>

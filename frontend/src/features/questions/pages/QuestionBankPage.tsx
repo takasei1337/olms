@@ -84,7 +84,7 @@ function QuestionSnippet({ content, onView }: { content: string; onView: () => v
       <button
         type="button"
         onClick={onView}
-        className="line-clamp-3 break-words text-left text-sm font-medium hover:underline sm:line-clamp-2"
+        className="block w-fit max-w-full truncate text-left text-sm font-medium hover:underline"
       >
         {text}
       </button>
@@ -903,9 +903,11 @@ export function QuestionBankPage() {
                   {getDifficultyBadge(q.difficulty_level)}
                   {getStatusBadge(q.status)}
                   {q.topic_tag ? (
-                    <span className="inline-block max-w-full truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-text-secondary">
-                      #{q.topic_tag}
-                    </span>
+                    <Tooltip content={`#${q.topic_tag}`}>
+                      <span className="inline-block max-w-full truncate rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-text-secondary">
+                        #{q.topic_tag}
+                      </span>
+                    </Tooltip>
                   ) : null}
                 </div>
               </div>

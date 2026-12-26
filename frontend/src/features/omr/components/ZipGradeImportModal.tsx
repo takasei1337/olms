@@ -131,7 +131,7 @@ export function ZipGradeImportModal({
               className={cn(
                 'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
                 mode === 'FILE'
-                  ? 'border-brand text-brand'
+                  ? 'border-brand text-brand dark:border-brand-400 dark:text-brand-300'
                   : 'border-transparent text-text-secondary hover:text-text-primary'
               )}
             >
@@ -147,7 +147,7 @@ export function ZipGradeImportModal({
               className={cn(
                 'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors',
                 mode === 'TEXT'
-                  ? 'border-brand text-brand'
+                  ? 'border-brand text-brand dark:border-brand-400 dark:text-brand-300'
                   : 'border-transparent text-text-secondary hover:text-text-primary'
               )}
             >
@@ -171,7 +171,7 @@ export function ZipGradeImportModal({
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <FileSpreadsheet className="size-8 text-brand mb-2" />
+              <FileSpreadsheet className="size-8 text-brand dark:text-brand-400 mb-2" />
               <p className="text-xs font-semibold text-text-primary">
                 {selectedFile ? selectedFile.name : 'Chọn tệp CSV từ máy tính'}
               </p>
@@ -228,13 +228,13 @@ export function ZipGradeImportModal({
               </div>
               <div>
                 Đã nhập thành công:{' '}
-                <strong className="tabular-nums font-semibold text-emerald-700">
+                <strong className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">
                   {importResult.imported_count}
                 </strong>
               </div>
               <div>
                 Bỏ qua:{' '}
-                <strong className="tabular-nums font-semibold text-amber-700">
+                <strong className="tabular-nums font-semibold text-amber-700 dark:text-amber-300">
                   {importResult.skipped_count}
                 </strong>
               </div>

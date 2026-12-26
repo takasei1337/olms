@@ -1,6 +1,7 @@
 import { AccessibleModal } from '@/components/ui/AccessibleModal';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
 import {
   AlertCircle,
@@ -207,7 +208,7 @@ export function OmrUploadModal({
             className={cn(
               'flex flex-col items-center justify-center rounded-lg border-2 border-dashed p-6 text-center focus-within:ring-2 focus-within:ring-ring cursor-pointer transition-colors',
               isDragOver
-                ? 'border-brand bg-brand-50/30'
+                ? 'border-brand bg-brand-50/30 dark:border-brand-400 dark:bg-brand-500/15'
                 : 'border-surface-border bg-surface-muted/30 hover:bg-surface-muted/50'
             )}
           >
@@ -257,10 +258,10 @@ export function OmrUploadModal({
                   key={`${file.name}-${idx}`}
                   className="flex items-center justify-between gap-2 p-2 text-xs bg-surface"
                 >
-                  <div className="flex items-center gap-2 truncate">
-                    <FileImage className="size-5 text-brand shrink-0" />
-                    <span className="truncate font-medium">{file.name}</span>
-                    <span className="text-[11px] text-text-secondary tabular-nums">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <FileImage className="size-5 text-brand dark:text-brand-400 shrink-0" />
+                    <TruncatedText text={file.name} className="min-w-0 font-medium" />
+                    <span className="shrink-0 text-[11px] text-text-secondary tabular-nums">
                       ({Math.round(file.size / 1024)} KB)
                     </span>
                   </div>
@@ -290,13 +291,13 @@ export function OmrUploadModal({
             <div className="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
               <div>
                 Tải lên thành công:{' '}
-                <strong className="tabular-nums font-semibold text-emerald-700">
+                <strong className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">
                   {uploadResult.uploaded_count}
                 </strong>
               </div>
               <div>
                 Nhận dạng thành công:{' '}
-                <strong className="tabular-nums font-semibold text-emerald-700">
+                <strong className="tabular-nums font-semibold text-emerald-700 dark:text-emerald-300">
                   {uploadResult.processed_count ?? uploadResult.scans.filter(scan => scan.processing_status === 'PROCESSED').length}
                 </strong>
               </div>
@@ -307,7 +308,7 @@ export function OmrUploadModal({
                 <span className="font-semibold text-amber-800 dark:text-amber-300">
                   Một số ảnh gặp cảnh báo / lỗi:
                 </span>
-                <ul className="list-disc pl-4 text-[12px] text-amber-700 space-y-0.5">
+                <ul className="list-disc pl-4 text-[12px] text-amber-700 dark:text-amber-300 space-y-0.5">
                   {uploadResult.errors.map((err, i) => (
                     <li key={i}>
                       {err.file_name}: {err.error}

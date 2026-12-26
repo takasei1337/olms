@@ -26,7 +26,7 @@ module.exports = {
         ...olmsTokens.theme.extend.colors,
         border: 'var(--olms-surface-border)',
         input: 'var(--olms-input-border, var(--olms-color-slate-300))',
-        ring: 'var(--olms-brand-600)',
+        ring: 'var(--olms-focus-ring, var(--olms-brand-600))',
         background: 'var(--olms-surface-canvas)',
         foreground: 'var(--olms-text-primary)',
         primary: {
@@ -50,7 +50,7 @@ module.exports = {
           foreground: 'var(--olms-text-primary)',
         },
         popover: {
-          DEFAULT: 'var(--olms-surface-card)',
+          DEFAULT: 'var(--olms-surface-popover, var(--olms-surface-card))',
           foreground: 'var(--olms-text-primary)',
         },
         card: {

@@ -14,6 +14,7 @@ import { SearchInput } from '@/components/ui/SearchInput';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { cn } from '@/lib/utils';
 import { ApiError } from '../../../api/client';
 import { CopyButton } from '../../../components/ui/CopyButton';
@@ -389,13 +390,13 @@ export function QuestionTypesPage() {
           ) : (
             <>
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full border-collapse text-left text-xs">
+                <table className="w-full min-w-[700px] table-fixed border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
-                      <th className="px-4 py-3">Mã định danh</th>
-                      <th className="px-4 py-3">Tên dạng câu hỏi</th>
+                      <th className="w-[280px] px-4 py-3 whitespace-nowrap">Mã định danh</th>
+                      <th className="w-[220px] px-4 py-3 whitespace-nowrap">Tên dạng câu hỏi</th>
                       <th className="px-4 py-3">Mô tả</th>
-                      <th className="px-4 py-3 text-right">Thao tác</th>
+                      <th className="w-[108px] px-4 py-3 text-right whitespace-nowrap">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-border">
@@ -407,13 +408,14 @@ export function QuestionTypesPage() {
                           key={row.id}
                           className="transition-colors hover:bg-surface-muted/30"
                         >
-                          <td className="whitespace-nowrap px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-text-primary">
-                                {row.code}
-                              </span>
+                          <td className="px-4 py-3">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <TruncatedText
+                                text={row.code}
+                                className="inline-block max-w-full rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono text-xs font-semibold text-text-primary"
+                              />
                               {isCore ? (
-                                <Badge variant="outline" className="text-[11px]">
+                                <Badge variant="outline" className="shrink-0 text-[11px]">
                                   Mặc định
                                 </Badge>
                               ) : null}
@@ -423,11 +425,17 @@ export function QuestionTypesPage() {
                               />
                             </div>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-text-primary">
-                            {row.name}
+                          <td className="px-4 py-3">
+                            <TruncatedText
+                              as="p"
+                              text={row.name}
+                              className="font-semibold text-text-primary"
+                            />
                           </td>
-                          <td className="max-w-2xl px-4 py-3 text-text-secondary">
-                            {row.description || (
+                          <td className="px-4 py-3 text-text-secondary">
+                            {row.description ? (
+                              <TruncatedText as="p" text={row.description} />
+                            ) : (
                               <span className="italic">Chưa có mô tả</span>
                             )}
                           </td>
@@ -476,28 +484,35 @@ export function QuestionTypesPage() {
                   return (
                     <div key={row.id} className="space-y-2.5 p-4 text-xs">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono font-semibold text-text-primary">
-                              {row.code}
-                            </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <TruncatedText
+                              text={row.code}
+                              className="inline-block max-w-full rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-mono font-semibold text-text-primary"
+                            />
                             {isCore ? (
-                              <Badge variant="outline" className="text-[11px]">
+                              <Badge variant="outline" className="shrink-0 text-[11px]">
                                 Mặc định
                               </Badge>
                             ) : null}
                           </div>
-                          <p className="text-sm font-semibold text-text-primary">
-                            {row.name}
-                          </p>
+                          <TruncatedText
+                            as="p"
+                            text={row.name}
+                            className="text-sm font-semibold text-text-primary"
+                          />
                         </div>
                       </div>
 
-                      <p className="text-text-secondary">
-                        {row.description || (
-                          <span className="italic">Chưa có mô tả</span>
-                        )}
-                      </p>
+                      {row.description ? (
+                        <TruncatedText
+                          as="p"
+                          text={row.description}
+                          className="text-text-secondary"
+                        />
+                      ) : (
+                        <p className="italic text-text-secondary">Chưa có mô tả</p>
+                      )}
 
                       <div className="flex items-center justify-end gap-2 border-t border-surface-border pt-2.5">
                         <Button

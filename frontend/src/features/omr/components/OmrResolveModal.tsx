@@ -4,6 +4,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip } from '@/components/ui/Tooltip';
 import { getParticipantsApi } from '@/features/exams/exams.api';
 import type { ExamVariantSummary, ParticipantRecord } from '@/features/exams/types';
 import { cn } from '@/lib/utils';
@@ -227,19 +228,23 @@ export function OmrResolveModal({
                         : 'hover:bg-surface-muted/50'
                     )}
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                       <User className="size-5 text-text-secondary shrink-0" />
-                      <div className="truncate">
-                        <span className="font-semibold tabular-nums text-text-primary mr-2">
-                          {p.student_code || '(Chưa có SBD)'}
-                        </span>
-                        <span className="text-text-secondary">
-                          {p.full_name_snapshot || 'Thí sinh'}
-                        </span>
-                      </div>
+                      <Tooltip
+                        content={`${p.student_code || '(Chưa có SBD)'} — ${p.full_name_snapshot || 'Thí sinh'}`}
+                      >
+                        <div className="min-w-0 truncate">
+                          <span className="font-semibold tabular-nums text-text-primary mr-2">
+                            {p.student_code || '(Chưa có SBD)'}
+                          </span>
+                          <span className="text-text-secondary">
+                            {p.full_name_snapshot || 'Thí sinh'}
+                          </span>
+                        </div>
+                      </Tooltip>
                     </div>
                     {isSelected ? (
-                      <Check className="size-6 text-brand shrink-0" />
+                      <Check className="size-6 text-brand dark:text-brand-400 shrink-0" />
                     ) : null}
                   </div>
                 );

@@ -478,7 +478,7 @@ export function CatalogPage() {
         className="flex flex-wrap items-center gap-2 rounded-md border border-surface-border bg-surface-card px-4 py-2.5 text-xs text-text-secondary"
       >
         <span className="flex items-center gap-1.5 font-medium text-text-primary">
-          <FolderTree aria-hidden="true" className="size-5 text-brand-600" />
+          <FolderTree aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-400" />
           <span>Cây kiến thức:</span>
         </span>
 
@@ -530,7 +530,7 @@ export function CatalogPage() {
           className={cn(
             'flex-1 border-b-2 py-2.5 text-center text-xs font-semibold transition-colors',
             activeMobileView === 'subjects'
-              ? 'border-brand-600 text-brand-600'
+              ? 'border-brand-600 text-brand-600 dark:border-brand-400 dark:text-brand-300'
               : 'border-transparent text-text-secondary hover:text-text-primary'
           )}
         >
@@ -543,7 +543,7 @@ export function CatalogPage() {
           className={cn(
             'flex-1 border-b-2 py-2.5 text-center text-xs font-semibold transition-colors disabled:opacity-40',
             activeMobileView === 'chapters'
-              ? 'border-brand-600 text-brand-600'
+              ? 'border-brand-600 text-brand-600 dark:border-brand-400 dark:text-brand-300'
               : 'border-transparent text-text-secondary hover:text-text-primary'
           )}
         >
@@ -556,7 +556,7 @@ export function CatalogPage() {
           className={cn(
             'flex-1 border-b-2 py-2.5 text-center text-xs font-semibold transition-colors disabled:opacity-40',
             activeMobileView === 'lessons'
-              ? 'border-brand-600 text-brand-600'
+              ? 'border-brand-600 text-brand-600 dark:border-brand-400 dark:text-brand-300'
               : 'border-transparent text-text-secondary hover:text-text-primary'
           )}
         >
@@ -578,7 +578,7 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <CardTitle className="flex items-center gap-2 text-sm font-bold text-text-primary">
-                <BookOpen aria-hidden="true" className="size-6 text-brand-600" />
+                <BookOpen aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
                 <span>Môn học</span>
                 <Badge variant="outline" className="ml-1 text-[12px] tabular-nums">
                   {subjectsMeta?.total_items ?? subjects.length}
@@ -637,10 +637,12 @@ export function CatalogPage() {
                         )}
                       >
                         <div className="min-w-0 flex-1 pr-2">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-bold text-brand-700 dark:text-brand-300">
-                              {s.code}
-                            </span>
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <Tooltip content={s.code}>
+                              <span className="truncate font-mono text-xs font-bold text-brand-700 dark:text-brand-300">
+                                {s.code}
+                              </span>
+                            </Tooltip>
                           </div>
                           <Tooltip content={s.name}>
                             <p className="mt-0.5 truncate text-xs font-semibold text-text-primary">
@@ -649,7 +651,7 @@ export function CatalogPage() {
                           </Tooltip>
                           {s.description ? (
                             <Tooltip content={s.description}>
-                              <p className="mt-0.5 line-clamp-1 text-[12px] text-text-secondary">
+                              <p className="mt-0.5 truncate text-[12px] text-text-secondary">
                                 {s.description}
                               </p>
                             </Tooltip>
@@ -736,7 +738,7 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <div className="flex items-center gap-2">
-                <Layers aria-hidden="true" className="size-6 text-brand-600" />
+                <Layers aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
                 <CardTitle className="text-sm font-bold text-text-primary">
                   Chương
                 </CardTitle>
@@ -911,7 +913,7 @@ export function CatalogPage() {
           <Card className="h-full border-surface-border bg-surface-card shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
               <div className="flex items-center gap-2">
-                <FolderTree aria-hidden="true" className="size-6 text-brand-600" />
+                <FolderTree aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
                 <CardTitle className="text-sm font-bold text-text-primary">
                   Bài học
                 </CardTitle>
@@ -1078,7 +1080,7 @@ export function CatalogPage() {
                 <div className="rounded-md border border-surface-border bg-surface-muted/40 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-text-primary">
-                      <Tag aria-hidden="true" className="size-5 text-brand-600" />
+                      <Tag aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-400" />
                       <span>Chủ đề trong bài</span>
                       <Badge variant="outline" className="text-[11px] tabular-nums">
                         {topics.length}
@@ -1133,16 +1135,18 @@ export function CatalogPage() {
                             className="flex items-center justify-between gap-2 rounded bg-surface-card px-2.5 py-1.5 text-[12px] shadow-xs ring-1 ring-surface-border"
                           >
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="flex min-w-0 items-center gap-1.5">
                                 <Tooltip content={t.name}>
-                                  <span className="truncate font-semibold text-text-primary">
+                                  <span className="min-w-0 truncate font-semibold text-text-primary">
                                     {t.name}
                                   </span>
                                 </Tooltip>
-                                <span className="font-mono text-[11px] text-brand-600 dark:text-brand-300">
-                                  #{t.code}
-                                </span>
-                                <span className="text-[11px] tabular-nums text-text-secondary">
+                                <Tooltip content={`#${t.code}`}>
+                                  <span className="max-w-[110px] shrink-0 truncate font-mono text-[11px] text-brand-600 dark:text-brand-300">
+                                    #{t.code}
+                                  </span>
+                                </Tooltip>
+                                <span className="shrink-0 text-[11px] tabular-nums text-text-secondary">
                                   ({t.active_questions}/{t.total_questions} câu)
                                 </span>
                               </div>

@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
 import { ApiError } from '../../../api/client';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import { PaginationFooter } from '../../../components/ui/PaginationFooter';
@@ -424,14 +425,14 @@ export function AuditLogsPage() {
           <>
             {/* Desktop Table (xl+ so sidebar + 5 columns fit without horizontal clipping) */}
             <div className="hidden overflow-x-auto xl:block">
-              <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[760px] table-fixed border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-surface-border bg-surface-muted text-xs font-semibold text-text-secondary">
-                    <th className="px-4 py-3">Thời gian</th>
+                    <th className="w-[172px] px-4 py-3 whitespace-nowrap">Thời gian</th>
                     <th className="px-4 py-3">Thao tác</th>
-                    <th className="px-4 py-3">Đối tượng</th>
-                    <th className="px-4 py-3">Mã đối tượng</th>
-                    <th className="px-4 py-3">Người thực hiện</th>
+                    <th className="w-[164px] px-4 py-3 whitespace-nowrap">Đối tượng</th>
+                    <th className="w-[184px] px-4 py-3 whitespace-nowrap">Mã đối tượng</th>
+                    <th className="w-[184px] px-4 py-3 whitespace-nowrap">Người thực hiện</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border">
@@ -450,12 +451,16 @@ export function AuditLogsPage() {
                           {formatTimestamp(row.created_at)}
                         </td>
                         <td className="px-4 py-3">
-                          <div className="font-semibold text-text-primary [overflow-wrap:anywhere]">
-                            {actionLabel}
-                          </div>
-                          <div className="mt-0.5 font-mono text-[12px] text-text-secondary [overflow-wrap:anywhere]">
-                            {row.action}
-                          </div>
+                          <TruncatedText
+                            as="div"
+                            text={actionLabel}
+                            className="font-semibold text-text-primary"
+                          />
+                          <TruncatedText
+                            as="div"
+                            text={row.action}
+                            className="mt-0.5 font-mono text-[12px] text-text-secondary"
+                          />
                         </td>
                         <td className="whitespace-nowrap px-4 py-3">
                           <Badge variant="outline" className="text-[12px] font-medium">
@@ -465,12 +470,11 @@ export function AuditLogsPage() {
                         <td className="whitespace-nowrap px-4 py-3">
                           {row.entity_id ? (
                             <div className="inline-flex items-center gap-1.5">
-                              <span
-                                className="whitespace-nowrap font-mono text-xs text-text-primary"
-                                title={row.entity_id}
-                              >
-                                {shortUuid(row.entity_id)}
-                              </span>
+                              <Tooltip content={row.entity_id} onlyWhenTruncated={false}>
+                                <span className="whitespace-nowrap font-mono text-xs text-text-primary">
+                                  {shortUuid(row.entity_id)}
+                                </span>
+                              </Tooltip>
                               <CopyButton
                                 value={row.entity_id}
                                 ariaLabel={`Sao chép mã đối tượng ${row.entity_id}`}
@@ -483,12 +487,11 @@ export function AuditLogsPage() {
                         <td className="whitespace-nowrap px-4 py-3">
                           {row.actor_user_id ? (
                             <div className="inline-flex items-center gap-1.5">
-                              <span
-                                className="whitespace-nowrap font-mono text-xs text-text-primary"
-                                title={row.actor_user_id}
-                              >
-                                {shortUuid(row.actor_user_id)}
-                              </span>
+                              <Tooltip content={row.actor_user_id} onlyWhenTruncated={false}>
+                                <span className="whitespace-nowrap font-mono text-xs text-text-primary">
+                                  {shortUuid(row.actor_user_id)}
+                                </span>
+                              </Tooltip>
                               <CopyButton
                                 value={row.actor_user_id}
                                 ariaLabel={`Sao chép mã người thực hiện ${row.actor_user_id}`}
@@ -521,12 +524,16 @@ export function AuditLogsPage() {
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-text-primary [overflow-wrap:anywhere]">
-                          {actionLabel}
-                        </p>
-                        <p className="mt-0.5 font-mono text-[12px] text-text-secondary [overflow-wrap:anywhere]">
-                          {row.action}
-                        </p>
+                        <TruncatedText
+                          as="p"
+                          text={actionLabel}
+                          className="font-semibold text-text-primary"
+                        />
+                        <TruncatedText
+                          as="p"
+                          text={row.action}
+                          className="mt-0.5 font-mono text-[12px] text-text-secondary"
+                        />
                       </div>
                       <Badge variant="outline" className="shrink-0 text-[12px]">
                         {entityLabel}
@@ -544,7 +551,9 @@ export function AuditLogsPage() {
                         <span>Mã đối tượng:</span>
                         {row.entity_id ? (
                           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-text-primary">
-                            {shortUuid(row.entity_id)}
+                            <Tooltip content={row.entity_id} onlyWhenTruncated={false}>
+                              <span>{shortUuid(row.entity_id)}</span>
+                            </Tooltip>
                             <CopyButton
                               value={row.entity_id}
                               ariaLabel={`Sao chép mã đối tượng ${row.entity_id}`}
@@ -558,7 +567,9 @@ export function AuditLogsPage() {
                         <span>Người thực hiện:</span>
                         {row.actor_user_id ? (
                           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-mono text-text-primary">
-                            {shortUuid(row.actor_user_id)}
+                            <Tooltip content={row.actor_user_id} onlyWhenTruncated={false}>
+                              <span>{shortUuid(row.actor_user_id)}</span>
+                            </Tooltip>
                             <CopyButton
                               value={row.actor_user_id}
                               ariaLabel={`Sao chép mã người thực hiện ${row.actor_user_id}`}

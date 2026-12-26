@@ -26,7 +26,7 @@ export function LoadingState({
     >
       <Loader2
         aria-hidden="true"
-        className={cn('animate-spin text-brand-600', compact ? 'size-5' : 'size-8')}
+        className={cn('animate-spin text-brand-600 dark:text-brand-400', compact ? 'size-5' : 'size-8')}
       />
       {showSkeleton ? (
         <div className="grid w-full max-w-md grid-cols-2 gap-3 pt-2">

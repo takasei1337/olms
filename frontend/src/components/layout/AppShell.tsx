@@ -8,6 +8,7 @@ import {
 import { Brand } from '@/components/ui/Brand';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { useAuth } from '@/features/auth/AuthContext';
 import { ROLE_LABELS } from '@/features/auth/types';
 import { cn } from '@/lib/utils';
@@ -50,16 +51,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2 px-5 py-6">
-        <Link to="/" onClick={onNavigate} className="flex items-center text-white">
+        <Link to="/" onClick={onNavigate} className="flex items-center text-text-primary">
           <Brand />
         </Link>
         {onNavigate ? (
-          <Dialog.Close aria-label="Đóng menu điều hướng" className="rounded-md p-2 hover:bg-white/10">
+          <Dialog.Close aria-label="Đóng menu điều hướng" className="rounded-md p-2 text-text-secondary hover:bg-surface-muted hover:text-text-primary">
             <X aria-hidden="true" className="size-5" />
           </Dialog.Close>
         ) : null}
       </div>
-      <nav aria-label="Điều hướng chính" className="flex-1 divide-y divide-white/10 overflow-y-auto px-3 pb-4">
+      <nav aria-label="Điều hướng chính" className="flex-1 divide-y divide-surface-border overflow-y-auto px-3 pb-4">
         {groups.map((links) => (
           <div key={links[0][0]} className="space-y-1 py-4 first:pt-0">
             {links.map(([to, label, Icon]) => (
@@ -70,7 +71,9 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 onClick={onNavigate}
                 className={({ isActive }) => cn(
                   'flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors',
-                  isActive ? 'bg-brand-600 font-semibold text-white' : 'hover:bg-white/10 hover:text-white'
+                  isActive
+                    ? 'bg-brand-600 font-semibold text-white shadow-sm'
+                    : 'text-text-secondary hover:bg-surface-muted hover:text-text-primary'
                 )}
               >
                 <Icon aria-hidden="true" className="size-5 shrink-0" />
@@ -80,14 +83,18 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
-      <div className="space-y-3 border-t border-white/10 p-4">
+      <div className="space-y-3 border-t border-surface-border p-4">
         <div className="flex items-center gap-3 px-1">
-          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold text-white">
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-semantic-info-bg text-sm font-semibold text-brand-700 dark:bg-surface-muted dark:text-text-primary">
             {user.full_name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase()}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-white" title={user.full_name}>{user.full_name}</p>
-            <p className="text-xs">{ROLE_LABELS[user.role]}</p>
+            <TruncatedText
+              as="p"
+              text={user.full_name}
+              className="text-sm font-semibold text-text-primary"
+            />
+            <p className="text-xs text-text-secondary">{ROLE_LABELS[user.role]}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -97,19 +104,19 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             size="sm"
             onClick={handleLogout}
             disabled={isLoggingOut}
-            className="flex-1 justify-start hover:bg-white/10 hover:text-white"
+            className="flex-1 justify-start text-text-secondary hover:bg-surface-muted hover:text-text-primary"
           >
             <LogOut aria-hidden="true" />
             {isLoggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
           </Button>
-          <ThemeToggle className="size-9 border-white/20 bg-transparent hover:bg-white/10 [&_svg]:text-white" />
+          <ThemeToggle className="size-9 shrink-0" />
         </div>
       </div>
     </>
   );
 }
 
-const sidebarClass = 'flex flex-col bg-slate-900 text-slate-300 [&_:focus-visible]:outline-white';
+const sidebarClass = 'flex flex-col border-r border-surface-border bg-surface-sidebar text-text-secondary';
 
 export function AppShell() {
   const [open, setOpen] = useState(false);

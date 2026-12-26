@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AccessibleModal } from '@/components/ui/AccessibleModal';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
 import { ApiError } from '../../../api/client';
 import type { QuestionRecord } from '../types';
@@ -96,13 +97,15 @@ export function DeleteQuestionModal({
             aria-hidden="true"
             className="mt-0.5 size-6 shrink-0 text-semantic-warning"
           />
-          <div className="space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold text-text-primary">
               Bạn có chắc chắn muốn xóa câu hỏi này khỏi ngân hàng câu hỏi?
             </p>
-            <p className="line-clamp-2 rounded bg-surface-card p-2 font-mono text-[12px] text-text-secondary border border-surface-border">
-              {question.content}
-            </p>
+            <TruncatedText
+              as="p"
+              text={question.content}
+              className="rounded border border-surface-border bg-surface-card p-2 font-mono text-[12px] text-text-secondary"
+            />
             <p className="text-text-secondary">
               Câu hỏi sẽ bị đánh dấu xóa mềm và không còn xuất hiện trong ngân hàng câu hỏi.
             </p>

@@ -13,13 +13,13 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
     <div className={cn('relative flex items-center', wrapperClassName)}>
       <Search
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 size-4 text-text-secondary"
+        className="pointer-events-none absolute left-3 size-4 text-text-muted"
       />
       <Input
         ref={ref}
         type="search"
         className={cn(
-          'bg-surface-card pl-9 text-sm text-text-primary',
+          'bg-surface-input pl-9 text-sm text-text-primary dark:bg-surface-input',
           className
         )}
         {...props}

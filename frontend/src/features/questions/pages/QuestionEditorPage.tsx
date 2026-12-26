@@ -426,7 +426,7 @@ export function QuestionEditorPage() {
         aria-live="polite"
         className="flex flex-col items-center justify-center space-y-4 py-16 text-center"
       >
-        <Loader2 aria-hidden="true" className="size-8 animate-spin text-brand-600" />
+        <Loader2 aria-hidden="true" className="size-8 animate-spin text-brand-600 dark:text-brand-400" />
         <p className="text-sm font-medium text-text-primary">
           Đang tải biểu mẫu soạn câu hỏi...
         </p>

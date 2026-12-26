@@ -12,8 +12,8 @@
     text-underline-offset: 3px;
   }
 
-  .dark {
-    --olms-input-border: var(--olms-color-slate-500);
+  .dark body {
+    caret-color: var(--olms-color-blue-400);
   }
 
   h1, h2, h3 {
@@ -42,6 +42,11 @@
   ::selection {
     background-color: var(--olms-brand-100);
     color: var(--olms-brand-900);
+  }
+
+  .dark ::selection {
+    background-color: rgba(59, 130, 246, 0.35);
+    color: #f8fafc;
   }
 
   :focus-visible {

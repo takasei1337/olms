@@ -222,13 +222,14 @@ export function OmrScanDetailPage() {
   // Answers statistics & filtering
   const allAnswers = useMemo(() => scan?.detected_answers || [], [scan?.detected_answers]);
 
+  const isAnswerNeedingAttention = (a: DetectedAnswerItem) =>
+    !a.manually_corrected &&
+    (a.detection_status === 'MULTIPLE' ||
+      a.detection_status === 'AMBIGUOUS' ||
+      (a.confidence ?? 1) < 0.7);
+
   const attentionCount = useMemo(() => {
-    return allAnswers.filter(
-      (a) =>
-        a.detection_status === 'MULTIPLE' ||
-        a.detection_status === 'BLANK' ||
-        (a.confidence ?? 1) < 0.7
-    ).length;
+    return allAnswers.filter(isAnswerNeedingAttention).length;
   }, [allAnswers]);
 
   const multipleCount = useMemo(() => {
@@ -246,12 +247,7 @@ export function OmrScanDetailPage() {
   const filteredAnswers = useMemo(() => {
     switch (answerFilter) {
       case 'ATTENTION':
-        return allAnswers.filter(
-          (a) =>
-            a.detection_status === 'MULTIPLE' ||
-            a.detection_status === 'BLANK' ||
-            (a.confidence ?? 1) < 0.7
-        );
+        return allAnswers.filter(isAnswerNeedingAttention);
       case 'MULTIPLE':
         return allAnswers.filter((a) => a.detection_status === 'MULTIPLE');
       case 'BLANK':
@@ -319,7 +315,7 @@ export function OmrScanDetailPage() {
             <span className="break-words">{exam.name}</span>
           </Link>
           <h1 className="text-xl font-bold sm:text-2xl">
-            Kiểm tra bài thi OMR ({scan.observed_student_code || 'Chưa rõ SBD'})
+            Kiểm tra bài thi OMR
           </h1>
         </div>
 
@@ -359,7 +355,7 @@ export function OmrScanDetailPage() {
               variant="outline"
               size="sm"
               onClick={() => setIsResolveOpen(true)}
-              className="min-h-9 gap-1.5 text-xs font-semibold text-brand hover:text-brand"
+              className="min-h-9 gap-1.5 text-xs font-semibold text-brand hover:text-brand dark:text-brand-300 dark:hover:text-brand-200"
             >
               <Link2 className="size-5" />
               <span>Liên kết thí sinh</span>
@@ -399,7 +395,7 @@ export function OmrScanDetailPage() {
           role="alert"
           className="flex items-start gap-2.5 rounded-lg border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
         >
-          <AlertCircle className="size-6 shrink-0 mt-0.5 text-rose-600" />
+          <AlertCircle className="size-6 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
           <div className="space-y-0.5">
             <div className="font-semibold">Phát hiện dữ liệu đáp án không đồng bộ</div>
             <div>
@@ -425,9 +421,9 @@ export function OmrScanDetailPage() {
         >
           <div className="flex items-center gap-2">
             {feedbackBanner.type === 'error' ? (
-              <AlertCircle className="size-6 shrink-0 text-rose-600" />
+              <AlertCircle className="size-6 shrink-0 text-rose-600 dark:text-rose-400" />
             ) : (
-              <CheckCircle2 className="size-6 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="size-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
             )}
             <span>{feedbackBanner.message}</span>
           </div>
@@ -462,7 +458,7 @@ export function OmrScanDetailPage() {
             <CardHeader className="pb-2.5">
               <CardTitle className="text-sm font-semibold flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <User className="size-6 shrink-0 text-brand" />
+                  <User className="size-6 shrink-0 text-brand dark:text-brand-400" />
                   <span>Thí sinh và kết quả chấm</span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -492,9 +488,17 @@ export function OmrScanDetailPage() {
                 <div>
                   <span className="text-text-secondary block text-[12px]">Độ nét ảnh quét:</span>
                   <span className="font-semibold text-text-primary tabular-nums">
-                    {scan.sharpness_score !== undefined && scan.sharpness_score !== null
-                      ? scan.sharpness_score.toFixed(1)
-                      : '--'}
+                    {(() => {
+                      const rawQuality = (scan.recognition_payload as { quality?: { sharpness_score?: number } } | null)?.quality?.sharpness_score;
+                      if (typeof rawQuality === 'number' && !Number.isNaN(rawQuality)) {
+                        return `${rawQuality.toFixed(1)}%`;
+                      }
+                      if (scan.sharpness_score !== undefined && scan.sharpness_score !== null) {
+                        const pct = scan.sharpness_score <= 1 ? scan.sharpness_score * 100 : scan.sharpness_score;
+                        return `${Math.round(pct)}%`;
+                      }
+                      return '--';
+                    })()}
                   </span>
                 </div>
               </div>
@@ -584,85 +588,82 @@ export function OmrScanDetailPage() {
 
           {/* Detected Answers Card */}
           <Card>
-            <CardHeader className="pb-2.5">
-              <CardTitle className="text-sm font-semibold flex items-center justify-between">
+            <CardHeader className="border-b border-surface-border pb-0">
+              <CardTitle className="flex items-center justify-between text-sm font-semibold">
                 <span>Đáp án nhận dạng ({allAnswers.length} câu)</span>
-                <span className="text-xs text-text-secondary font-normal">
+                <span className="text-xs font-normal text-text-secondary tabular-nums">
                   Đã sửa tay: {correctedCount}
                 </span>
               </CardTitle>
 
-              {/* Quick Filter Tags */}
-              <div className="flex flex-wrap items-center gap-1.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAnswerFilter('ALL')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[12px] font-medium transition-colors',
-                    answerFilter === 'ALL'
-                      ? 'bg-brand text-white'
-                      : 'bg-surface-muted text-text-secondary hover:text-text-primary'
-                  )}
-                >
-                  Tất cả ({allAnswers.length})
-                </button>
+              {/* Single-row Underline Filter Tabs */}
+              <div
+                role="group"
+                aria-label="Lọc danh sách đáp án"
+                className="-mb-px mt-3 flex items-center gap-2.5 overflow-x-auto xl:gap-3.5"
+              >
+                {(
+                  [
+                    { key: 'ALL', label: 'Tất cả', count: allAnswers.length },
+                    {
+                      key: 'ATTENTION',
+                      label: 'Cần kiểm tra',
+                      count: attentionCount,
+                      tone: 'warning',
+                    },
+                    {
+                      key: 'MULTIPLE',
+                      label: 'Tô nhiều ô',
+                      count: multipleCount,
+                      tone: 'error',
+                    },
+                    { key: 'BLANK', label: 'Bỏ trống', count: blankCount },
+                    {
+                      key: 'CORRECTED',
+                      label: 'Đã sửa tay',
+                      count: correctedCount,
+                    },
+                  ] as const
+                ).map((item) => {
+                  const isActive = answerFilter === item.key;
+                  const countClass =
+                    'tone' in item && item.count > 0
+                      ? item.tone === 'warning'
+                        ? 'bg-semantic-warning-bg text-semantic-warning'
+                        : 'bg-semantic-error-bg text-semantic-error'
+                      : isActive
+                        ? 'bg-semantic-info-bg text-brand-700 dark:text-brand-200'
+                        : 'bg-surface-muted/80 text-text-muted';
 
-                <button
-                  type="button"
-                  onClick={() => setAnswerFilter('ATTENTION')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[12px] font-medium transition-colors flex items-center gap-1',
-                    answerFilter === 'ATTENTION'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900'
-                  )}
-                >
-                  <span>Cần kiểm tra</span>
-                  <span className="tabular-nums font-bold">({attentionCount})</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAnswerFilter('MULTIPLE')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[12px] font-medium transition-colors',
-                    answerFilter === 'MULTIPLE'
-                      ? 'bg-rose-600 text-white'
-                      : 'bg-rose-50 text-rose-800 border border-rose-200 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'
-                  )}
-                >
-                  Tô nhiều ô ({multipleCount})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAnswerFilter('BLANK')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[12px] font-medium transition-colors',
-                    answerFilter === 'BLANK'
-                      ? 'bg-slate-700 text-white'
-                      : 'bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300'
-                  )}
-                >
-                  Bỏ trống ({blankCount})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setAnswerFilter('CORRECTED')}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-[12px] font-medium transition-colors',
-                    answerFilter === 'CORRECTED'
-                      ? 'bg-teal-700 text-white'
-                      : 'bg-teal-50 text-teal-800 border border-teal-200 hover:bg-teal-100 dark:bg-teal-950/40 dark:text-teal-300'
-                  )}
-                >
-                  Đã sửa tay ({correctedCount})
-                </button>
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setAnswerFilter(item.key)}
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                        isActive
+                          ? 'border-brand-600 font-semibold text-brand-700 dark:border-brand-400 dark:text-brand-300'
+                          : 'border-transparent font-medium text-text-secondary hover:border-surface-border hover:text-text-primary'
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      <span
+                        className={cn(
+                          'rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none tabular-nums',
+                          countClass
+                        )}
+                      >
+                        {item.count}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </CardHeader>
 
-            <CardContent>
+            <CardContent className="pt-4">
               {filteredAnswers.length === 0 ? (
                 <div className="py-8 text-center text-xs text-text-secondary">
                   Không có câu hỏi nào theo bộ lọc này.
