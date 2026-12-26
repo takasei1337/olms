@@ -1,12 +1,8 @@
-import { createSheetDetector, type SheetState } from './sheetDetection';
+import { createSheetDetector, type SheetInspection } from './sheetDetection';
 
 type WorkerRequest =
   | { type: 'inspect'; buffer: ArrayBuffer; now: number }
   | { type: 'lock' };
-
-type WorkerResponse = {
-  state: SheetState;
-};
 
 const detector = createSheetDetector();
 
@@ -16,7 +12,9 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     detector.lock();
     return;
   }
-  const state = detector.inspect(new Uint8ClampedArray(msg.buffer), msg.now);
-  const response: WorkerResponse = { state };
-  self.postMessage(response);
+  const result: SheetInspection = detector.inspectDetailed(
+    new Uint8ClampedArray(msg.buffer),
+    msg.now
+  );
+  self.postMessage(result);
 };

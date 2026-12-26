@@ -2,8 +2,15 @@
 export const FRAME_WIDTH = 300;
 export const FRAME_HEIGHT = 424;
 
-type Point = { x: number; y: number };
+export type CornerPoint = { x: number; y: number };
+type Point = CornerPoint;
 type Sample = { corners: Point[]; pixels: Uint8ClampedArray };
+
+export const CORNER_SEARCH_BOUNDS = {
+  margin: 7,
+  width: 67,
+  height: 77,
+} as const;
 
 // The preview uses object-cover. Analyse and save exactly the same centre crop.
 export function drawSheet(ctx: CanvasRenderingContext2D, video: HTMLVideoElement) {
@@ -46,11 +53,20 @@ function findCorner(data: Uint8ClampedArray, left: boolean, top: boolean): Point
   return point;
 }
 
-function sample(pixels: Uint8ClampedArray): Sample | null {
-  const a = findCorner(pixels, true, true);
-  const b = findCorner(pixels, false, true);
-  const c = findCorner(pixels, true, false);
-  const d = findCorner(pixels, false, false);
+function detectCorners(pixels: Uint8ClampedArray): [Point | null, Point | null, Point | null, Point | null] {
+  return [
+    findCorner(pixels, true, true),
+    findCorner(pixels, false, true),
+    findCorner(pixels, true, false),
+    findCorner(pixels, false, false),
+  ];
+}
+
+function buildSample(
+  pixels: Uint8ClampedArray,
+  detected: [Point | null, Point | null, Point | null, Point | null]
+): Sample | null {
+  const [a, b, c, d] = detected;
   if (!a || !b || !c || !d) return null;
   const width = (b.x - a.x + d.x - c.x) / 2;
   const height = (c.y - a.y + d.y - b.y) / 2;
@@ -94,32 +110,75 @@ function changedPage(a: Sample, b: Sample) {
 }
 
 export type SheetState = 'align' | 'hold' | 'capture' | 'replace';
+export type DetectedCorners = [
+  CornerPoint | null,
+  CornerPoint | null,
+  CornerPoint | null,
+  CornerPoint | null,
+];
+export type SheetInspection = {
+  state: SheetState;
+  corners: DetectedCorners;
+};
+
+// Hold time before auto-capture so camera autofocus and hand steadiness can settle.
+export const HOLD_DURATION_MS = 900;
+const STEADY_TOLERANCE_PX = 4;
 
 export function createSheetDetector() {
   let captured: Sample | null = null;
+  let holdAnchor: Sample | null = null;
+  let holdSince: number | null = null;
   let locked = false;
   let missing = 0;
 
+  function inspectDetailed(pixels: Uint8ClampedArray, now: number): SheetInspection {
+    const corners = detectCorners(pixels);
+    const current = buildSample(pixels, corners);
+    if (!current) {
+      // A single missed frame during autofocus should not reset hold or re-arm the shutter.
+      if (++missing >= 2) {
+        locked = false;
+        holdAnchor = null;
+        holdSince = null;
+      }
+      const state: SheetState = locked ? 'replace' : holdSince !== null ? 'hold' : 'align';
+      return { state, corners };
+    }
+    missing = 0;
+    if (locked) {
+      if (!captured || !changedPage(captured, current)) {
+        return { state: 'replace', corners };
+      }
+      // New page detected under fixed camera: unlock and give autofocus time to settle.
+      locked = false;
+      captured = null;
+    }
+    if (!holdAnchor || holdSince === null || !aligned(holdAnchor, current, STEADY_TOLERANCE_PX)) {
+      holdAnchor = current;
+      holdSince = now;
+      return { state: 'hold', corners };
+    }
+    if (now - holdSince < HOLD_DURATION_MS) {
+      return { state: 'hold', corners };
+    }
+    thisLock(current);
+    return { state: 'capture', corners };
+  }
+
+  function thisLock(frame: Sample | null = null) {
+    captured = frame;
+    holdAnchor = null;
+    holdSince = null;
+    locked = true;
+    missing = 0;
+  }
+
   return {
-    lock(frame: Sample | null = null) {
-      captured = frame;
-      locked = true;
-      missing = 0;
-    },
-    inspect(pixels: Uint8ClampedArray, _now: number): SheetState {
-      void _now;
-      const current = sample(pixels);
-      if (!current) {
-        // A single missed frame during autofocus should not re-arm the shutter.
-        if (++missing >= 2) locked = false;
-        return locked ? 'replace' : 'align';
-      }
-      missing = 0;
-      if (locked && (!captured || !changedPage(captured, current))) {
-        return 'replace';
-      }
-      this.lock(current);
-      return 'capture';
+    lock: thisLock,
+    inspectDetailed,
+    inspect(pixels: Uint8ClampedArray, now: number): SheetState {
+      return inspectDetailed(pixels, now).state;
     },
   };
 }

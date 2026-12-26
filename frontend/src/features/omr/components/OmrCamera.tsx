@@ -3,11 +3,48 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibleModal } from '@/components/ui/AccessibleModal';
 import { Button } from '@/components/ui/button';
 import { uploadOmrScansApi } from '../omr.api';
-import { createSheetDetector, drawSheet, FRAME_HEIGHT, FRAME_WIDTH, type SheetState } from '../sheetDetection';
+import {
+  CORNER_SEARCH_BOUNDS,
+  createSheetDetector,
+  drawSheet,
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  type DetectedCorners,
+  type SheetInspection,
+  type SheetState,
+} from '../sheetDetection';
+
+const EMPTY_CORNERS: DetectedCorners = [null, null, null, null];
+const CORNER_ZONES = [
+  { key: 'tl', x: CORNER_SEARCH_BOUNDS.margin, y: CORNER_SEARCH_BOUNDS.margin },
+  {
+    key: 'tr',
+    x: FRAME_WIDTH - CORNER_SEARCH_BOUNDS.margin - CORNER_SEARCH_BOUNDS.width,
+    y: CORNER_SEARCH_BOUNDS.margin,
+  },
+  {
+    key: 'bl',
+    x: CORNER_SEARCH_BOUNDS.margin,
+    y: FRAME_HEIGHT - CORNER_SEARCH_BOUNDS.margin - CORNER_SEARCH_BOUNDS.height,
+  },
+  {
+    key: 'br',
+    x: FRAME_WIDTH - CORNER_SEARCH_BOUNDS.margin - CORNER_SEARCH_BOUNDS.width,
+    y: FRAME_HEIGHT - CORNER_SEARCH_BOUNDS.margin - CORNER_SEARCH_BOUNDS.height,
+  },
+] as const;
+
+const DIMMED_VIEWFINDER_PATH = [
+  `M0 0H${FRAME_WIDTH}V${FRAME_HEIGHT}H0Z`,
+  ...CORNER_ZONES.map(
+    ({ x, y }) =>
+      `M${x} ${y}h${CORNER_SEARCH_BOUNDS.width}v${CORNER_SEARCH_BOUNDS.height}h-${CORNER_SEARCH_BOUNDS.width}Z`
+  ),
+].join(' ');
 
 const guidance = {
   align: 'Đặt đủ 4 ô đen vào khung',
-  hold: 'Giữ yên để tự chụp',
+  hold: 'Giữ yên để lấy nét…',
   capture: 'Đang chụp…',
   replace: 'Đã chụp. Nhấc phiếu ra để quét tiếp.',
 };
@@ -49,6 +86,7 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
   const [saving, setSaving] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [state, setState] = useState<SheetState>('align');
+  const [corners, setCorners] = useState<DetectedCorners>(EMPTY_CORNERS);
   const supportsAuto = templateCode.startsWith('OLMS_STANDARD_');
   const [auto, setAuto] = useState(supportsAuto);
   const [queue, setQueue] = useState<File[]>([]);
@@ -161,11 +199,12 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
         });
         workerRef.current = worker;
         workerBusy.current = false;
-        worker.onmessage = (event: MessageEvent<{ state: SheetState }>) => {
+        worker.onmessage = (event: MessageEvent<SheetInspection>) => {
           workerBusy.current = false;
-          const next = event.data.state;
-          setState(next);
-          if (next === 'capture') void takePhoto(false);
+          const next = event.data;
+          setState(next.state);
+          setCorners(next.corners);
+          if (next.state === 'capture') void takePhoto(false);
         };
         worker.onerror = () => {
           workerBusy.current = false;
@@ -194,9 +233,10 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
       }
       drawSheet(ctx, video);
       const frame = ctx.getImageData(0, 0, FRAME_WIDTH, FRAME_HEIGHT);
-      const next = detector.inspect(frame.data, performance.now());
-      setState(next);
-      if (next === 'capture') void takePhoto(false);
+      const next = detector.inspectDetailed(frame.data, performance.now());
+      setState(next.state);
+      setCorners(next.corners);
+      if (next.state === 'capture') void takePhoto(false);
     }, 65);
     return () => {
       window.clearInterval(timer);
@@ -262,8 +302,16 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
     };
   }, [finishing, cameraError]);
 
-  const hint = !ready ? 'Đang mở camera…' : paused ? 'Tạm dừng để gửi ảnh'
-    : auto || saving ? guidance[state] : 'Căn phiếu rồi nhấn Chụp';
+  const detectedCount = corners.filter(Boolean).length;
+  const hint = !ready
+    ? 'Đang mở camera…'
+    : paused
+      ? 'Tạm dừng để gửi ảnh'
+      : auto || saving
+        ? state === 'align' && detectedCount > 0
+          ? `Đã nhận ${detectedCount}/4 góc — Căn đủ 4 ô đen`
+          : guidance[state]
+        : 'Căn phiếu rồi nhấn Chụp';
 
   return (
     <AccessibleModal isOpen title="Quét phiếu OMR" onClose={handleClose}
@@ -289,17 +337,67 @@ export function OmrCamera({ examId, templateCode, onFinish }: CameraProps) {
             <div className="relative mx-auto aspect-[300/424] w-full max-w-[max(120px,calc(60dvh-174px))] overflow-hidden rounded-lg bg-brand-950">
               <video ref={videoRef} muted playsInline aria-label="Khung ngắm phiếu trả lời"
                 className="absolute inset-0 size-full object-cover" />
-              <svg aria-hidden="true" viewBox="0 0 300 424" fill="none" stroke="currentColor" strokeWidth="3"
-                className={`pointer-events-none absolute inset-0 size-full ${state === 'hold' ? 'text-brand-500' : 'text-white'}`}>
-                <path d="M12 40V12H40 M260 12H288V40 M12 384V412H40 M260 412H288V384" />
+              <svg
+                aria-hidden="true"
+                viewBox={`0 0 ${FRAME_WIDTH} ${FRAME_HEIGHT}`}
+                fill="none"
+                className="pointer-events-none absolute inset-0 size-full"
+              >
+                <path
+                  d={DIMMED_VIEWFINDER_PATH}
+                  fill="rgba(2, 6, 23, 0.42)"
+                  fillRule="evenodd"
+                />
+                {CORNER_ZONES.map((zone, idx) => {
+                  const pt = auto ? corners[idx] : null;
+                  const found = Boolean(pt);
+                  return (
+                    <g key={zone.key}>
+                      <rect
+                        x={zone.x}
+                        y={zone.y}
+                        width={CORNER_SEARCH_BOUNDS.width}
+                        height={CORNER_SEARCH_BOUNDS.height}
+                        rx={4}
+                        stroke={found ? '#22c55e' : 'rgba(255, 255, 255, 0.65)'}
+                        strokeWidth={found ? 2.5 : 1.5}
+                        fill={found ? 'rgba(34, 197, 94, 0.08)' : 'none'}
+                      />
+                      {pt ? (
+                        <rect
+                          x={pt.x - 8}
+                          y={pt.y - 8}
+                          width={16}
+                          height={16}
+                          rx={2}
+                          stroke="#22c55e"
+                          strokeWidth={2.5}
+                          fill="rgba(34, 197, 94, 0.22)"
+                        />
+                      ) : null}
+                    </g>
+                  );
+                })}
               </svg>
+              <div className="pointer-events-none absolute inset-x-3 bottom-2.5 flex justify-center">
+                <span
+                  role="status"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-slate-950/80 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-xs"
+                >
+                  {state === 'replace' && auto && !paused ? (
+                    <CheckCircle2 aria-hidden="true" className="size-3.5 shrink-0 text-emerald-400" />
+                  ) : (
+                    <ScanLine
+                      aria-hidden="true"
+                      className={`size-3.5 shrink-0 ${
+                        state === 'hold' || detectedCount === 4 ? 'text-emerald-400' : 'text-brand-300'
+                      }`}
+                    />
+                  )}
+                  <span className="tabular-nums">{hint}</span>
+                </span>
+              </div>
             </div>
-            <p role="status" className="flex items-center justify-center gap-1.5 text-center text-sm font-medium">
-              {state === 'replace' && auto && !paused
-                ? <CheckCircle2 aria-hidden="true" className="size-4 shrink-0 text-semantic-success" />
-                : <ScanLine aria-hidden="true" className="size-4 shrink-0 text-brand" />}
-              {hint}
-            </p>
           </>
         )}
         {uploadError && (
