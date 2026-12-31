@@ -176,7 +176,7 @@ export function LessonModal({
               htmlFor={codeId}
               className="mb-1 block text-xs font-semibold text-text-primary"
             >
-              Mã bài <span className="font-normal text-text-secondary">(tùy chọn)</span>
+              Mã bài
             </label>
             <Input
               id={codeId}

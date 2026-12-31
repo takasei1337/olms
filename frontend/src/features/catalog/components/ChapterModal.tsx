@@ -176,7 +176,7 @@ export function ChapterModal({
               htmlFor={codeId}
               className="mb-1 block text-xs font-semibold text-text-primary"
             >
-              Mã chương <span className="font-normal text-text-secondary">(tùy chọn)</span>
+              Mã chương
             </label>
             <Input
               id={codeId}

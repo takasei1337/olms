@@ -28,7 +28,7 @@ export function SubmissionReceiptView({
 
   return (
     <div className="mx-auto max-w-2xl py-6">
-      <section className="rounded-xl border border-surface-border bg-surface-card p-6 shadow-sm sm:p-8">
+      <section className="rounded-2xl border border-surface-border bg-surface-card p-6 shadow-sm sm:p-8">
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-semantic-success/35 bg-semantic-success-bg text-semantic-success">
             {wasAutoSubmittedOnExpiry ? (
@@ -38,7 +38,7 @@ export function SubmissionReceiptView({
             )}
           </span>
           <div>
-            <h1 className="font-display text-xl font-bold text-text-primary sm:text-2xl">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
               {wasAutoSubmittedOnExpiry
                 ? 'Bài thi đã được thu nhận tự động khi hết giờ'
                 : 'Đã nộp bài thi thành công'}

@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/Tooltip';
 import {
   Select,
@@ -134,6 +135,7 @@ export function ExamGenerateTab({
 
   // Grading rules state
   const [rules, setRules] = useState<RuleRowDraft[]>([]);
+  const [rulesLoading, setRulesLoading] = useState(true);
   const [rulesSaving, setRulesSaving] = useState(false);
   const [rulesError, setRulesError] = useState<unknown>(null);
   const [rulesSuccessMsg, setRulesSuccessMsg] = useState<string | null>(null);
@@ -171,9 +173,13 @@ export function ExamGenerateTab({
 
   // Initialize grading rules from server, sessionStorage, or defaults
   useEffect(() => {
-    if (questionTypes.length === 0) return;
+    if (questionTypes.length === 0) {
+      setRulesLoading(false);
+      return;
+    }
 
     let isCancelled = false;
+    setRulesLoading(true);
     getGradingRulesApi(exam.id)
       .then((res) => {
         if (isCancelled) return;
@@ -227,6 +233,11 @@ export function ExamGenerateTab({
           setRules(saved);
         } else {
           setRules(buildDefaultRuleRows(questionTypes));
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setRulesLoading(false);
         }
       });
 
@@ -477,7 +488,19 @@ export function ExamGenerateTab({
                 </tr>
               </thead>
               <tbody className="divide-y divide-surface-border">
-                {rules.map((row) => {
+                {rulesLoading ? (
+                  Array.from({ length: 4 }, (_, idx) => (
+                    <tr key={idx}>
+                      <td className="px-3 py-3"><Skeleton className="size-4 rounded" /></td>
+                      <td className="px-3 py-3"><Skeleton className="h-4 w-32" /></td>
+                      <td className="px-3 py-3"><Skeleton className="h-9 w-40" /></td>
+                      <td className="px-3 py-3"><Skeleton className="h-4 w-28" /></td>
+                      <td className="px-3 py-3"><Skeleton className="h-9 w-16" /></td>
+                      <td className="px-3 py-3"><Skeleton className="h-9 w-36" /></td>
+                    </tr>
+                  ))
+                ) : (
+                  rules.map((row) => {
                   const qt = qtMap.get(row.question_type_id);
                   if (!qt) return null;
                   const isUsedInExam = activeTypeIds.has(qt.id);
@@ -634,7 +657,8 @@ export function ExamGenerateTab({
                       </td>
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
             </table>
           </div>

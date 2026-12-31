@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import {
   Filter,
@@ -7,7 +8,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -200,17 +201,14 @@ export function AuditLogsPage() {
   );
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold sm:text-2xl">Nhật ký hệ thống</h1>
+    <div className="space-y-6">
+      <PageHeader title="Nhật ký hệ thống">
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="action"
           onClick={() => setReloadTick((t) => t + 1)}
           disabled={isLoading}
-          className="min-h-10 text-sm"
         >
           <RefreshCw
             aria-hidden="true"
@@ -218,10 +216,10 @@ export function AuditLogsPage() {
           />
           <span>Làm mới</span>
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Immutability & Data Masking Policy Notice */}
-      <div className="flex items-start gap-2.5 rounded-md border border-surface-border bg-surface-muted/50 px-3.5 py-2.5 text-xs text-text-secondary">
+      <div className="flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900 dark:bg-brand-900/50 dark:text-brand-100">
         <Info aria-hidden="true" className="mt-0.5 size-6 shrink-0 text-brand-600 dark:text-brand-300" />
         <p className="leading-relaxed">
           Nhật ký ẩn địa chỉ IP và dữ liệu nhạy cảm.
@@ -229,147 +227,143 @@ export function AuditLogsPage() {
       </div>
 
       {/* Filter Bar */}
-      <Card className="min-w-0 border-surface-border bg-surface-card shadow-sm">
-        <CardContent className="p-4">
-          <form onSubmit={handleApplyFilters} className="space-y-3" noValidate>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              <div className="min-w-0">
-                <label
-                  htmlFor={entitySelectId}
-                  className="mb-1 block text-xs font-semibold text-text-primary"
-                >
-                  Đối tượng tác động
-                </label>
-                <Select value={draftEntityName} onValueChange={setDraftEntityName}>
-                  <SelectTrigger
-                    id={entitySelectId}
-                    className="min-h-10 w-full min-w-0 bg-surface-card text-xs text-text-primary"
-                  >
-                    <SelectValue placeholder="Tất cả đối tượng" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_VALUE}>Tất cả đối tượng</SelectItem>
-                    {AUDIT_ENTITY_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+      <form onSubmit={handleApplyFilters} className="space-y-3" noValidate>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="min-w-0">
+            <label
+              htmlFor={entitySelectId}
+              className="mb-2 block text-xs font-semibold text-text-primary"
+            >
+              Đối tượng tác động
+            </label>
+            <Select value={draftEntityName} onValueChange={setDraftEntityName}>
+              <SelectTrigger
+                id={entitySelectId}
+                className="min-h-10 w-full min-w-0 bg-surface-card text-sm text-text-primary"
+              >
+                <SelectValue placeholder="Tất cả đối tượng" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Tất cả đối tượng</SelectItem>
+                {AUDIT_ENTITY_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-              <div className="min-w-0">
-                <label
-                  htmlFor={actionSelectId}
-                  className="mb-1 block text-xs font-semibold text-text-primary"
-                >
-                  Loại thao tác
-                </label>
-                <Select value={draftAction} onValueChange={setDraftAction}>
-                  <SelectTrigger
-                    id={actionSelectId}
-                    className="min-h-10 w-full min-w-0 bg-surface-card text-xs text-text-primary"
-                  >
-                    <SelectValue placeholder="Tất cả thao tác" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_VALUE}>Tất cả thao tác</SelectItem>
-                    {AUDIT_ACTION_OPTIONS.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          <div className="min-w-0">
+            <label
+              htmlFor={actionSelectId}
+              className="mb-2 block text-xs font-semibold text-text-primary"
+            >
+              Loại thao tác
+            </label>
+            <Select value={draftAction} onValueChange={setDraftAction}>
+              <SelectTrigger
+                id={actionSelectId}
+                className="min-h-10 w-full min-w-0 bg-surface-card text-sm text-text-primary"
+              >
+                <SelectValue placeholder="Tất cả thao tác" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_VALUE}>Tất cả thao tác</SelectItem>
+                {AUDIT_ACTION_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-              <div className="min-w-0">
-                <label
-                  htmlFor={actorInputId}
-                  className="mb-1 block text-xs font-semibold text-text-primary"
-                >
-                  Mã người thực hiện
-                </label>
-                <Input
-                  id={actorInputId}
-                  value={draftActorUserId}
-                  onChange={(e) => {
-                    setDraftActorUserId(e.target.value);
-                    if (filterError) setFilterError(null);
-                  }}
-                  placeholder="Ví dụ: 0199ac14-..."
-                  className="min-h-10 w-full min-w-0 font-mono text-xs"
-                />
-              </div>
+          <div className="min-w-0">
+            <label
+              htmlFor={actorInputId}
+              className="mb-2 block text-xs font-semibold text-text-primary"
+            >
+              Mã người thực hiện
+            </label>
+            <Input
+              id={actorInputId}
+              value={draftActorUserId}
+              onChange={(e) => {
+                setDraftActorUserId(e.target.value);
+                if (filterError) setFilterError(null);
+              }}
+              placeholder="Ví dụ: 0199ac14-..."
+              className="min-h-10 w-full min-w-0 font-mono text-xs"
+            />
+          </div>
 
-              <div className="min-w-0">
-                <label
-                  htmlFor={fromDateId}
-                  className="mb-1 block text-xs font-semibold text-text-primary"
-                >
-                  Từ ngày
-                </label>
-                <DatePicker
-                  id={fromDateId}
-                  value={draftFromDate}
-                  onChange={(val) => {
-                    setDraftFromDate(val);
-                    if (filterError) setFilterError(null);
-                  }}
-                />
-              </div>
+          <div className="min-w-0">
+            <label
+              htmlFor={fromDateId}
+              className="mb-2 block text-xs font-semibold text-text-primary"
+            >
+              Từ ngày
+            </label>
+            <DatePicker
+              id={fromDateId}
+              value={draftFromDate}
+              onChange={(val) => {
+                setDraftFromDate(val);
+                if (filterError) setFilterError(null);
+              }}
+            />
+          </div>
 
-              <div className="min-w-0">
-                <label
-                  htmlFor={toDateId}
-                  className="mb-1 block text-xs font-semibold text-text-primary"
-                >
-                  Đến ngày
-                </label>
-                <DatePicker
-                  id={toDateId}
-                  value={draftToDate}
-                  onChange={(val) => {
-                    setDraftToDate(val);
-                    if (filterError) setFilterError(null);
-                  }}
-                />
-              </div>
-            </div>
+          <div className="min-w-0">
+            <label
+              htmlFor={toDateId}
+              className="mb-2 block text-xs font-semibold text-text-primary"
+            >
+              Đến ngày
+            </label>
+            <DatePicker
+              id={toDateId}
+              value={draftToDate}
+              onChange={(val) => {
+                setDraftToDate(val);
+                if (filterError) setFilterError(null);
+              }}
+            />
+          </div>
+        </div>
 
-            {filterError ? (
-              <p role="alert" className="text-xs font-medium text-semantic-error">
-                {filterError}
-              </p>
-            ) : null}
+        {filterError ? (
+          <p role="alert" className="text-xs font-medium text-semantic-error">
+            {filterError}
+          </p>
+        ) : null}
 
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-              {hasActiveFilters ||
-              draftEntityName !== ALL_VALUE ||
-              draftAction !== ALL_VALUE ||
-              draftActorUserId ||
-              draftFromDate ||
-              draftToDate ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleResetFilters}
-                  className="min-h-9 gap-1.5 text-xs text-text-secondary"
-                >
-                  <RotateCcw aria-hidden="true" className="size-5" />
-                  <span>Xóa bộ lọc</span>
-                </Button>
-              ) : null}
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          {hasActiveFilters ||
+          draftEntityName !== ALL_VALUE ||
+          draftAction !== ALL_VALUE ||
+          draftActorUserId ||
+          draftFromDate ||
+          draftToDate ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleResetFilters}
+              className="min-h-9 gap-1.5 text-xs text-text-secondary"
+            >
+              <RotateCcw aria-hidden="true" className="size-5" />
+              <span>Xóa bộ lọc</span>
+            </Button>
+          ) : null}
 
-              <Button type="submit" size="sm" className="min-h-9 gap-1.5 text-xs font-semibold">
-                <Filter aria-hidden="true" className="size-5" />
-                <span>Áp dụng bộ lọc</span>
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          <Button type="submit" size="action">
+            <Filter aria-hidden="true" className="size-5" />
+            <span>Áp dụng bộ lọc</span>
+          </Button>
+        </div>
+      </form>
 
       {/* Error State */}
       {loadError ? (
@@ -511,7 +505,7 @@ export function AuditLogsPage() {
             </div>
 
             {/* Compact Card List (< xl: 1 col on mobile, 2 cols on tablet/intermediate) */}
-            <div className="grid grid-cols-1 divide-y divide-surface-border md:grid-cols-2 md:gap-3 md:divide-y-0 md:p-4 xl:hidden">
+            <div className="grid grid-cols-1 max-md:divide-y max-md:divide-surface-border md:grid-cols-2 md:gap-3 md:p-4 xl:hidden">
               {logs.map((row) => {
                 const actionLabel = AUDIT_ACTION_LABELS[row.action] || row.action;
                 const entityLabel =

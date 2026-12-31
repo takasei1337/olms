@@ -45,7 +45,7 @@ const ACTION_COPY: Record<
   delete: {
     title: 'Xóa kỳ thi bản nháp',
     description:
-      'Thao tác này xóa mềm kỳ thi khỏi danh sách làm việc. Chỉ thực hiện được khi kỳ thi đang ở trạng thái Bản nháp và chưa sinh mã đề.',
+      'Thao tác này xóa kỳ thi khỏi danh sách làm việc. Chỉ thực hiện được khi kỳ thi đang ở trạng thái Bản nháp và chưa sinh mã đề.',
     confirmLabel: 'Xác nhận xóa kỳ thi',
     destructive: true,
   },
@@ -153,7 +153,7 @@ export function ExamLifecycleModal({
           <p className="font-semibold text-text-primary">{exam.name}</p>
           <p className="mt-0.5 font-mono text-[12px] text-text-secondary">
             Mã kỳ thi: {exam.code}
-            {exam.subjects?.name ? ` · Môn: ${exam.subjects.name}` : ''}
+            {exam.subjects?.name ? ` — Môn: ${exam.subjects.name}` : ''}
           </p>
         </div>
 
@@ -173,7 +173,7 @@ export function ExamLifecycleModal({
               htmlFor={reasonId}
               className="mb-1.5 block text-xs font-medium text-text-primary"
             >
-              Lý do hủy kỳ thi (tùy chọn)
+              Lý do hủy kỳ thi
             </label>
             <Textarea
               id={reasonId}

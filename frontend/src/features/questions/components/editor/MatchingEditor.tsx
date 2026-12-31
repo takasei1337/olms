@@ -114,7 +114,7 @@ export function MatchingEditor({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Left items */}
         <div className="space-y-2.5 rounded-md border border-surface-border bg-surface-card p-3 shadow-sm">
-          <div className="flex items-center justify-between border-b border-surface-border pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-2">
             <span className="text-xs font-bold text-text-primary">
               Cột A (Vế trái - {spec.left_items.length} mục)
             </span>
@@ -150,7 +150,7 @@ export function MatchingEditor({
                   size="icon"
                   onClick={() => handleRemoveLeftItem(index)}
                   disabled={disabled || spec.left_items.length <= 1}
-                  className="size-7 text-semantic-error disabled:opacity-30"
+                  className="size-8 text-semantic-error disabled:opacity-30"
                 >
                   <Trash2 aria-hidden="true" className="size-3" />
                 </Button>
@@ -161,7 +161,7 @@ export function MatchingEditor({
 
         {/* Right items */}
         <div className="space-y-2.5 rounded-md border border-surface-border bg-surface-card p-3 shadow-sm">
-          <div className="flex items-center justify-between border-b border-surface-border pb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-2">
             <span className="text-xs font-bold text-text-primary">
               Cột B (Vế phải - {spec.right_items.length} mục)
             </span>
@@ -197,7 +197,7 @@ export function MatchingEditor({
                   size="icon"
                   onClick={() => handleRemoveRightItem(index)}
                   disabled={disabled || spec.right_items.length <= 1}
-                  className="size-7 text-semantic-error disabled:opacity-30"
+                  className="size-8 text-semantic-error disabled:opacity-30"
                 >
                   <Trash2 aria-hidden="true" className="size-3" />
                 </Button>
@@ -209,7 +209,7 @@ export function MatchingEditor({
 
       {/* Matching Pairs (Answer Key) */}
       <div className="space-y-3 rounded-md border border-surface-border bg-surface-muted/30 p-3.5 shadow-sm">
-        <div className="flex items-center justify-between border-b border-surface-border pb-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border pb-2">
           <div className="flex items-center gap-1.5">
             <Link2 aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
             <span className="text-xs font-bold text-text-primary">
@@ -222,7 +222,7 @@ export function MatchingEditor({
             variant="outline"
             onClick={handleAddPair}
             disabled={disabled}
-            className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
+            className="min-h-10 shrink-0 gap-1 rounded-full px-3 text-xs font-semibold"
           >
             <Plus aria-hidden="true" className="size-3" />
             <span>Thêm cặp ghép</span>
@@ -295,7 +295,7 @@ export function MatchingEditor({
                   size="icon"
                   onClick={() => handleRemovePair(index)}
                   disabled={disabled || spec.pairs.length <= 1}
-                  className="size-7 text-semantic-error disabled:opacity-30"
+                  className="size-8 text-semantic-error disabled:opacity-30"
                 >
                   <Trash2 aria-hidden="true" className="size-5" />
                 </Button>

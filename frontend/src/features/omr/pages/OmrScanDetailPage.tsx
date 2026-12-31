@@ -11,6 +11,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PaginationFooter } from '@/components/ui/PaginationFooter';
+import { TruncatedText } from '@/components/ui/Tooltip';
 import { useAuth } from '@/features/auth/AuthContext';
 import { getExamByIdApi, getExamVariantsApi } from '@/features/exams/exams.api';
 import type { ExamRecord, ExamVariantSummary } from '@/features/exams/types';
@@ -64,6 +66,8 @@ export function OmrScanDetailPage() {
   } | null>(null);
 
   const [answerFilter, setAnswerFilter] = useState<AnswerFilterType>('ALL');
+  const [answerPage, setAnswerPage] = useState(1);
+  const answerPageSize = 10;
   const [isRescanning, setIsRescanning] = useState(false);
   const [isRescanConfirmOpen, setIsRescanConfirmOpen] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
@@ -304,17 +308,17 @@ export function OmrScanDetailPage() {
   const rawScore = scan.submissions?.raw_score;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-2">
           <Link
             to={`/exams/${exam.id}?tab=omr`}
-            className="flex items-center gap-2 text-xs font-medium text-text-secondary hover:underline"
+            className="flex min-w-0 max-w-full items-center gap-2 text-xs font-medium text-text-secondary hover:underline"
           >
             <ArrowLeft aria-hidden="true" className="size-4 shrink-0" />
-            <span className="break-words">{exam.name}</span>
+            <TruncatedText text={exam.name} className="min-w-0" />
           </Link>
-          <h1 className="text-xl font-bold sm:text-2xl">
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
             Kiểm tra bài thi OMR
           </h1>
         </div>
@@ -327,7 +331,7 @@ export function OmrScanDetailPage() {
               variant="outline"
               size="sm"
               disabled
-              className="min-h-9 gap-1.5 text-xs font-medium opacity-60 cursor-not-allowed"
+              className="min-h-11 gap-2 rounded-full px-4 text-sm font-semibold opacity-60 cursor-not-allowed"
               title="Bài thi đã được duyệt và tính điểm, không thể nhận dạng lại"
             >
               <RefreshCw className="size-5" />
@@ -341,7 +345,7 @@ export function OmrScanDetailPage() {
               size="sm"
               onClick={handleRescan}
               disabled={isRescanning}
-              className="min-h-9 gap-1.5 text-xs font-medium"
+              className="min-h-11 gap-2 rounded-full px-4 text-sm font-semibold"
               title="Chạy lại thuật toán nhận dạng OMR cho ảnh này"
             >
               <RefreshCw className={cn('size-5', isRescanning && 'animate-spin')} />
@@ -447,7 +451,7 @@ export function OmrScanDetailPage() {
             marks={scan.recognition_payload?.marks}
             hasSourceImage={scan.has_source_image !== false}
             isCsvImport={scan.has_source_image === false}
-            title={`SBD ${scan.observed_student_code || '—'} · Mã đề ${scan.observed_variant_code || '—'}`}
+            title={`SBD ${scan.observed_student_code || '—'} — Mã đề ${scan.observed_variant_code || '—'}`}
           />
         </div>
 
@@ -640,7 +644,10 @@ export function OmrScanDetailPage() {
                       key={item.key}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => setAnswerFilter(item.key)}
+                      onClick={() => {
+                        setAnswerFilter(item.key);
+                        setAnswerPage(1);
+                      }}
                       className={cn(
                         'inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[12px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                         isActive
@@ -669,16 +676,38 @@ export function OmrScanDetailPage() {
                   Không có câu hỏi nào theo bộ lọc này.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
-                  {filteredAnswers.map((ans) => (
-                    <DetectedAnswerRow
-                      key={ans.id || ans.question_position}
-                      answer={ans}
-                      canEdit={canManage && scan.approval_status !== 'APPROVED'}
-                      onSaveCorrection={handleSaveCorrection}
+                <>
+                  <div className="space-y-2">
+                    {filteredAnswers
+                      .slice(
+                        (Math.min(answerPage, Math.max(1, Math.ceil(filteredAnswers.length / answerPageSize))) - 1) * answerPageSize,
+                        Math.min(answerPage, Math.max(1, Math.ceil(filteredAnswers.length / answerPageSize))) * answerPageSize
+                      )
+                      .map((ans) => (
+                        <DetectedAnswerRow
+                          key={ans.id || ans.question_position}
+                          answer={ans}
+                          canEdit={canManage && scan.approval_status !== 'APPROVED'}
+                          onSaveCorrection={handleSaveCorrection}
+                        />
+                      ))}
+                  </div>
+                  <div className="mt-4">
+                    <PaginationFooter
+                      compact
+                      page={Math.min(answerPage, Math.max(1, Math.ceil(filteredAnswers.length / answerPageSize)))}
+                      pageSize={answerPageSize}
+                      meta={{
+                        page: Math.min(answerPage, Math.max(1, Math.ceil(filteredAnswers.length / answerPageSize))),
+                        page_size: answerPageSize,
+                        total_items: filteredAnswers.length,
+                        total_pages: Math.max(1, Math.ceil(filteredAnswers.length / answerPageSize)),
+                      }}
+                      itemLabel="câu hỏi"
+                      onPageChange={setAnswerPage}
                     />
-                  ))}
-                </div>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

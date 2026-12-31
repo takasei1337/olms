@@ -90,6 +90,7 @@ module.exports = {
       },
       fontFamily: {
         sans: 'var(--olms-font-sans)',
+        display: 'var(--olms-font-display)',
         mono: 'var(--olms-font-mono)',
         math: 'var(--olms-font-math)',
       },

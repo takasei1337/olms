@@ -6,7 +6,7 @@ import { ApiError } from '../../../api/client';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import type { UserRecord } from '../types';
 import { getUserByIdApi } from '../users.api';
-import { AccessibleModal } from './AccessibleModal';
+import { AccessibleModal } from '@/components/ui/AccessibleModal';
 import { RoleBadge, StatusBadge } from './UserBadges';
 
 interface UserDetailModalProps {
@@ -82,6 +82,7 @@ export function UserDetailModal({
 
   return (
     <AccessibleModal
+      closeLabel="Đóng hộp thoại"
       isOpen={Boolean(user)}
       onClose={onClose}
       title="Chi tiết tài khoản"

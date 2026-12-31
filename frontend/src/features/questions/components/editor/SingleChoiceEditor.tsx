@@ -71,7 +71,7 @@ export function SingleChoiceEditor({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold text-text-primary">
           Danh sách lựa chọn (Tối thiểu 2 lựa chọn, chọn 1 đáp án đúng)
         </span>
@@ -81,7 +81,7 @@ export function SingleChoiceEditor({
           variant="outline"
           onClick={handleAddChoice}
           disabled={disabled}
-          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 shrink-0 gap-1 rounded-full px-3 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3" />
           <span>Thêm lựa chọn</span>
@@ -95,7 +95,7 @@ export function SingleChoiceEditor({
           return (
             <div
               key={choice.id}
-              className={`flex items-center gap-2 rounded-md border p-2 transition-colors ${
+              className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded-xl border p-2 transition-colors sm:grid-cols-[auto_minmax(0,1fr)_auto] ${
                 choice.is_correct
                   ? 'border-semantic-success bg-semantic-success-bg/30'
                   : 'border-surface-border bg-surface-card'
@@ -123,11 +123,11 @@ export function SingleChoiceEditor({
                 onChange={(e) => handleTextChange(index, e.target.value)}
                 disabled={disabled}
                 placeholder={`Nội dung lựa chọn ${letter}...`}
-                className="min-h-9 flex-1 bg-surface-card text-xs text-text-primary"
+                className="min-h-10 min-w-0 bg-surface-card text-sm text-text-primary"
               />
 
               {/* Reorder and Delete controls */}
-              <div className="flex items-center gap-0.5">
+              <div className="col-span-2 flex items-center justify-end gap-1 sm:col-span-1">
                 <Button
                   type="button"
                   variant="ghost"
@@ -135,7 +135,7 @@ export function SingleChoiceEditor({
                   onClick={() => handleMove(index, 'up')}
                   disabled={disabled || index === 0}
                   aria-label={`Di chuyển lựa chọn ${letter} lên`}
-                  className="size-7 text-text-secondary hover:text-text-primary disabled:opacity-30"
+                  className="size-8 text-text-secondary hover:text-text-primary disabled:opacity-30"
                 >
                   <ArrowUp aria-hidden="true" className="size-3" />
                 </Button>
@@ -146,7 +146,7 @@ export function SingleChoiceEditor({
                   onClick={() => handleMove(index, 'down')}
                   disabled={disabled || index === spec.choices.length - 1}
                   aria-label={`Di chuyển lựa chọn ${letter} xuống`}
-                  className="size-7 text-text-secondary hover:text-text-primary disabled:opacity-30"
+                  className="size-8 text-text-secondary hover:text-text-primary disabled:opacity-30"
                 >
                   <ArrowDown aria-hidden="true" className="size-3" />
                 </Button>
@@ -157,7 +157,7 @@ export function SingleChoiceEditor({
                   onClick={() => handleRemoveChoice(index)}
                   disabled={disabled || spec.choices.length <= 2}
                   aria-label={`Xóa lựa chọn ${letter}`}
-                  className="size-7 text-semantic-error hover:bg-semantic-error-bg disabled:opacity-30"
+                  className="size-8 text-semantic-error hover:bg-semantic-error-bg disabled:opacity-30"
                 >
                   <Trash2 aria-hidden="true" className="size-3" />
                 </Button>

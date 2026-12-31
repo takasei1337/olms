@@ -20,15 +20,15 @@ export function ForbiddenPage({ requiredRoles }: ForbiddenPageProps) {
   return (
     <section aria-labelledby="forbidden-heading" className="mx-auto my-8 max-w-xl">
       <Card className="border-surface-border bg-surface-card shadow-sm">
-        <CardContent className="p-6 sm:p-8">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-md border border-semantic-error/30 bg-semantic-error-bg px-2.5 py-1 text-xs font-semibold text-semantic-error">
+        <CardContent className="p-6 text-center sm:p-10">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-semantic-error/30 bg-semantic-error-bg px-2.5 py-1 text-xs font-semibold text-semantic-error">
             <ShieldAlert aria-hidden="true" className="size-6 shrink-0" />
             <span>Từ chối truy cập (403)</span>
           </div>
 
           <h1
             id="forbidden-heading"
-            className="text-xl font-bold text-balance text-text-primary sm:text-2xl"
+            className="font-display text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl"
           >
             Bạn không có quyền truy cập trang này
           </h1>
@@ -55,7 +55,7 @@ export function ForbiddenPage({ requiredRoles }: ForbiddenPageProps) {
             </p>
           ) : null}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link to="/" className={buttonVariants({ variant: 'default' })}>
               <ArrowLeft aria-hidden="true" className="size-6" />
               <span>Quay về Tổng quan</span>

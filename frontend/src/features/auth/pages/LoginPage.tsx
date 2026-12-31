@@ -1,9 +1,9 @@
 import React, { useEffect, useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowRight, Loader2, LockKeyhole, UserRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Brand } from '@/components/ui/Brand';
-import { Card } from '@/components/ui/card';
+import { CampusPhoto } from '@/components/ui/CampusPhoto';
 import { Input } from '@/components/ui/input';
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/utils';
@@ -130,15 +130,16 @@ export function LoginPage() {
   };
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-surface-canvas px-4 py-8">
-      <main className="w-full max-w-md">
-        <div className="mb-5 flex items-center justify-between px-1">
-          <Brand />
-          <ThemeToggle className="border-transparent bg-transparent" />
-        </div>
-        <Card className="p-6 shadow-sm sm:p-9">
-          <h1 className="text-2xl font-bold">Đăng nhập</h1>
-          <p className="mb-6 mt-1.5 text-sm text-text-secondary">
+    <div className="relative isolate flex min-h-dvh bg-brand-950">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-slate-950/20 dark:bg-slate-950/55" />
+      <main className="mx-auto flex w-full max-w-[90rem] items-center justify-center max-sm:items-stretch max-sm:pt-[clamp(9rem,31dvh,22rem)] sm:px-4 sm:py-14 lg:justify-start lg:px-[7%]">
+        <div className="w-full rounded-t-[2rem] bg-card px-6 py-8 shadow-xl sm:max-w-[28rem] sm:rounded-[2rem] sm:px-10 sm:py-10">
+          <div className="mb-6 flex items-center justify-between sm:mb-9">
+            <Brand />
+            <ThemeToggle className="size-10 rounded-full border-transparent bg-surface-canvas" />
+          </div>
+          <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight text-text-primary sm:text-[2.625rem]">Đăng nhập</h1>
+          <p className="mb-8 mt-3 text-pretty text-sm leading-relaxed text-text-secondary">
             Dùng tài khoản được cấp để vào hệ thống khảo thí.
           </p>
 
@@ -187,30 +188,33 @@ export function LoginPage() {
             </div>
           ) : null}
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+          <form onSubmit={handleSubmit} noValidate className="space-y-5 sm:space-y-6 [&_label]:font-semibold">
             <div className="space-y-1.5">
               <label htmlFor={usernameId} className="block text-sm font-medium">
                 Tên đăng nhập
               </label>
-              <Input
-                id={usernameId}
-                name="username"
-                type="text"
-                autoComplete="username"
-                spellCheck={false}
-                maxLength={60}
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  if (fieldErrors.username) {
-                    setFieldErrors((prev) => ({ ...prev, username: undefined }));
-                  }
-                }}
-                disabled={isSubmitting}
-                aria-invalid={Boolean(fieldErrors.username)}
-                aria-describedby={fieldErrors.username ? usernameErrorId : undefined}
-                className="min-h-11 text-base aria-invalid:border-semantic-error sm:text-sm"
-              />
+              <div className="relative flex items-center">
+                <UserRound aria-hidden="true" className="pointer-events-none absolute left-3.5 size-[18px] text-text-secondary" />
+                <Input
+                  id={usernameId}
+                  name="username"
+                  type="text"
+                  autoComplete="username"
+                  spellCheck={false}
+                  maxLength={60}
+                  value={username}
+                  onChange={(e) => {
+                    setUsername(e.target.value);
+                    if (fieldErrors.username) {
+                      setFieldErrors((prev) => ({ ...prev, username: undefined }));
+                    }
+                  }}
+                  disabled={isSubmitting}
+                  aria-invalid={Boolean(fieldErrors.username)}
+                  aria-describedby={fieldErrors.username ? usernameErrorId : undefined}
+                  className="min-h-[3.25rem] rounded-xl bg-surface-canvas pl-11 text-base aria-invalid:border-semantic-error aria-invalid:focus-visible:ring-semantic-error sm:text-sm"
+                />
+              </div>
               {fieldErrors.username ? (
                 <p
                   id={usernameErrorId}
@@ -224,6 +228,7 @@ export function LoginPage() {
 
             <PasswordInput
               label="Mật khẩu"
+              leadingIcon={<LockKeyhole aria-hidden="true" className="size-[18px]" />}
               hideToggleText
               name="password"
               autoComplete="current-password"
@@ -236,14 +241,14 @@ export function LoginPage() {
               }}
               disabled={isSubmitting}
               error={fieldErrors.password}
-              className="min-h-11 text-base sm:pr-12 sm:text-sm"
+              className="min-h-[3.25rem] rounded-xl bg-surface-canvas pl-11 text-base sm:pr-12 sm:text-sm"
             />
 
             <div className="pt-1">
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="min-h-11 w-full font-semibold"
+                className="min-h-[3.25rem] w-full gap-3 rounded-full text-base font-semibold"
               >
                 {isSubmitting ? (
                   <>
@@ -251,13 +256,17 @@ export function LoginPage() {
                     <span>Đang đăng nhập…</span>
                   </>
                 ) : (
-                  <span>Đăng nhập</span>
+                  <>
+                    <span>Đăng nhập</span>
+                    <ArrowRight aria-hidden="true" />
+                  </>
                 )}
               </Button>
             </div>
           </form>
-        </Card>
+        </div>
       </main>
+      <CampusPhoto scene="courtyard" />
     </div>
   );
 }

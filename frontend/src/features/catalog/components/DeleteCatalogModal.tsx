@@ -143,7 +143,7 @@ export function DeleteCatalogModal({
               {target.code ? ` (${target.code})` : ''}
             </p>
             <p className="text-text-secondary">
-              Dữ liệu sẽ được đánh dấu xóa mềm trên hệ thống. Hành động này không thể hoàn tác trực tiếp từ giao diện.
+              Dữ liệu sẽ được đánh dấu xóa trên hệ thống. Hành động này không thể hoàn tác trực tiếp từ giao diện.
             </p>
           </div>
         </div>

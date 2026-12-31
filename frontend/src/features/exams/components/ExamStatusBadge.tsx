@@ -3,11 +3,14 @@ import {
   Award,
   Ban,
   CheckCircle2,
+  CirclePlay,
   Clock,
   FileCheck2,
-  FileEdit,
-  Globe,
-  PlayCircle,
+  FilePenLine,
+  Megaphone,
+  type LucideIcon,
+  Laptop,
+  Printer,
   UserCheck,
   UserMinus,
   Users,
@@ -25,61 +28,67 @@ import {
 } from '../types';
 
 const EXAM_STATUS_CLASSES: Record<ExamStatus, string> = {
-  DRAFT: 'border-surface-border bg-surface-muted text-text-secondary',
-  GENERATED: 'border-brand-500/30 bg-semantic-info-bg text-brand-700 dark:text-brand-200',
-  PUBLISHED: 'border-semantic-success/30 bg-semantic-success-bg text-semantic-success',
-  IN_PROGRESS: 'border-semantic-warning/35 bg-semantic-warning-bg text-semantic-warning',
-  ENDED: 'border-surface-border bg-surface-muted text-text-primary',
-  RESULT_PUBLISHED: 'border-brand-500/30 bg-semantic-info-bg text-brand-700 dark:text-brand-200',
-  ARCHIVED: 'border-surface-border bg-surface-muted text-text-muted',
-  CANCELLED: 'border-semantic-danger/30 bg-semantic-danger-bg text-semantic-danger',
+  DRAFT: 'bg-surface-muted text-text-secondary',
+  GENERATED: 'bg-violet-50 text-violet-700 dark:bg-violet-400/15 dark:text-violet-200',
+  PUBLISHED: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+  IN_PROGRESS: 'bg-orange-50 text-orange-800 dark:bg-orange-400/15 dark:text-orange-300',
+  ENDED: 'bg-surface-muted text-text-secondary',
+  RESULT_PUBLISHED: 'bg-semantic-info-bg text-brand-700 dark:text-brand-200',
+  ARCHIVED: 'bg-surface-muted text-text-muted',
+  CANCELLED: 'bg-semantic-danger-bg text-semantic-danger',
 };
 
-function ExamStatusIcon({ status }: { status: ExamStatus }) {
-  switch (status) {
-    case 'DRAFT':
-      return <FileEdit aria-hidden="true" className="size-3 shrink-0" />;
-    case 'GENERATED':
-      return <FileCheck2 aria-hidden="true" className="size-3 shrink-0" />;
-    case 'PUBLISHED':
-      return <Globe aria-hidden="true" className="size-3 shrink-0" />;
-    case 'IN_PROGRESS':
-      return <PlayCircle aria-hidden="true" className="size-3 shrink-0" />;
-    case 'ENDED':
-      return <Clock aria-hidden="true" className="size-3 shrink-0" />;
-    case 'RESULT_PUBLISHED':
-      return <Award aria-hidden="true" className="size-3 shrink-0" />;
-    case 'ARCHIVED':
-      return <Archive aria-hidden="true" className="size-3 shrink-0" />;
-    case 'CANCELLED':
-      return <Ban aria-hidden="true" className="size-3 shrink-0" />;
-  }
+const statusIcons: Record<ExamStatus, LucideIcon> = {
+  DRAFT: FilePenLine,
+  GENERATED: FileCheck2,
+  PUBLISHED: Megaphone,
+  IN_PROGRESS: CirclePlay,
+  ENDED: CheckCircle2,
+  RESULT_PUBLISHED: Award,
+  ARCHIVED: Archive,
+  CANCELLED: Ban,
+};
+
+interface ExamStatusProps {
+  status: ExamStatus;
+  className?: string;
+}
+
+export function ExamStatusIcon({ status, className }: ExamStatusProps) {
+  const Icon = statusIcons[status] ?? FileCheck2;
+  return (
+    <span aria-hidden="true" className={cn(
+      'grid size-10 shrink-0 place-items-center rounded-xl',
+      EXAM_STATUS_CLASSES[status],
+      className
+    )}>
+      <Icon className="size-5 stroke-[1.75]" />
+    </span>
+  );
 }
 
 export function ExamStatusBadge({
   status,
   className,
-}: {
-  status: ExamStatus;
-  className?: string;
-}) {
+}: ExamStatusProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[12px] font-medium whitespace-nowrap',
+        'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold whitespace-nowrap',
         EXAM_STATUS_CLASSES[status],
         className
       )}
     >
-      <ExamStatusIcon status={status} />
       <span>{EXAM_STATUS_LABELS[status] || status}</span>
     </span>
   );
 }
 
 export function DeliveryModeBadge({ mode }: { mode: ExamDeliveryMode }) {
+  const Icon = mode === 'PAPER' ? Printer : mode === 'ONLINE' ? Laptop : FileCheck2;
   return (
-    <span className="inline-flex items-center rounded-md border border-surface-border bg-surface-canvas px-2 py-0.5 text-[12px] font-medium text-text-secondary whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-text-secondary">
+      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
       {DELIVERY_MODE_LABELS[mode] || mode}
     </span>
   );

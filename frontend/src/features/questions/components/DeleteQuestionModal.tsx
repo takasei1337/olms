@@ -107,7 +107,7 @@ export function DeleteQuestionModal({
               className="rounded border border-surface-border bg-surface-card p-2 font-mono text-[12px] text-text-secondary"
             />
             <p className="text-text-secondary">
-              Câu hỏi sẽ bị đánh dấu xóa mềm và không còn xuất hiện trong ngân hàng câu hỏi.
+              Câu hỏi sẽ bị đánh dấu xóa và không còn xuất hiện trong ngân hàng câu hỏi.
             </p>
           </div>
         </div>

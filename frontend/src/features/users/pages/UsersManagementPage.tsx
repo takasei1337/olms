@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   CheckCircle2,
@@ -7,7 +8,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { PaginationFooter } from '@/components/ui/PaginationFooter';
 import { SearchInput } from '@/components/ui/SearchInput';
 import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
@@ -88,14 +89,14 @@ function FilterSelect({
     <div className={className}>
       <label
         htmlFor={id}
-        className="mb-1 block text-xs font-medium text-text-primary"
+        className="mb-2 block text-xs font-semibold text-text-primary"
       >
         {label}
       </label>
       <Select value={value} onValueChange={onValueChange}>
         <SelectTrigger
           id={id}
-          className="min-h-10 bg-surface-card text-sm text-text-primary shadow-sm"
+          className="min-h-11 bg-card text-sm text-text-primary"
         >
           <SelectValue />
         </SelectTrigger>
@@ -272,47 +273,37 @@ export function UsersManagementPage() {
 
   const currentUserId = currentUser?.id ?? '';
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
-            Quản lý tài khoản
-          </h1>
-        </div>
+    <div className="space-y-6">
+      <PageHeader title="Quản lý tài khoản">
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => setRefreshTick((t) => t + 1)}
+          disabled={isLoading}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn(
+              'size-5 text-text-secondary',
+              isLoading && 'animate-spin'
+            )}
+          />
+          <span>Làm mới</span>
+        </Button>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setRefreshTick((t) => t + 1)}
-            disabled={isLoading}
-            className="min-h-10 gap-2 text-sm font-medium"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={cn(
-                'size-5 text-text-secondary',
-                isLoading && 'animate-spin'
-              )}
-            />
-            <span>Làm mới</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              setFeedbackBanner(null);
-              setFormState({ mode: 'create', user: null });
-            }}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            <UserPlus aria-hidden="true" className="size-5" />
-            <span>Tạo tài khoản</span>
-          </Button>
-        </div>
-      </div>
+        <Button
+          type="button"
+          size="action"
+          onClick={() => {
+            setFeedbackBanner(null);
+            setFormState({ mode: 'create', user: null });
+          }}
+        >
+          <UserPlus aria-hidden="true" className="size-5" />
+          <span>Tạo tài khoản</span>
+        </Button>
+      </PageHeader>
 
       {feedbackBanner ? (
         <div
@@ -338,95 +329,91 @@ export function UsersManagementPage() {
 
       {/* Filter Bar */}
       <section aria-label="Bộ lọc và tìm kiếm tài khoản">
-        <Card className="border-surface-border bg-surface-card shadow-sm">
-          <CardContent className="p-4">
-            <form
-              onSubmit={handleImmediateSearchSubmit}
-              className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-12"
+        <form
+          onSubmit={handleImmediateSearchSubmit}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-12"
+        >
+          <div className="sm:col-span-3 lg:col-span-4">
+            <label
+              htmlFor={`${filterIdPrefix}-q`}
+              className="mb-2 block text-xs font-semibold text-text-primary"
             >
-              <div className="sm:col-span-3 lg:col-span-4">
-                <label
-                  htmlFor={`${filterIdPrefix}-q`}
-                  className="mb-1 block text-xs font-medium text-text-primary"
-                >
-                  Tìm kiếm
-                </label>
-                <SearchInput
-                  id={`${filterIdPrefix}-q`}
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tên đăng nhập hoặc họ tên..."
-                />
-              </div>
+              Tìm kiếm
+            </label>
+            <SearchInput
+              id={`${filterIdPrefix}-q`}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Tên đăng nhập hoặc họ tên..."
+            />
+          </div>
 
-              <FilterSelect
-                id={`${filterIdPrefix}-role`}
-                label="Vai trò"
-                value={roleFilter || 'ALL'}
-                onValueChange={(value) => {
-                  setRoleFilter(value === 'ALL' ? '' : (value as UserRole));
-                  setPage(1);
-                }}
-                options={ROLE_FILTER_OPTIONS}
-                className="sm:col-span-1 lg:col-span-3"
-              />
+          <FilterSelect
+            id={`${filterIdPrefix}-role`}
+            label="Vai trò"
+            value={roleFilter || 'ALL'}
+            onValueChange={(value) => {
+              setRoleFilter(value === 'ALL' ? '' : (value as UserRole));
+              setPage(1);
+            }}
+            options={ROLE_FILTER_OPTIONS}
+            className="sm:col-span-1 lg:col-span-3"
+          />
 
-              <FilterSelect
-                id={`${filterIdPrefix}-status`}
-                label="Trạng thái"
-                value={statusFilter || 'ALL'}
-                onValueChange={(value) => {
-                  setStatusFilter(value === 'ALL' ? '' : (value as UserStatus));
-                  setPage(1);
-                }}
-                options={STATUS_FILTER_OPTIONS}
-                className="sm:col-span-1 lg:col-span-3"
-              />
+          <FilterSelect
+            id={`${filterIdPrefix}-status`}
+            label="Trạng thái"
+            value={statusFilter || 'ALL'}
+            onValueChange={(value) => {
+              setStatusFilter(value === 'ALL' ? '' : (value as UserStatus));
+              setPage(1);
+            }}
+            options={STATUS_FILTER_OPTIONS}
+            className="sm:col-span-1 lg:col-span-3"
+          />
 
-              <FilterSelect
-                id={`${filterIdPrefix}-page-size`}
-                label="Hiển thị"
-                value={String(pageSize)}
-                onValueChange={(value) => {
-                  setPageSize(Number(value));
-                  setPage(1);
-                }}
-                options={PAGE_SIZE_OPTIONS}
-                className="sm:col-span-1 lg:col-span-2"
-              />
-            </form>
+          <FilterSelect
+            id={`${filterIdPrefix}-page-size`}
+            label="Hiển thị"
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              setPageSize(Number(value));
+              setPage(1);
+            }}
+            options={PAGE_SIZE_OPTIONS}
+            className="sm:col-span-1 lg:col-span-2"
+          />
+        </form>
 
-            {hasActiveFilters ? (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3 text-xs text-text-secondary">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span>Đang lọc:</span>
-                  {appliedQuery ? (
-                    <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
-                      Từ khóa: &ldquo;{appliedQuery}&rdquo;
-                    </span>
-                  ) : null}
-                  {roleFilter ? (
-                    <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
-                      Vai trò: {ROLE_LABELS[roleFilter]}
-                    </span>
-                  ) : null}
-                  {statusFilter ? (
-                    <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
-                      Trạng thái: {STATUS_LABELS[statusFilter]}
-                    </span>
-                  ) : null}
-                </div>
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-200 dark:hover:text-brand-100"
-                >
-                  Xóa toàn bộ bộ lọc
-                </button>
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
+        {hasActiveFilters ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border pt-3 text-xs text-text-secondary">
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Đang lọc:</span>
+              {appliedQuery ? (
+                <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
+                  Từ khóa: &ldquo;{appliedQuery}&rdquo;
+                </span>
+              ) : null}
+              {roleFilter ? (
+                <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
+                  Vai trò: {ROLE_LABELS[roleFilter]}
+                </span>
+              ) : null}
+              {statusFilter ? (
+                <span className="rounded border border-surface-border bg-surface-muted px-2 py-0.5 font-medium text-text-primary">
+                  Trạng thái: {STATUS_LABELS[statusFilter]}
+                </span>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="font-medium text-brand-600 underline hover:text-brand-700 dark:text-brand-200 dark:hover:text-brand-100"
+            >
+              Xóa toàn bộ bộ lọc
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {/* Error State */}
@@ -498,7 +485,7 @@ export function UsersManagementPage() {
                     variant="outline"
                     size="sm"
                     onClick={handleResetFilters}
-                    className="min-h-9 text-xs font-medium"
+                    className="min-h-10 text-sm font-medium"
                   >
                     Xóa bộ lọc tìm kiếm
                   </Button>

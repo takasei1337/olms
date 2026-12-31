@@ -7,6 +7,7 @@ export interface PasswordInputProps
   extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: string;
   hideToggleText?: boolean;
+  leadingIcon?: React.ReactNode;
   error?: string;
   hint?: string;
 }
@@ -14,6 +15,7 @@ export interface PasswordInputProps
 export function PasswordInput({
   label,
   hideToggleText = false,
+  leadingIcon,
   error,
   hint,
   id: providedId,
@@ -45,6 +47,9 @@ export function PasswordInput({
         {label}
       </label>
       <div className="relative flex items-center">
+        {leadingIcon && (
+          <span className="pointer-events-none absolute left-3.5 text-text-secondary">{leadingIcon}</span>
+        )}
         <Input
           {...inputProps}
           id={inputId}
@@ -58,6 +63,7 @@ export function PasswordInput({
               ? 'border-semantic-error focus-visible:ring-semantic-error'
               : 'focus-visible:border-brand-600',
             'disabled:bg-surface-muted disabled:text-text-secondary',
+            leadingIcon && 'pl-10',
             className
           )}
         />

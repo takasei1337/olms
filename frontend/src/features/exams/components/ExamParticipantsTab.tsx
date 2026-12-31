@@ -773,7 +773,7 @@ export function ExamParticipantsTab({ exam }: ExamParticipantsTabProps) {
               htmlFor={`${idPrefix}-enroll-email`}
               className="mb-1.5 block text-xs font-medium text-text-primary"
             >
-              Email (tùy chọn)
+              Email
             </label>
             <Input
               id={`${idPrefix}-enroll-email`}

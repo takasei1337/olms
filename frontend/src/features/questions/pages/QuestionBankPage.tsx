@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -467,48 +468,37 @@ export function QuestionBankPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Ngân hàng câu hỏi
-          </h1>
-        </div>
+      <PageHeader title="Ngân hàng câu hỏi">
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => loadQuestions()}
+          disabled={isLoading}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn('size-5 text-text-secondary', isLoading && 'animate-spin')}
+          />
+          <span>Làm mới</span>
+        </Button>
 
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => loadQuestions()}
-            disabled={isLoading}
-            className="min-h-10 gap-2 text-sm font-medium"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={cn('size-5 text-text-secondary', isLoading && 'animate-spin')}
-            />
-            <span>Làm mới</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => {
-              const params = new URLSearchParams();
-              if (subjectFilter) params.set('subject_id', subjectFilter);
-              if (chapterFilter) params.set('chapter_id', chapterFilter);
-              if (lessonFilter) params.set('lesson_id', lessonFilter);
-              const qString = params.toString();
-              navigate(qString ? `/questions/new?${qString}` : '/questions/new');
-            }}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            <Plus aria-hidden="true" className="size-5" />
-            <span>Tạo câu hỏi</span>
-          </Button>
-        </div>
-      </div>
+        <Button
+          type="button"
+          size="action"
+          onClick={() => {
+            const params = new URLSearchParams();
+            if (subjectFilter) params.set('subject_id', subjectFilter);
+            if (chapterFilter) params.set('chapter_id', chapterFilter);
+            if (lessonFilter) params.set('lesson_id', lessonFilter);
+            const qString = params.toString();
+            navigate(qString ? `/questions/new?${qString}` : '/questions/new');
+          }}
+        >
+          <Plus aria-hidden="true" className="size-5" />
+          <span>Tạo câu hỏi</span>
+        </Button>
+      </PageHeader>
 
       {/* Feedback banner */}
       {feedbackBanner ? (
@@ -544,278 +534,277 @@ export function QuestionBankPage() {
 
       {/* Filter Card */}
       <section aria-label="Bộ lọc và tìm kiếm câu hỏi">
-        <Card className="border-surface-border bg-surface-card shadow-sm">
-          <CardContent className="space-y-4 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchInput
-                wrapperClassName="min-w-0 basis-full sm:flex-1"
-                aria-label="Tìm kiếm theo nội dung câu hỏi"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Tìm theo nội dung câu hỏi…"
-              />
-              <Button
-                type="button"
-                variant={filtersOpen ? 'secondary' : 'outline'}
-                onClick={() => setFiltersOpen(!filtersOpen)}
-                aria-expanded={filtersOpen}
-                aria-controls={filterIdPrefix + '-filters'}
-              >
-                <SlidersHorizontal aria-hidden="true" />
-                Bộ lọc{filterCount ? ' (' + filterCount + ')' : ''}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <SearchInput
+              wrapperClassName="min-w-[min(100%,12rem)] flex-1"
+              aria-label="Tìm kiếm theo nội dung câu hỏi"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Tìm theo nội dung câu hỏi…"
+            />
+            <Button
+              type="button"
+              variant={filtersOpen ? 'secondary' : 'outline'}
+              size="action"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              aria-expanded={filtersOpen}
+              aria-controls={filterIdPrefix + '-filters'}
+            >
+              <SlidersHorizontal aria-hidden="true" />
+              Bộ lọc{filterCount ? ' (' + filterCount + ')' : ''}
+            </Button>
+            {hasActiveFilters ? (
+              <Button type="button" variant="ghost" onClick={handleResetFilters}>
+                <RotateCcw aria-hidden="true" />
+                Đặt lại
               </Button>
-              {hasActiveFilters ? (
-                <Button type="button" variant="ghost" onClick={handleResetFilters}>
-                  <RotateCcw aria-hidden="true" />
-                  Đặt lại
-                </Button>
-              ) : null}
-            </div>
+            ) : null}
+          </div>
 
-            <div id={filterIdPrefix + '-filters'} hidden={!filtersOpen} className="space-y-3 border-t border-surface-border pt-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {/* Subject */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-subject`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
+          <div id={filterIdPrefix + '-filters'} hidden={!filtersOpen} className="space-y-4 rounded-2xl border border-surface-border bg-card p-4 sm:p-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Subject */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-subject`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Môn học
+                </label>
+                <Select
+                  value={subjectFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setSubjectFilter(val === 'ALL' ? '' : val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-subject`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary"
                   >
-                    Môn học
-                  </label>
-                  <Select
-                    value={subjectFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setSubjectFilter(val === 'ALL' ? '' : val);
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-subject`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary"
-                    >
-                      <SelectValue placeholder="Tất cả môn học" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Tất cả môn học</SelectItem>
-                      {subjects.map((s) => (
-                        <SelectItem key={s.id} value={s.id}>
-                          {s.code ? `[${s.code}] ` : ''}{s.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Chapter */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-chapter`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
-                  >
-                    Chương
-                  </label>
-                  <Select
-                    value={chapterFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setChapterFilter(val === 'ALL' ? '' : val);
-                      setPage(1);
-                    }}
-                    disabled={!subjectFilter}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-chapter`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
-                    >
-                      <SelectValue placeholder={subjectFilter ? 'Tất cả chương' : 'Chọn môn trước'} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Tất cả chương</SelectItem>
-                      {chapters.map((c) => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.order_no ? `${c.order_no}. ` : ''}{c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Lesson */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-lesson`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
-                  >
-                    Bài học
-                  </label>
-                  <Select
-                    value={lessonFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setLessonFilter(val === 'ALL' ? '' : val);
-                      setPage(1);
-                    }}
-                    disabled={!chapterFilter}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-lesson`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
-                    >
-                      <SelectValue placeholder={chapterFilter ? 'Tất cả bài học' : 'Chọn chương trước'} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Tất cả bài học</SelectItem>
-                      {lessons.map((l) => (
-                        <SelectItem key={l.id} value={l.id}>
-                          {l.order_no ? `${l.order_no}. ` : ''}{l.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Topic tag */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-topic`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
-                  >
-                    Chủ đề
-                  </label>
-                  <Select
-                    value={topicFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setTopicFilter(val === 'ALL' ? '' : val);
-                      setPage(1);
-                    }}
-                    disabled={!lessonFilter}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-topic`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
-                    >
-                      <SelectValue
-                        placeholder={
-                          !lessonFilter
-                            ? 'Chọn bài học trước'
-                            : topics.length === 0
-                              ? 'Chưa có chủ đề'
-                              : 'Tất cả chủ đề'
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Tất cả chủ đề</SelectItem>
-                      {topics.map((t) => (
-                        <SelectItem key={t.id || t.topic_tag} value={t.topic_tag}>
-                          {t.name && t.name !== t.code
-                            ? `${t.name} (#${t.code})`
-                            : t.topic_tag}{' '}
-                          ({t.total_questions} câu)
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <SelectValue placeholder="Tất cả môn học" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Tất cả môn học</SelectItem>
+                    {subjects.map((s) => (
+                      <SelectItem key={s.id} value={s.id}>
+                        {s.code ? `[${s.code}] ` : ''}{s.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* Type, Difficulty, Status Row */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                {/* Question Type */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-type`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
+              {/* Chapter */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-chapter`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Chương
+                </label>
+                <Select
+                  value={chapterFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setChapterFilter(val === 'ALL' ? '' : val);
+                    setPage(1);
+                  }}
+                  disabled={!subjectFilter}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-chapter`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
                   >
-                    Dạng câu hỏi
-                  </label>
-                  <Select
-                    value={typeFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setTypeFilter(val === 'ALL' ? '' : val);
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-type`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary"
-                    >
-                      <SelectValue placeholder="Tất cả dạng câu" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Tất cả dạng câu</SelectItem>
-                      {questionTypes.map((t) => (
-                        <SelectItem key={t.id} value={t.id}>
-                          {KIND_LABELS[t.code as QuestionKind] || t.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <SelectValue placeholder={subjectFilter ? 'Tất cả chương' : 'Chọn môn trước'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Tất cả chương</SelectItem>
+                    {chapters.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.order_no ? `${c.order_no}. ` : ''}{c.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                {/* Difficulty */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-diff`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
+              {/* Lesson */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-lesson`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Bài học
+                </label>
+                <Select
+                  value={lessonFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setLessonFilter(val === 'ALL' ? '' : val);
+                    setPage(1);
+                  }}
+                  disabled={!chapterFilter}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-lesson`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
                   >
-                    Độ khó
-                  </label>
-                  <Select
-                    value={diffFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setDiffFilter(val === 'ALL' ? '' : (val as QuestionDifficulty));
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-diff`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary"
-                    >
-                      <SelectValue placeholder="Tất cả độ khó" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DIFFICULTY_FILTER_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <SelectValue placeholder={chapterFilter ? 'Tất cả bài học' : 'Chọn chương trước'} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Tất cả bài học</SelectItem>
+                    {lessons.map((l) => (
+                      <SelectItem key={l.id} value={l.id}>
+                        {l.order_no ? `${l.order_no}. ` : ''}{l.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                {/* Status */}
-                <div>
-                  <label
-                    htmlFor={`${filterIdPrefix}-status`}
-                    className="mb-1 block text-xs font-medium text-text-primary"
+              {/* Topic tag */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-topic`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Chủ đề
+                </label>
+                <Select
+                  value={topicFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setTopicFilter(val === 'ALL' ? '' : val);
+                    setPage(1);
+                  }}
+                  disabled={!lessonFilter}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-topic`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary disabled:opacity-50"
                   >
-                    Trạng thái
-                  </label>
-                  <Select
-                    value={statusFilter || 'ALL'}
-                    onValueChange={(val) => {
-                      setStatusFilter(val === 'ALL' ? '' : (val as QuestionStatus));
-                      setPage(1);
-                    }}
-                  >
-                    <SelectTrigger
-                      id={`${filterIdPrefix}-status`}
-                      className="min-h-10 bg-surface-card text-xs text-text-primary"
-                    >
-                      <SelectValue placeholder="Tất cả trạng thái" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {STATUS_FILTER_OPTIONS.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                    <SelectValue
+                      placeholder={
+                        !lessonFilter
+                          ? 'Chọn bài học trước'
+                          : topics.length === 0
+                            ? 'Chưa có chủ đề'
+                            : 'Tất cả chủ đề'
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Tất cả chủ đề</SelectItem>
+                    {topics.map((t) => (
+                      <SelectItem key={t.id || t.topic_tag} value={t.topic_tag}>
+                        {t.name && t.name !== t.code
+                          ? `${t.name} (#${t.code})`
+                          : t.topic_tag}{' '}
+                        ({t.total_questions} câu)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          </CardContent>
-        </Card>
+
+            {/* Type, Difficulty, Status Row */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {/* Question Type */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-type`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Dạng câu hỏi
+                </label>
+                <Select
+                  value={typeFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setTypeFilter(val === 'ALL' ? '' : val);
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-type`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary"
+                  >
+                    <SelectValue placeholder="Tất cả dạng câu" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ALL">Tất cả dạng câu</SelectItem>
+                    {questionTypes.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {KIND_LABELS[t.code as QuestionKind] || t.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Difficulty */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-diff`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Độ khó
+                </label>
+                <Select
+                  value={diffFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setDiffFilter(val === 'ALL' ? '' : (val as QuestionDifficulty));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-diff`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary"
+                  >
+                    <SelectValue placeholder="Tất cả độ khó" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DIFFICULTY_FILTER_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Status */}
+              <div>
+                <label
+                  htmlFor={`${filterIdPrefix}-status`}
+                  className="mb-2 block text-xs font-semibold text-text-primary"
+                >
+                  Trạng thái
+                </label>
+                <Select
+                  value={statusFilter || 'ALL'}
+                  onValueChange={(val) => {
+                    setStatusFilter(val === 'ALL' ? '' : (val as QuestionStatus));
+                    setPage(1);
+                  }}
+                >
+                  <SelectTrigger
+                    id={`${filterIdPrefix}-status`}
+                    className="min-h-10 bg-surface-card text-xs text-text-primary"
+                  >
+                    <SelectValue placeholder="Tất cả trạng thái" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_FILTER_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* Error state */}
@@ -835,7 +824,7 @@ export function QuestionBankPage() {
               variant="outline"
               size="sm"
               onClick={() => loadQuestions()}
-              className="min-h-9 text-xs font-medium"
+              className="min-h-10 text-sm font-medium"
             >
               Thử lại
             </Button>
@@ -883,7 +872,7 @@ export function QuestionBankPage() {
                     <QuestionSnippet content={q.content} onView={() => setDetailQuestion(q)} />
                     <div className="flex flex-wrap items-center gap-2 text-[12px] text-text-secondary">
                       <span className="font-mono">ID: {q.id.slice(0, 8)}</span>
-                      <span>• v{q.current_version_no}</span>
+                      <span>v{q.current_version_no}</span>
                     </div>
                   </div>
                   <QuestionRowActionsMenu
@@ -1034,7 +1023,7 @@ export function QuestionBankPage() {
                             </span>
                           ) : null}
                           {q.explanation ? (
-                            <span className="text-text-muted">• Có lời giải</span>
+                            <span className="text-text-muted">Có lời giải</span>
                           ) : null}
                         </div>
                       </div>

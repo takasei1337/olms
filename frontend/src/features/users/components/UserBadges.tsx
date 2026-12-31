@@ -28,20 +28,10 @@ export function StatusBadge({ status }: { status: UserStatus }) {
     INACTIVE: 'border-semantic-warning/30 bg-semantic-warning-bg text-semantic-warning',
   };
 
-  const dotStyles: Record<UserStatus, string> = {
-    ACTIVE: 'bg-semantic-success',
-    LOCKED: 'bg-semantic-error',
-    INACTIVE: 'bg-semantic-warning',
-  };
-
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold ${styles[status]}`}
+      className={`inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${styles[status]}`}
     >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${dotStyles[status]}`}
-      />
       <span>{STATUS_LABELS[status]}</span>
     </span>
   );

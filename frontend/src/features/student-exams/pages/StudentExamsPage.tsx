@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -199,21 +200,14 @@ export function StudentExamsPage() {
   }, [exams]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold sm:text-2xl text-text-primary">
-            Kỳ thi của tôi
-          </h1>
-        </div>
-
+    <div className="space-y-6">
+      <PageHeader title="Kỳ thi của tôi">
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="action"
           onClick={() => void fetchExams()}
           disabled={isLoading}
-          className="gap-2 self-start sm:self-auto"
         >
           <RefreshCw
             aria-hidden="true"
@@ -221,7 +215,7 @@ export function StudentExamsPage() {
           />
           <span>Làm mới</span>
         </Button>
-      </div>
+      </PageHeader>
 
       {!error && (
         <SummaryStrip items={[
@@ -234,12 +228,12 @@ export function StudentExamsPage() {
       <section aria-label="Danh sách kỳ thi" className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <SearchInput
-            wrapperClassName="flex-1 sm:max-w-sm"
+            wrapperClassName="flex-1"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Tìm theo mã hoặc tên kỳ thi..."
             aria-label="Tìm theo mã hoặc tên kỳ thi"
-            className="bg-surface-panel"
+            className="bg-card"
           />
 
           <div className="flex items-center gap-2">
@@ -249,7 +243,7 @@ export function StudentExamsPage() {
             >
               <SelectTrigger
                 aria-label="Lọc theo trạng thái kỳ thi"
-                className="min-h-10 w-full bg-surface-panel text-sm sm:w-48"
+                className="min-h-11 w-full bg-card text-sm sm:w-64"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -264,11 +258,11 @@ export function StudentExamsPage() {
         </div>
 
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
             {[1, 2].map((idx) => (
               <div
                 key={idx}
-                className="space-y-3 rounded-xl border border-surface-border bg-surface-panel p-5"
+                className="space-y-3 rounded-2xl border border-surface-border bg-card p-5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <Skeleton className="h-5 w-28" />
@@ -331,7 +325,7 @@ export function StudentExamsPage() {
             ) : null}
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
             {paginatedExams.map((exam) => {
               const isPaperOnly = exam.delivery_mode === 'PAPER';
               const canEnterOnline = exam.status === 'IN_PROGRESS' && !isPaperOnly;
@@ -349,7 +343,7 @@ export function StudentExamsPage() {
               return (
                 <article
                   key={exam.id}
-                  className="flex flex-col justify-between rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5"
+                  className="flex min-w-0 flex-col justify-between rounded-2xl border border-surface-border bg-card p-4 shadow-sm focus-within:border-brand-400 hover:border-brand-300 sm:p-5"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -357,7 +351,7 @@ export function StudentExamsPage() {
                         text={exam.code}
                         className="inline-block max-w-full rounded-md border border-surface-border bg-surface-panel px-2 py-0.5 font-mono text-xs font-semibold text-text-primary"
                       />
-                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <DeliveryModeBadge mode={exam.delivery_mode} />
                         <ExamStatusBadge status={exam.status} />
                       </div>
@@ -366,10 +360,10 @@ export function StudentExamsPage() {
                     <TruncatedText
                       as="h2"
                       text={exam.name}
-                      className="mt-3 font-display text-lg font-bold leading-snug text-text-primary"
+                      className="mt-4 text-lg font-bold leading-snug tracking-tight text-text-primary"
                     />
 
-                    <div className="mt-4 space-y-2 text-xs text-text-secondary">
+                    <div className="mt-4 space-y-3 text-sm text-text-secondary">
                       <div className="flex items-center gap-2">
                         <BookOpen aria-hidden="true" className="size-5 shrink-0 text-text-muted" />
                         <span>
@@ -378,12 +372,9 @@ export function StudentExamsPage() {
                             {exam.total_questions} câu
                           </strong>
                           {exam.total_score !== null ? (
-                            <>
-                              {' · '}
-                              <strong className="font-semibold tabular-nums text-text-primary">
-                                {formatScore(exam.total_score)} điểm
-                              </strong>
-                            </>
+                            <strong className="ml-3 font-semibold tabular-nums text-text-primary">
+                              {formatScore(exam.total_score)} điểm
+                            </strong>
                           ) : null}
                         </span>
                       </div>
@@ -511,7 +502,8 @@ export function StudentExamsPage() {
                             type="button"
                             onClick={() => void handleEnterExam(exam)}
                             disabled={isEntering || enteringExamId !== null}
-                            className="w-full gap-2 bg-brand-600 text-white hover:bg-brand-700 sm:w-auto"
+                            size="action"
+                              className="w-full sm:w-auto"
                           >
                             {isEntering ? (
                               <Loader2 aria-hidden="true" className="size-6 animate-spin" />

@@ -18,7 +18,7 @@ import { PasswordRequirements } from '../../auth/components/PasswordRequirements
 import { evaluatePasswordComplexity, ROLE_LABELS } from '../../auth/types';
 import type { CreateUserPayload, UpdateUserPayload, UserRecord } from '../types';
 import { createUserApi, getUserByIdApi, updateUserApi } from '../users.api';
-import { AccessibleModal } from './AccessibleModal';
+import { AccessibleModal } from '@/components/ui/AccessibleModal';
 
 interface UserFormModalProps {
   mode: 'create' | 'edit' | null;
@@ -265,6 +265,7 @@ export function UserFormModal({
 
   return (
     <AccessibleModal
+      closeLabel="Đóng hộp thoại"
       isOpen={isOpen}
       onClose={onClose}
       isBusy={isSubmitting}

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -22,7 +23,6 @@ import {
 import { Skeleton } from '../../../components/ui/skeleton';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
 import { TruncatedText } from '@/components/ui/Tooltip';
-import { cn } from '../../../lib/utils';
 import { ExamPaginationFooter } from '../../exams/components/ExamPaginationFooter';
 import { getMyResultsApi } from '../results.api';
 import type { ExamResultParticipantStatus, ResultSummary } from '../types';
@@ -150,37 +150,29 @@ export function StudentResultsPage() {
   const isFiltered = Boolean(searchInput.trim() || publishFilter !== 'ALL');
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Kết quả thi của tôi
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setReloadTick((v) => v + 1)}
-            disabled={loading}
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`size-5 ${loading ? 'animate-spin' : ''}`}
-            />
-            <span>Làm mới</span>
-          </Button>
-          <Link
-            to="/my-exams"
-            className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
-          >
-            <ClipboardList aria-hidden="true" className="size-5" />
-            <span>Kỳ thi của tôi</span>
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title="Kết quả thi của tôi">
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => setReloadTick((v) => v + 1)}
+          disabled={loading}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={`size-5 ${loading ? 'animate-spin' : ''}`}
+          />
+          <span>Làm mới</span>
+        </Button>
+        <Link
+          to="/my-exams"
+          className={buttonVariants({ variant: 'outline', size: 'action' })}
+        >
+          <ClipboardList aria-hidden="true" className="size-5" />
+          <span>Kỳ thi của tôi</span>
+        </Link>
+      </PageHeader>
 
       {!error && (
         <SummaryStrip items={[
@@ -191,23 +183,23 @@ export function StudentResultsPage() {
       )}
 
       {/* Search & Filter */}
-      <div className="flex flex-col gap-2.5 rounded-xl border border-surface-border bg-surface-card p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchInput
-          wrapperClassName="flex-1 sm:max-w-sm"
+          wrapperClassName="flex-1"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Tìm theo tên kỳ thi..."
           aria-label="Tìm kết quả kỳ thi"
-          className="text-xs"
+          className="text-sm"
         />
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="w-full sm:w-52">
+          <div className="w-full sm:w-64">
             <Select
               value={publishFilter}
               onValueChange={(val) => setPublishFilter(val as PublishFilterValue)}
             >
-              <SelectTrigger aria-label="Lọc theo trạng thái công bố" className="min-h-10 text-xs">
+              <SelectTrigger aria-label="Lọc theo trạng thái công bố" className="min-h-11 text-sm">
                 <SelectValue placeholder="Tất cả kết quả" />
               </SelectTrigger>
               <SelectContent>
@@ -255,7 +247,7 @@ export function StudentResultsPage() {
           </div>
         </div>
       ) : loading && items.length === 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-36 rounded-xl" />
           ))}
@@ -273,8 +265,8 @@ export function StudentResultsPage() {
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-surface-border bg-surface-card shadow-xs">
-          <div className="divide-y divide-surface-border">
+        <div className="space-y-5">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3 xl:gap-5">
             {pagedItems.map((item) => {
               const hasScore =
                 item.result_available &&
@@ -284,9 +276,9 @@ export function StudentResultsPage() {
               return (
                 <div
                   key={item.exam_id}
-                  className="flex flex-col justify-between gap-4 p-4 transition-colors hover:bg-surface-muted/35 sm:flex-row sm:items-center sm:p-5"
+                  className="flex min-w-0 flex-col justify-between gap-5 rounded-2xl border border-surface-border bg-card p-5 shadow-sm focus-within:border-brand-400 hover:border-brand-300"
                 >
-                  <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex min-w-0 flex-1 flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       {item.exam_code ? (
                         <TruncatedText
@@ -310,15 +302,15 @@ export function StudentResultsPage() {
                     <TruncatedText
                       as="h2"
                       text={item.exam_name}
-                      className="text-sm font-semibold text-text-primary sm:text-base"
+                      className="-order-1 text-lg font-bold tracking-tight text-text-primary"
                     />
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 sm:justify-end">
-                    <div className="text-left sm:text-right">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-border pt-4">
+                    <div className="text-left">
                       <span className="block text-[12px] text-text-secondary">Tổng điểm</span>
                       {hasScore ? (
-                        <span className="font-mono text-lg font-bold tabular-nums text-brand-600 dark:text-brand-300">
+                        <span className="text-2xl font-bold tabular-nums text-brand-600 dark:text-brand-300">
                           {formatScoreValue(item.total_score)}
                           <span className="text-xs font-normal text-text-muted">
                             {' '}
@@ -332,15 +324,10 @@ export function StudentResultsPage() {
 
                     <Link
                       to={`/my-results/${item.exam_id}`}
-                      className={cn(
-                        buttonVariants({
-                          variant: item.result_available ? 'default' : 'outline',
-                          size: 'sm',
-                        }),
-                        item.result_available
-                          ? 'bg-brand-600 font-semibold text-white hover:bg-brand-700'
-                          : 'font-medium'
-                      )}
+                      className={buttonVariants({
+                        variant: item.result_available ? 'default' : 'outline',
+                        size: 'action',
+                      })}
                     >
                       <span>{item.result_available ? 'Xem kết quả' : 'Chi tiết'}</span>
                       <ArrowRight aria-hidden="true" className="size-5" />

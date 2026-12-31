@@ -472,13 +472,13 @@ export function StudentExamSessionPage() {
           <Skeleton className="min-h-10 w-36" />
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="space-y-4 rounded-xl border border-surface-border bg-surface-card p-6">
+          <div className="space-y-4 rounded-2xl border border-surface-border bg-card p-6">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-12 w-full" />
             <Skeleton className="h-12 w-full" />
           </div>
-          <div className="rounded-xl border border-surface-border bg-surface-card p-4">
+          <div className="rounded-2xl border border-surface-border bg-card p-4">
             <Skeleton className="h-44 w-full" />
           </div>
         </div>
@@ -489,7 +489,7 @@ export function StudentExamSessionPage() {
   if (loadError || !session) {
     return (
       <div className="mx-auto max-w-xl py-8">
-        <section className="rounded-xl border border-surface-border bg-surface-card p-6 shadow-sm">
+        <section className="rounded-2xl border border-surface-border bg-card p-6 shadow-sm">
           <div className="flex items-start gap-3">
             <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-semantic-danger/35 bg-semantic-danger-bg text-semantic-danger">
               <AlertCircle aria-hidden="true" className="size-5" />
@@ -546,7 +546,7 @@ export function StudentExamSessionPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       {/* Slim sticky exam header */}
-      <header className="top-2 [@media(min-height:36rem)]:sticky z-20 rounded-xl border border-surface-border bg-surface-card p-3 shadow-sm sm:px-4 lg:top-3">
+      <header className="top-2 [@media(min-height:36rem)]:sticky z-20 rounded-2xl border border-surface-border bg-card p-3 shadow-sm sm:px-4 lg:top-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <Button
@@ -569,7 +569,7 @@ export function StudentExamSessionPage() {
                     {examMeta.code}
                   </span>
                 ) : null}
-                <h1 className="truncate font-display text-sm font-bold text-text-primary sm:text-base">
+                <h1 className="truncate font-display text-base font-semibold text-text-primary sm:text-xl">
                   {examMeta?.name || 'Phòng thi trực tuyến'}
                 </h1>
               </div>
@@ -578,7 +578,7 @@ export function StudentExamSessionPage() {
                 <strong className="font-mono font-semibold text-text-primary">
                   {session.variant_code}
                 </strong>{' '}
-                · Đã trả lời{' '}
+                <span className="ml-3">Đã trả lời</span>{' '}
                 <strong className="tabular-nums text-text-primary">
                   {summary.answeredCount}/{session.questions.length}
                 </strong>
@@ -613,7 +613,7 @@ export function StudentExamSessionPage() {
                 setIsSubmitModalOpen(true);
               }}
               disabled={isSubmitting || isFlushingBeforeSubmit}
-              className="min-h-10 px-3 text-sm"
+              className="min-h-11 rounded-full px-4 text-sm"
             >
               <Send aria-hidden="true" className="size-6" />
               <span>Nộp bài</span>
@@ -662,7 +662,7 @@ export function StudentExamSessionPage() {
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19.5rem]">
         {/* Primary Question Card */}
-        <section aria-label="Câu hỏi hiện tại" className="min-w-0 rounded-xl border border-surface-border bg-surface-card p-4 shadow-sm sm:p-6">
+        <section aria-label="Câu hỏi hiện tại" className="min-w-0 rounded-2xl border border-surface-border bg-card p-4 shadow-sm sm:p-6">
           {currentQuestion && currentState ? (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-surface-border pb-4">
@@ -829,7 +829,7 @@ export function StudentExamSessionPage() {
         </section>
 
         {/* Desktop Sticky Question Palette Sidebar */}
-        <aside className="hidden space-y-4 rounded-xl border border-surface-border bg-surface-card p-4 shadow-sm lg:sticky lg:top-24 lg:block">
+        <aside className="hidden space-y-4 rounded-2xl border border-surface-border bg-card p-4 shadow-sm lg:sticky lg:top-28 lg:block">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-text-primary">
               Bảng điều hướng

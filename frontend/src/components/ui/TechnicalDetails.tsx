@@ -38,7 +38,7 @@ export function TechnicalDetails({ code, traceId, className = 'mt-2' }: Technica
         <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-surface-border bg-surface-card px-2.5 py-1.5 font-mono text-[12px] text-text-secondary">
           <span className="break-all">
             {code ? `Mã tham chiếu: ${code}` : null}
-            {code && traceId ? ' · ' : null}
+            {code && traceId ? ' — ' : null}
             {traceId ? `Trace: ${traceId}` : null}
           </span>
           <CopyButton

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import React, { useEffect, useId, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Loader2, Plus, Save } from 'lucide-react';
@@ -481,47 +482,36 @@ export function QuestionEditorPage() {
       (user?.role === 'TEACHER' && selectedSubject?.created_by === user?.id));
 
   return (
-    <div className="space-y-5">
-      {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            {isEdit ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}
-          </h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/questions')}
-            disabled={isSubmitting}
-            className="min-h-10 text-xs"
-          >
-            Hủy bỏ
-          </Button>
-          <Button
-            type="submit"
-            form="question-editor-form"
-            size="sm"
-            disabled={isSubmitting || (isEdit && !isOwnerOrAdmin)}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 aria-hidden="true" className="size-5 animate-spin" />
-                <span>Đang lưu...</span>
-              </>
-            ) : (
-              <>
-                <Save aria-hidden="true" className="size-5" />
-                <span>{isEdit ? 'Lưu thay đổi' : 'Tạo câu hỏi'}</span>
-              </>
-            )}
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader title={isEdit ? 'Chỉnh sửa câu hỏi' : 'Soạn câu hỏi mới'}>
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => navigate('/questions')}
+          disabled={isSubmitting}
+        >
+          Hủy bỏ
+        </Button>
+        <Button
+          type="submit"
+          form="question-editor-form"
+          size="action"
+          disabled={isSubmitting || (isEdit && !isOwnerOrAdmin)}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2 aria-hidden="true" className="size-5 animate-spin" />
+              <span>Đang lưu...</span>
+            </>
+          ) : (
+            <>
+              <Save aria-hidden="true" className="size-5" />
+              <span>{isEdit ? 'Lưu thay đổi' : 'Tạo câu hỏi'}</span>
+            </>
+          )}
+        </Button>
+      </PageHeader>
 
       {/* Read-only Alert when user is not owner and not admin */}
       {isEdit && !isOwnerOrAdmin ? (
@@ -567,7 +557,7 @@ export function QuestionEditorPage() {
       {/* 2-Column Responsive Layout: Left = Editor Form, Right = Live Preview */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Editor Form Column */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
           <form
             id="question-editor-form"
             onSubmit={handleSubmit}
@@ -575,13 +565,13 @@ export function QuestionEditorPage() {
           >
             {/* Classification & Metadata Card */}
             <Card className="border-surface-border bg-surface-card shadow-sm">
-              <CardHeader className="border-b border-surface-border p-3.5">
-                <CardTitle className="text-sm font-bold text-text-primary">
+              <CardHeader className="px-5 pb-0 pt-5">
+                <CardTitle className="text-lg font-bold tracking-tight text-text-primary">
                   1. Phân loại câu hỏi
                 </CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-4 p-4">
+              <CardContent className="space-y-4 p-5">
                 {/* Subject -> Chapter -> Lesson selectors */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
@@ -598,7 +588,7 @@ export function QuestionEditorPage() {
                         setIsDirty(true);
                       }}
                     >
-                      <SelectTrigger id={formId + '-subject'} className="min-h-10 text-xs">
+                      <SelectTrigger id={formId + '-subject'} className="min-h-11 text-sm">
                         <SelectValue placeholder="Chọn môn học" />
                       </SelectTrigger>
                       <SelectContent>
@@ -626,7 +616,7 @@ export function QuestionEditorPage() {
                       }}
                       disabled={!selectedSubjectId}
                     >
-                      <SelectTrigger id={formId + '-chapter'} className="min-h-10 text-xs">
+                      <SelectTrigger id={formId + '-chapter'} className="min-h-11 text-sm">
                         <SelectValue placeholder="Chọn chương" />
                       </SelectTrigger>
                       <SelectContent>
@@ -655,7 +645,7 @@ export function QuestionEditorPage() {
                     >
                       <SelectTrigger id={formId + '-lesson'}
                         className={cn(
-                          'min-h-10 text-xs',
+                          'min-h-11 text-sm',
                           selectedChapterId && !selectedLessonId
                             ? 'border-semantic-warning/60 ring-semantic-warning/20'
                             : ''
@@ -691,7 +681,7 @@ export function QuestionEditorPage() {
                       onValueChange={handleTypeChange}
                       disabled={isSubmitting}
                     >
-                      <SelectTrigger id={formId + '-type'} className="min-h-10 text-xs font-semibold text-brand-700 dark:text-brand-300">
+                      <SelectTrigger id={formId + '-type'} className="min-h-11 text-sm font-semibold text-brand-700 dark:text-brand-300">
                         <SelectValue placeholder="Chọn dạng câu hỏi" />
                       </SelectTrigger>
                       <SelectContent>
@@ -715,7 +705,7 @@ export function QuestionEditorPage() {
                         setIsDirty(true);
                       }}
                     >
-                      <SelectTrigger id={formId + '-difficulty'} className="min-h-10 text-xs">
+                      <SelectTrigger id={formId + '-difficulty'} className="min-h-11 text-sm">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -760,7 +750,7 @@ export function QuestionEditorPage() {
                         isSubmitting
                       }
                     >
-                      <SelectTrigger id={topicTagId} className="min-h-10 text-xs">
+                      <SelectTrigger id={topicTagId} className="min-h-11 text-sm">
                         <SelectValue
                           placeholder={
                             !selectedLessonId
@@ -806,7 +796,7 @@ export function QuestionEditorPage() {
                       setIsDirty(true);
                     }}
                   >
-                    <SelectTrigger id={formId + '-status'} className="min-h-10 text-xs">
+                    <SelectTrigger id={formId + '-status'} className="min-h-11 text-sm">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -820,13 +810,13 @@ export function QuestionEditorPage() {
 
             {/* Content & Media Card */}
             <Card className="border-surface-border bg-surface-card shadow-sm">
-              <CardHeader className="border-b border-surface-border p-3.5">
-                <CardTitle className="text-sm font-bold text-text-primary">
+              <CardHeader className="px-5 pb-0 pt-5">
+                <CardTitle className="text-lg font-bold tracking-tight text-text-primary">
                   2. Nội dung và lời giải
                 </CardTitle>
               </CardHeader>
 
-              <CardContent className="space-y-4 p-4">
+              <CardContent className="space-y-4 p-5">
                 <div>
                   <label
                     htmlFor={contentId}
@@ -862,7 +852,7 @@ export function QuestionEditorPage() {
                     htmlFor={mediaUrlId}
                     className="mb-1 block text-xs font-semibold text-text-primary"
                   >
-                    Đường dẫn hình ảnh minh họa (URL) <span className="font-normal text-text-secondary">(tùy chọn)</span>
+                    Đường dẫn hình ảnh minh họa
                   </label>
                   <Input
                     id={mediaUrlId}
@@ -872,7 +862,7 @@ export function QuestionEditorPage() {
                       setIsDirty(true);
                     }}
                     placeholder="https://example.com/hinh-anh-minh-hoa.png"
-                    className="min-h-10 text-xs"
+                    className="min-h-11 text-sm"
                   />
                 </div>
 
@@ -881,7 +871,7 @@ export function QuestionEditorPage() {
                     htmlFor={explanationId}
                     className="mb-1 block text-xs font-semibold text-text-primary"
                   >
-                    Lời giải và hướng dẫn chấm <span className="font-normal text-text-secondary">(tùy chọn)</span>
+                    Lời giải và hướng dẫn chấm
                   </label>
                   <Textarea
                     id={explanationId}
@@ -900,8 +890,8 @@ export function QuestionEditorPage() {
 
             {/* Answer Structure Card based on Kind */}
             <Card className="border-surface-border bg-surface-card shadow-sm">
-              <CardHeader className="border-b border-surface-border p-3.5">
-                <CardTitle className="text-sm font-bold text-text-primary">
+              <CardHeader className="px-5 pb-0 pt-5">
+                <CardTitle className="text-lg font-bold tracking-tight text-text-primary">
                   3. Soạn thảo đáp án ({currentQuestionType?.name || currentKind})
                 </CardTitle>
               </CardHeader>
@@ -972,10 +962,10 @@ export function QuestionEditorPage() {
         </div>
 
         {/* Live Preview Column */}
-        <div className="space-y-3 lg:col-span-5">
+        <div className="min-w-0 space-y-3 lg:col-span-5">
           <div className="sticky top-6">
             <span className="mb-2 block text-xs font-bold uppercase tracking-wider text-text-secondary">
-              Xem trước câu hỏi (Live Preview)
+              Xem trước câu hỏi
             </span>
             <QuestionPreview
               content={content}

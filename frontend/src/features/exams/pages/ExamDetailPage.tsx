@@ -311,14 +311,14 @@ export function ExamDetailPage() {
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
         <TabsList
           aria-label="Quản lý kỳ thi"
-          className="grid w-full grid-cols-3 gap-0 rounded-xl border border-surface-border bg-surface-card p-0 shadow-sm sm:grid-cols-6"
+          className="grid w-full grid-cols-3 gap-1 rounded-2xl bg-surface-muted p-1 sm:grid-cols-6"
         >
           {detailTabs.map(({ value, label, icon: Icon }) => (
             <TabsTrigger
               key={value}
               ref={value === 'generate' ? variantsTabRef : undefined}
               value={value}
-              className="group relative min-h-12 flex-col gap-1 rounded-lg px-1 py-1.5 text-xs text-text-secondary transition-colors after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 hover:bg-surface-muted focus-visible:z-10 data-[state=active]:bg-semantic-info-bg data-[state=active]:font-semibold data-[state=active]:text-brand-700 data-[state=active]:shadow-none data-[state=active]:after:bg-brand-600 dark:data-[state=active]:text-brand-200 xl:flex-row xl:gap-2 xl:text-sm"
+              className="group relative min-h-12 flex-col gap-1 rounded-xl px-1 py-1.5 text-xs text-text-secondary transition-colors hover:bg-card/60 focus-visible:z-10 data-[state=active]:bg-card data-[state=active]:font-bold data-[state=active]:text-brand-700 data-[state=active]:shadow-sm dark:data-[state=active]:text-brand-200 xl:flex-row xl:gap-2 xl:text-sm"
             >
               <Icon aria-hidden="true" className="size-5 shrink-0" />
               <span className="inline-flex items-center gap-1.5">

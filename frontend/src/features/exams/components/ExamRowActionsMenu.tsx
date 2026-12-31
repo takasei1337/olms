@@ -60,10 +60,10 @@ export function ExamRowActionsMenu({
       <DropdownMenuTrigger asChild>
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
           aria-label={`Thao tác cho kỳ thi ${exam.name}`}
-          className="h-10 w-10 p-0"
+          className="size-10 p-0 text-text-secondary hover:text-text-primary"
         >
           <MoreHorizontal aria-hidden="true" className="size-5" />
         </Button>

@@ -7,6 +7,7 @@ export interface AccessibleModalProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  closeLabel?: string;
   description?: string;
   isBusy?: boolean;
   maxWidthClass?: string;
@@ -27,6 +28,7 @@ export function AccessibleModal({
   isOpen,
   onClose,
   title,
+  closeLabel = 'Đóng cửa sổ',
   description,
   isBusy = false,
   maxWidthClass = 'max-w-3xl',
@@ -136,14 +138,14 @@ export function AccessibleModal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`relative max-h-[85dvh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-xl bg-surface-card shadow-lg focus:outline-none`}
+        className={`relative max-h-[85dvh] w-full ${maxWidthClass} flex flex-col overflow-hidden rounded-2xl bg-surface-card shadow-lg focus:outline-none`}
       >
         {/* Header */}
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-surface-border px-5 py-4">
           <div className="min-w-0 break-words">
             <h2
               id={titleId}
-              className="text-base font-bold text-text-primary sm:text-lg"
+              className="font-display text-xl font-semibold text-text-primary sm:text-2xl"
             >
               {title}
             </h2>
@@ -162,7 +164,7 @@ export function AccessibleModal({
             size="icon"
             onClick={onClose}
             disabled={isBusy}
-            aria-label="Đóng cửa sổ"
+            aria-label={closeLabel}
             className="size-8 shrink-0 text-text-secondary hover:text-text-primary"
           >
             <X aria-hidden="true" className="size-6" />

@@ -156,7 +156,7 @@ export function DropdownEditor({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <span className="text-xs font-semibold text-text-primary">
             Quản lý các vị trí chỗ trống (Blanks)
@@ -171,7 +171,7 @@ export function DropdownEditor({
           variant="outline"
           onClick={handleAddBlank}
           disabled={disabled}
-          className="min-h-10 h-auto py-1 gap-1 px-2 text-xs font-semibold"
+          className="min-h-10 shrink-0 gap-1 rounded-full px-3 text-xs font-semibold"
         >
           <Plus aria-hidden="true" className="size-3" />
           <span>Thêm chỗ trống</span>
@@ -240,7 +240,7 @@ export function DropdownEditor({
 
               {/* Choices in blank */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[12px] font-semibold text-text-secondary">
                     Các lựa chọn cho menu thả xuống (Tối thiểu 2):
                   </span>

@@ -38,7 +38,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   USER_STATUS_CHANGED: 'Đổi trạng thái tài khoản',
   USER_PASSWORD_RESET: 'Đặt lại mật khẩu tài khoản',
-  USER_SOFT_DELETED: 'Xóa mềm tài khoản',
+  USER_SOFT_DELETED: 'Xóa tài khoản',
   AUTH_ACCOUNT_TEMP_LOCKED: 'Tạm khóa do đăng nhập sai nhiều lần',
   EXAM_STATUS_CHANGE: 'Chuyển trạng thái kỳ thi',
   EXAM_CLOSE_TIME_CHANGED: 'Điều chỉnh giờ đóng kỳ thi',

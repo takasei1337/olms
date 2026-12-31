@@ -5,6 +5,7 @@ import { DatePicker } from '@/components/ui/DatePicker';
 import { Textarea } from '@/components/ui/textarea';
 import { ApiError } from '../../../api/client';
 import { AccessibleModal } from '../../../components/ui/AccessibleModal';
+import { TruncatedText } from '../../../components/ui/Tooltip';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
 import { changeExamCloseTimeApi, endExamEarlyApi } from '../exams.api';
 import type { ExamRecord } from '../types';
@@ -86,8 +87,8 @@ export function ExamTimingModal({
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="rounded-lg border border-surface-border bg-surface-muted/40 px-3.5 py-3 text-xs">
-          <p className="break-words font-semibold text-text-primary">{exam.name}</p>
+        <div className="min-w-0 rounded-lg border border-surface-border bg-surface-muted/40 px-3.5 py-3 text-xs">
+          <TruncatedText as="p" text={exam.name} className="font-semibold text-text-primary" />
           <p className="mt-1 flex items-center gap-1.5 text-text-secondary">
             <Clock3 aria-hidden="true" className="size-5 shrink-0" />
             <span>

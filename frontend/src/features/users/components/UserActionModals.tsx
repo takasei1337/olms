@@ -11,7 +11,7 @@ import {
   softDeleteUserApi,
   updateUserStatusApi,
 } from '../users.api';
-import { AccessibleModal } from './AccessibleModal';
+import { AccessibleModal } from '@/components/ui/AccessibleModal';
 
 interface UserStatusModalProps {
   user: UserRecord | null;
@@ -69,6 +69,7 @@ export function UserStatusModal({
 
   return (
     <AccessibleModal
+      closeLabel="Đóng hộp thoại"
       isOpen={Boolean(user)}
       onClose={onClose}
       isBusy={isSubmitting}
@@ -101,7 +102,7 @@ export function UserStatusModal({
         ) : (
           <div className="rounded-md border border-surface-border bg-surface-muted/60 p-3.5 text-xs leading-relaxed text-text-primary">
             <p className="font-semibold">
-              {user.full_name} (<span className="font-mono">@{user.username}</span> ·{' '}
+              {user.full_name} (<span className="font-mono">@{user.username}</span> —{' '}
               {ROLE_LABELS[user.role]})
             </p>
             {isLocking ? (
@@ -234,11 +235,12 @@ export function ResetPasswordModal({
 
   return (
     <AccessibleModal
+      closeLabel="Đóng hộp thoại"
       isOpen={Boolean(user)}
       onClose={onClose}
       isBusy={isSubmitting}
       title={`Đặt lại mật khẩu cho @${user.username}`}
-      description={`${user.full_name} · ${ROLE_LABELS[user.role]}`}
+      description={`${user.full_name} — ${ROLE_LABELS[user.role]}`}
       maxWidthClass="max-w-3xl"
     >
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
@@ -369,6 +371,7 @@ export function DeleteUserModal({
 
   return (
     <AccessibleModal
+      closeLabel="Đóng hộp thoại"
       isOpen={Boolean(user)}
       onClose={onClose}
       isBusy={isSubmitting}

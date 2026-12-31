@@ -28,7 +28,7 @@ function renderAppAt(initialEntry: string) {
   );
 }
 
-describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Route Guards', () => {
+describe('Auth Lifecycle, StrictMode Bootstrap, Navigation & Account Menu, Role Route Guards', () => {
   const originalFetch = global.fetch;
 
   beforeEach(() => {
@@ -119,19 +119,18 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
     expect(refreshCount).toBe(1);
     expect(meCount).toBe(1);
 
-    // Sidebar navigation links for ADMIN + aria-current="page"
+    // Primary navigation links for ADMIN + aria-current="page"
     const overviewLink = screen.getByRole('link', { name: 'Tổng quan' });
     expect(overviewLink).toHaveAttribute('aria-current', 'page');
     expect(
       screen.getAllByRole('link', { name: 'Quản lý tài khoản' }).length
     ).toBeGreaterThan(0);
+    // Account menu open -> Escape -> closes and restores focus to trigger button
+    const menuTrigger = screen.getByRole('button', { name: 'Mở menu điều hướng' });
+    await user.click(menuTrigger);
     expect(
       screen.getAllByRole('link', { name: 'Đổi mật khẩu' }).length
     ).toBeGreaterThan(0);
-
-    // Mobile drawer open -> Escape -> closes and restores focus to trigger button
-    const menuTrigger = screen.getByRole('button', { name: 'Mở menu điều hướng' });
-    await user.click(menuTrigger);
     expect(
       screen.getByRole('dialog', { name: 'Thanh điều hướng ứng dụng' })
     ).toBeInTheDocument();
@@ -239,6 +238,7 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
       ).toBeInTheDocument();
     });
 
+    await user.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }));
     // TEACHER must NOT see Quản lý tài khoản link in nav
     expect(
       screen.queryByRole('link', { name: 'Quản lý tài khoản' })
@@ -292,6 +292,7 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
     });
 
     expect(screen.getByText(/Từ chối truy cập \(403\)/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Mở menu điều hướng' }));
     expect(
       screen.queryByRole('link', { name: 'Quản lý tài khoản' })
     ).not.toBeInTheDocument();
@@ -342,6 +343,7 @@ describe('Auth Lifecycle, StrictMode Bootstrap, Sidebar & Mobile Drawer, Role Ro
 
     renderAppAt('/');
 
+    await user.click(await screen.findByRole('button', { name: 'Mở menu điều hướng' }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: /Đăng xuất/i })).toBeInTheDocument();
     });

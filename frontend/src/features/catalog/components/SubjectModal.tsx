@@ -191,7 +191,7 @@ export function SubjectModal({
             htmlFor={descId}
             className="mb-1 block text-xs font-semibold text-text-primary"
           >
-            Mô tả môn học <span className="font-normal text-text-secondary">(tùy chọn)</span>
+            Mô tả môn học
           </label>
           <Textarea
             id={descId}

@@ -54,7 +54,7 @@ function MarkOverlay({ marks, width, height }: {
             transform={`translate(${x * width - size / 2} ${y * height - size / 2})`}
             className={color}
           >
-            <title>{`${FIELD_LABELS[field]} ${position} · ${value} · ${label}`}</title>
+            <title>{`${FIELD_LABELS[field]} ${position} — ${value} — ${label}`}</title>
             <Shape size={size} stroke="white" strokeWidth={6} />
             <Shape size={size} strokeWidth={3.5} fill="currentColor" fillOpacity={0.12} />
           </g>

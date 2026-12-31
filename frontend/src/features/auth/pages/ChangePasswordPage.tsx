@@ -1,3 +1,4 @@
+import { CampusPhoto } from '@/components/ui/CampusPhoto';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Info, KeyRound, Loader2 } from 'lucide-react';
@@ -115,23 +116,26 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="border-b border-surface-border pb-4">
-        <h1 className="text-xl font-bold text-balance text-text-primary sm:text-2xl">
-          Đổi mật khẩu cá nhân
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Cập nhật mật khẩu cho tài khoản{' '}
-          <strong className="break-all font-mono font-semibold text-text-primary">
-            @{user?.username}
-          </strong>
-        </p>
+    <div className="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-brand-950 text-white">
+        <div className="bg-gradient-to-b from-slate-950/90 via-slate-950/75 to-transparent px-6 pb-24 pt-7 lg:px-8 lg:pb-44 lg:pt-10">
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
+            Đổi mật khẩu cá nhân
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-white">
+            Cập nhật mật khẩu cho tài khoản{' '}
+            <strong className="break-all font-mono font-semibold text-white">
+              @{user?.username}
+            </strong>
+          </p>
+        </div>
+        <CampusPhoto scene="road" />
       </div>
 
       <section aria-label="Biểu mẫu đổi mật khẩu">
         <Card className="border-surface-border bg-surface-card shadow-sm">
-          <CardContent className="p-4 sm:p-6">
-            <div className="mb-5 flex items-start gap-2.5 rounded-md border border-brand-500/30 bg-semantic-info-bg p-3.5 text-xs leading-relaxed text-text-primary">
+          <CardContent className="p-5 sm:p-8">
+            <div className="mb-6 flex items-start gap-2.5 rounded-xl border border-brand-500/30 bg-semantic-info-bg p-3.5 text-xs leading-relaxed text-text-primary">
               <Info
                 aria-hidden="true"
                 className="mt-0.5 size-6 shrink-0 text-brand-600 dark:text-brand-200"
@@ -218,11 +222,11 @@ export function ChangePasswordPage() {
               <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
                 <Link
                   to="/"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={buttonVariants({ variant: 'outline', size: 'action' })}
                 >
                   Hủy
                 </Link>
-                <Button type="submit" disabled={isSubmitting} className="font-semibold">
+                <Button type="submit" disabled={isSubmitting} size="action">
                   {isSubmitting ? (
                     <>
                       <Loader2 aria-hidden="true" className="size-6 animate-spin" />

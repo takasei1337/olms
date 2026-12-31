@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
@@ -15,11 +16,12 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { TruncatedText } from '@/components/ui/Tooltip';
+import { PaginationFooter } from '@/components/ui/PaginationFooter';
 import { cn } from '@/lib/utils';
 import { ApiError } from '../../../api/client';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import { TechnicalDetails } from '../../../components/ui/TechnicalDetails';
-import { AccessibleModal } from '../../users/components/AccessibleModal';
+import { AccessibleModal } from '@/components/ui/AccessibleModal';
 import {
   createQuestionTypeApi,
   deleteQuestionTypeApi,
@@ -45,6 +47,8 @@ export function QuestionTypesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<{
     message: string;
@@ -265,42 +269,31 @@ export function QuestionTypesPage() {
     CORE_CODE_SET.has(formState.record.code);
 
   return (
-    <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Danh mục dạng câu hỏi
-          </h1>
-        </div>
+    <div className="space-y-6">
+      <PageHeader title="Danh mục dạng câu hỏi">
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => setReloadTick((t) => t + 1)}
+          disabled={isLoading}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={`size-5 ${isLoading ? 'animate-spin' : ''}`}
+          />
+          <span>Làm mới</span>
+        </Button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setReloadTick((t) => t + 1)}
-            disabled={isLoading}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={`size-5 ${isLoading ? 'animate-spin' : ''}`}
-            />
-            <span>Làm mới</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={openCreateModal}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            <Plus aria-hidden="true" className="size-5" />
-            <span>Thêm dạng câu hỏi</span>
-          </Button>
-        </div>
-      </div>
+        <Button
+          type="button"
+          size="action"
+          onClick={openCreateModal}
+        >
+          <Plus aria-hidden="true" className="size-5" />
+          <span>Thêm dạng câu hỏi</span>
+        </Button>
+      </PageHeader>
 
       {bannerMessage ? (
         <div
@@ -348,11 +341,14 @@ export function QuestionTypesPage() {
         <SearchInput
           id={searchInputId}
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => {
+            setSearchTerm(e.target.value);
+            setPage(1);
+          }}
           placeholder="Tìm theo mã, tên hoặc mô tả dạng câu hỏi..."
           aria-label="Tìm kiếm dạng câu hỏi"
-          wrapperClassName="max-w-sm flex-1"
-          className="text-xs"
+          wrapperClassName="max-w-2xl flex-1"
+          className="text-sm"
         />
 
         <span className="text-xs tabular-nums text-text-secondary">
@@ -400,7 +396,12 @@ export function QuestionTypesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-surface-border">
-                    {filteredItems.map((row) => {
+                    {filteredItems
+                      .slice(
+                        (Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize))) - 1) * pageSize,
+                        Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize))) * pageSize
+                      )
+                      .map((row) => {
                       const isCore = CORE_CODE_SET.has(row.code);
 
                       return (
@@ -478,7 +479,12 @@ export function QuestionTypesPage() {
 
               {/* Mobile Cards */}
               <div className="divide-y divide-surface-border md:hidden">
-                {filteredItems.map((row) => {
+                {filteredItems
+                  .slice(
+                    (Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize))) - 1) * pageSize,
+                    Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize))) * pageSize
+                  )
+                  .map((row) => {
                   const isCore = CORE_CODE_SET.has(row.code);
 
                   return (
@@ -545,6 +551,23 @@ export function QuestionTypesPage() {
                   );
                 })}
               </div>
+
+              <PaginationFooter
+                page={Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize)))}
+                pageSize={pageSize}
+                meta={{
+                  page: Math.min(page, Math.max(1, Math.ceil(filteredItems.length / pageSize))),
+                  page_size: pageSize,
+                  total_items: filteredItems.length,
+                  total_pages: Math.max(1, Math.ceil(filteredItems.length / pageSize)),
+                }}
+                itemLabel="dạng câu hỏi"
+                onPageChange={setPage}
+                onPageSizeChange={(nextSize) => {
+                  setPageSize(nextSize);
+                  setPage(1);
+                }}
+              />
             </>
           )}
         </CardContent>
@@ -552,6 +575,7 @@ export function QuestionTypesPage() {
 
       {/* Create / Edit Modal */}
       <AccessibleModal
+        closeLabel="Đóng hộp thoại"
         isOpen={Boolean(formState)}
         isBusy={isSaving}
         onClose={() => !isSaving && setFormState(null)}
@@ -675,7 +699,7 @@ export function QuestionTypesPage() {
               htmlFor={descInputId}
               className="mb-1 block text-xs font-semibold text-text-primary"
             >
-              Mô tả (tùy chọn)
+              Mô tả
             </label>
             <Textarea
               id={descInputId}
@@ -730,6 +754,7 @@ export function QuestionTypesPage() {
 
       {/* Delete Confirmation Modal */}
       <AccessibleModal
+        closeLabel="Đóng hộp thoại"
         isOpen={Boolean(deleteTarget)}
         isBusy={isDeleting}
         onClose={() => !isDeleting && setDeleteTarget(null)}

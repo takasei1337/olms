@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip } from '@/components/ui/Tooltip';
 import {
   Select,
@@ -95,6 +96,7 @@ export function ExamPaperTab({
   }, [hasNonChoiceQuestions, templateCode]);
 
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isLoadingFiles, setIsLoadingFiles] = useState(false);
   const [generatedFiles, setGeneratedFiles] = useState<PrintFileItem[]>([]);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -102,6 +104,7 @@ export function ExamPaperTab({
   useEffect(() => {
     if (!exam.id) return;
     const controller = new AbortController();
+    setIsLoadingFiles(true);
     getPrintFilesApi(exam.id, controller.signal)
       .then((res) => {
         if (res.data?.files && res.data.files.length > 0) {
@@ -110,6 +113,11 @@ export function ExamPaperTab({
       })
       .catch(() => {
         // Ignore if no print files exist yet or offline in unit tests
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingFiles(false);
+        }
       });
     return () => controller.abort();
   }, [exam.id]);
@@ -359,16 +367,16 @@ export function ExamPaperTab({
                         value="OLMS_STANDARD_40"
                         disabled={hasNonChoiceQuestions}
                       >
-                        OLMS Chuẩn 40 câu (Chỉ ABCD · Quét OMR)
+                        OLMS Chuẩn 40 câu (Chỉ ABCD — Quét OMR)
                       </SelectItem>
                       <SelectItem
                         value="OLMS_STANDARD_MULTI"
                         disabled={hasNonChoiceQuestions}
                       >
-                        OLMS Nhiều trang (Không giới hạn câu · Quét OMR)
+                        OLMS Nhiều trang (Không giới hạn câu — Quét OMR)
                       </SelectItem>
                       <SelectItem value="OLMS_MIXED_100">
-                        OLMS Tổng hợp (Tối đa 100 câu · 5 dạng)
+                        OLMS Tổng hợp (Tối đa 100 câu — 5 dạng)
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -464,7 +472,18 @@ export function ExamPaperTab({
       )}
 
       {/* Generated Files List */}
-      {generatedFiles.length > 0 ? (
+      {isLoadingFiles && generatedFiles.length === 0 ? (
+        <Card>
+          <CardHeader className="pb-3">
+            <Skeleton className="h-5 w-64" />
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+            <Skeleton className="h-9 w-full" />
+          </CardContent>
+        </Card>
+      ) : generatedFiles.length > 0 ? (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-semibold flex items-center justify-between">

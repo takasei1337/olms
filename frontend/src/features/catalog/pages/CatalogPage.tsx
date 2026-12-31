@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -425,45 +426,34 @@ export function CatalogPage() {
   };
 
   return (
-    <div className="space-y-5">
-      {/* Page Title & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Môn học, chương và bài học
-          </h1>
-        </div>
+    <div className="space-y-6">
+      <PageHeader title="Môn học, chương và bài học">
+        <Button
+          type="button"
+          variant="outline"
+          size="action"
+          onClick={() => setReloadTick((value) => value + 1)}
+          disabled={isLoadingSubjects}
+        >
+          <RefreshCw
+            aria-hidden="true"
+            className={cn(
+              'size-5 text-text-secondary',
+              isLoadingSubjects && 'animate-spin'
+            )}
+          />
+          <span>Làm mới</span>
+        </Button>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => setReloadTick((value) => value + 1)}
-            disabled={isLoadingSubjects}
-            className="min-h-10 gap-2 text-sm font-medium"
-          >
-            <RefreshCw
-              aria-hidden="true"
-              className={cn(
-                'size-5 text-text-secondary',
-                isLoadingSubjects && 'animate-spin'
-              )}
-            />
-            <span>Làm mới</span>
-          </Button>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setSubjectModalState({ isOpen: true, subject: null })}
-            className="min-h-10 gap-2 text-sm font-semibold"
-          >
-            <Plus aria-hidden="true" className="size-5" />
-            <span>Thêm môn học</span>
-          </Button>
-        </div>
-      </div>
+        <Button
+          type="button"
+          size="action"
+          onClick={() => setSubjectModalState({ isOpen: true, subject: null })}
+        >
+          <Plus aria-hidden="true" className="size-5" />
+          <span>Thêm môn học</span>
+        </Button>
+      </PageHeader>
 
       {Object.values(loadErrors).some(Boolean) && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-semantic-error/30 bg-semantic-error-bg p-3 text-sm text-text-primary">
@@ -475,7 +465,7 @@ export function CatalogPage() {
       {/* Active Breadcrumb Navigation */}
       <nav
         aria-label="Vị trí trong cây kiến thức"
-        className="flex flex-wrap items-center gap-2 rounded-md border border-surface-border bg-surface-card px-4 py-2.5 text-xs text-text-secondary"
+        className="flex flex-wrap items-center gap-2 text-sm text-text-secondary"
       >
         <span className="flex items-center gap-1.5 font-medium text-text-primary">
           <FolderTree aria-hidden="true" className="size-5 text-brand-600 dark:text-brand-400" />
@@ -571,14 +561,14 @@ export function CatalogPage() {
             ======================================================== */}
         <div
           className={cn(
-            'lg:col-span-4',
+            'min-w-0 lg:col-span-4',
             activeMobileView !== 'subjects' && 'hidden lg:block'
           )}
         >
-          <Card className="h-full border-surface-border bg-surface-card shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
-              <CardTitle className="flex items-center gap-2 text-sm font-bold text-text-primary">
-                <BookOpen aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
+          <Card className="h-full overflow-hidden">
+            <CardHeader className="min-h-16 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-surface-border bg-brand-50/60 px-4 py-3 dark:bg-brand-900/20">
+              <CardTitle className="flex items-center gap-2 text-base font-bold tracking-tight text-text-primary">
+                <BookOpen aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-300" />
                 <span>Môn học</span>
                 <Badge variant="outline" className="ml-1 text-[12px] tabular-nums">
                   {subjectsMeta?.total_items ?? subjects.length}
@@ -592,7 +582,7 @@ export function CatalogPage() {
                 value={subjectSearch}
                 onChange={(e) => setSubjectSearch(e.target.value)}
                 placeholder="Tìm theo tên hoặc mã môn..."
-                className="min-h-11 py-1.5 text-xs"
+                className="min-h-11 py-1.5 text-sm"
               />
 
               <div className="max-h-[60vh] space-y-1 overflow-y-auto pr-1">
@@ -630,10 +620,10 @@ export function CatalogPage() {
                           }
                         }}
                         className={cn(
-                          'group flex cursor-pointer items-start justify-between rounded-md border p-2.5 text-left transition-colors',
+                          'group flex cursor-pointer items-start justify-between rounded-xl border p-3 text-left transition-colors',
                           isSelected
-                            ? 'border-brand-600 bg-semantic-info-bg shadow-sm'
-                            : 'border-surface-border bg-surface-card hover:bg-surface-muted'
+                            ? 'border-brand-300 bg-brand-50 dark:border-brand-500 dark:bg-brand-900/50'
+                            : 'border-transparent hover:bg-surface-muted'
                         )}
                       >
                         <div className="min-w-0 flex-1 pr-2">
@@ -645,7 +635,7 @@ export function CatalogPage() {
                             </Tooltip>
                           </div>
                           <Tooltip content={s.name}>
-                            <p className="mt-0.5 truncate text-xs font-semibold text-text-primary">
+                            <p className="mt-1 truncate text-sm font-semibold text-text-primary">
                               {s.name}
                             </p>
                           </Tooltip>
@@ -731,15 +721,15 @@ export function CatalogPage() {
             ======================================================== */}
         <div
           className={cn(
-            'lg:col-span-4',
+            'min-w-0 lg:col-span-4',
             activeMobileView !== 'chapters' && 'hidden lg:block'
           )}
         >
-          <Card className="h-full border-surface-border bg-surface-card shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
+          <Card className="h-full overflow-hidden">
+            <CardHeader className="min-h-16 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-surface-border bg-brand-50/60 px-4 py-3 dark:bg-brand-900/20">
               <div className="flex items-center gap-2">
-                <Layers aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
-                <CardTitle className="text-sm font-bold text-text-primary">
+                <Layers aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-300" />
+                <CardTitle className="text-base font-bold tracking-tight text-text-primary">
                   Chương
                 </CardTitle>
                 <Badge variant="outline" className="ml-1 text-[12px]">
@@ -759,7 +749,7 @@ export function CatalogPage() {
                     })
                   }
                   disabled={!canEditSelectedSubject}
-                  className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-semibold"
+                  className="min-h-9 gap-1 rounded-full px-3 text-xs"
                 >
                   <Plus aria-hidden="true" className="size-3" />
                   <span>Thêm chương</span>
@@ -821,10 +811,10 @@ export function CatalogPage() {
                           }
                         }}
                         className={cn(
-                          'group flex cursor-pointer items-start justify-between rounded-md border p-2.5 text-left transition-colors',
+                          'group flex cursor-pointer items-start justify-between rounded-xl border p-3 text-left transition-colors',
                           isSelected
-                            ? 'border-brand-600 bg-semantic-info-bg shadow-sm'
-                            : 'border-surface-border bg-surface-card hover:bg-surface-muted'
+                            ? 'border-brand-300 bg-brand-50 dark:border-brand-500 dark:bg-brand-900/50'
+                            : 'border-transparent hover:bg-surface-muted'
                         )}
                       >
                         <div className="min-w-0 flex-1 pr-2">
@@ -906,15 +896,15 @@ export function CatalogPage() {
             ======================================================== */}
         <div
           className={cn(
-            'lg:col-span-4',
+            'min-w-0 lg:col-span-4',
             activeMobileView !== 'lessons' && 'hidden lg:block'
           )}
         >
-          <Card className="h-full border-surface-border bg-surface-card shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-surface-border p-3.5">
+          <Card className="h-full overflow-hidden">
+            <CardHeader className="min-h-16 flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-surface-border bg-brand-50/60 px-4 py-3 dark:bg-brand-900/20">
               <div className="flex items-center gap-2">
-                <FolderTree aria-hidden="true" className="size-6 text-brand-600 dark:text-brand-400" />
-                <CardTitle className="text-sm font-bold text-text-primary">
+                <FolderTree aria-hidden="true" className="size-5 shrink-0 text-brand-600 dark:text-brand-300" />
+                <CardTitle className="text-base font-bold tracking-tight text-text-primary">
                   Bài học
                 </CardTitle>
                 <Badge variant="outline" className="ml-1 text-[12px]">
@@ -934,7 +924,7 @@ export function CatalogPage() {
                     })
                   }
                   disabled={!canEditSelectedSubject}
-                  className="min-h-10 h-auto py-1 gap-1 px-2 text-[12px] font-semibold"
+                  className="min-h-9 gap-1 rounded-full px-3 text-xs"
                 >
                   <Plus aria-hidden="true" className="size-3" />
                   <span>Thêm bài học</span>
@@ -992,10 +982,10 @@ export function CatalogPage() {
                           }
                         }}
                         className={cn(
-                          'group flex cursor-pointer items-start justify-between rounded-md border p-2.5 text-left transition-colors',
+                          'group flex cursor-pointer items-start justify-between rounded-xl border p-3 text-left transition-colors',
                           isSelected
-                            ? 'border-brand-600 bg-semantic-info-bg shadow-sm'
-                            : 'border-surface-border bg-surface-card hover:bg-surface-muted'
+                            ? 'border-brand-300 bg-brand-50 dark:border-brand-500 dark:bg-brand-900/50'
+                            : 'border-transparent hover:bg-surface-muted'
                         )}
                       >
                         <div className="min-w-0 flex-1 pr-2">

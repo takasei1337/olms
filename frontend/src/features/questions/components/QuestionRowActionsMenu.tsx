@@ -68,7 +68,7 @@ export function QuestionRowActionsMenu({
             ID: {question.id.slice(0, 8)}...
           </p>
           <p className="truncate font-medium text-text-primary">
-            Phiên bản {question.current_version_no} · {STATUS_LABELS[question.status]}
+            Phiên bản {question.current_version_no} — {STATUS_LABELS[question.status]}
           </p>
         </div>
 

@@ -1,3 +1,5 @@
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/lora';
 @import '../../design-tokens/tokens.css';
 
 @tailwind base;
@@ -13,7 +15,7 @@
   }
 
   .dark body {
-    caret-color: var(--olms-color-blue-400);
+    caret-color: var(--olms-color-blue-300);
   }
 
   h1, h2, h3 {
@@ -31,7 +33,7 @@
 
   body {
     margin: 0;
-    min-height: 100vh;
+    min-height: 100dvh;
     font-size: 1rem;
     line-height: 1.5;
     background-color: var(--olms-surface-canvas);
@@ -45,8 +47,8 @@
   }
 
   .dark ::selection {
-    background-color: rgba(59, 130, 246, 0.35);
-    color: #f8fafc;
+    background-color: var(--olms-brand-700);
+    color: var(--olms-brand-50);
   }
 
   :focus-visible {

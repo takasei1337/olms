@@ -28,6 +28,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Tooltip, TruncatedText } from '@/components/ui/Tooltip';
 import { ExamMatrixRow } from './ExamMatrixRow';
+import { ExamPaginationFooter } from './ExamPaginationFooter';
 import {
   Select,
   SelectContent,
@@ -133,12 +134,12 @@ function ExamTotals({ exam, questions, score }: {
     { unit: 'điểm', value: score, target: exam.total_score },
   ];
   return (
-    <div className="flex gap-4 text-xs tabular-nums">
+    <div className="flex flex-wrap gap-3 text-xs tabular-nums">
       {totals.map(({ unit, value, target }) => {
         const complete = Math.abs(value - target) < 0.01;
         const over = value > target && !complete;
         return (
-          <div key={unit} className="min-w-24 flex-1 space-y-1.5">
+          <div key={unit} className="min-w-28 flex-1 space-y-1.5">
             <div className="flex items-center gap-1 text-text-secondary">
               <span className="font-semibold text-text-primary">{formatScore(value)}</span> / {formatScore(target)} {unit}
               {complete && <CheckCircle2 className="size-4 text-semantic-success" aria-label="Đã đủ" />}
@@ -194,6 +195,8 @@ export function ExamMatrixAndRootTab({
   const [isDrawingRoot, setIsDrawingRoot] = useState(false);
 
   const [rootItems, setRootItems] = useState<RootItemDraft[]>([]);
+  const [rootPage, setRootPage] = useState(1);
+  const [rootPageSize, setRootPageSize] = useState(10);
   const [rootSaving, setRootSaving] = useState(false);
   const [isRootDirty, setIsRootDirty] = useState(false);
   const [rootError, setRootError] = useState<unknown>(null);
@@ -435,7 +438,7 @@ export function ExamMatrixAndRootTab({
     setMatrixResult(null);
     setShowQuickBuilder(false);
     setMatrixSuccessMsg(
-      `Đã tạo nhanh ma trận gồm ${generated.length} dòng (${exam.total_questions} câu · ${formatScore(exam.total_score)} điểm).`
+      `Đã tạo nhanh ma trận gồm ${generated.length} dòng (${exam.total_questions} câu — ${formatScore(exam.total_score)} điểm).`
     );
   };
 
@@ -797,10 +800,10 @@ export function ExamMatrixAndRootTab({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="STANDARD">
-                        Chuẩn (40% Dễ · 40% TB · 20% Khó)
+                        Chuẩn (40% Dễ — 40% TB — 20% Khó)
                       </SelectItem>
                       <SelectItem value="BALANCED">
-                        Cân đều (33% · 34% · 33%)
+                        Cân đều (33% — 34% — 33%)
                       </SelectItem>
                       <SelectItem value="BANK_RATIO">
                         Gộp tất cả độ khó
@@ -1052,7 +1055,7 @@ export function ExamMatrixAndRootTab({
                     : 'Ma trận chưa đạt điều kiện khả thi — cần điều chỉnh trước khi sinh đề:'}
                 </p>
                 <span className="font-mono text-[12px] tabular-nums text-text-secondary">
-                  Câu: {matrixResult.matrix_questions}/{matrixResult.expected_questions} · Điểm:{' '}
+                  Câu: {matrixResult.matrix_questions}/{matrixResult.expected_questions} — Điểm:{' '}
                   {formatScore(matrixResult.matrix_score)}/
                   {formatScore(matrixResult.expected_score)}
                 </span>
@@ -1264,7 +1267,13 @@ export function ExamMatrixAndRootTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-surface-border">
-                  {rootItems.map((item, idx) => (
+                  {(() => {
+                    const totalRootPages = Math.max(1, Math.ceil(rootItems.length / rootPageSize));
+                    const safeRootPage = Math.min(rootPage, totalRootPages);
+                    const startIdx = (safeRootPage - 1) * rootPageSize;
+                    return rootItems.slice(startIdx, startIdx + rootPageSize).map((item, localIdx) => {
+                      const idx = startIdx + localIdx;
+                      return (
                     <tr key={item.question_id}>
                       <td className="px-3 py-2.5 font-mono text-[12px] text-text-secondary tabular-nums">
                         {idx + 1}
@@ -1359,9 +1368,27 @@ export function ExamMatrixAndRootTab({
                         </td>
                       ) : null}
                     </tr>
-                  ))}
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
+              <ExamPaginationFooter
+                page={Math.min(rootPage, Math.max(1, Math.ceil(rootItems.length / rootPageSize)))}
+                pageSize={rootPageSize}
+                meta={{
+                  page: Math.min(rootPage, Math.max(1, Math.ceil(rootItems.length / rootPageSize))),
+                  page_size: rootPageSize,
+                  total_items: rootItems.length,
+                  total_pages: Math.max(1, Math.ceil(rootItems.length / rootPageSize)),
+                }}
+                itemLabel="câu hỏi"
+                onPageChange={setRootPage}
+                onPageSizeChange={(nextSize) => {
+                  setRootPageSize(nextSize);
+                  setRootPage(1);
+                }}
+              />
             </div>
           )}
         </CardContent>

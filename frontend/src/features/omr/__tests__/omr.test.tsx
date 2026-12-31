@@ -547,7 +547,7 @@ describe('OMR Subsystem Frontend - Unit & Component Tests', () => {
       fireEvent.load(photo);
       const overlay = () => screen.queryByRole('img', { name: /Các ô máy nhận dạng/ });
       expect(overlay()).toHaveAttribute('viewBox', '0 0 900 1200');
-      expect(overlay()).toHaveTextContent('Câu 2 · B · Tô mờ');
+      expect(overlay()).toHaveTextContent('Câu 2 — B — Tô mờ');
       await user.click(screen.getByRole('button', { name: 'Ẩn dấu' }));
       expect(overlay()).not.toBeInTheDocument();
       expect(photo).toBeInTheDocument();

@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/ui/PageHeader';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
@@ -141,17 +142,11 @@ export function StudentResultDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            {effectiveSummary?.exam_name || 'Chi tiết kết quả kỳ thi'}
-          </h1>
-        </div>
-
+      <PageHeader title={effectiveSummary?.exam_name || 'Chi tiết kết quả kỳ thi'}>
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="action"
           onClick={() => setReloadTick((v) => v + 1)}
           disabled={loading || reviewLoading}
         >
@@ -161,7 +156,7 @@ export function StudentResultDetailPage() {
           />
           <span>Làm mới</span>
         </Button>
-      </div>
+      </PageHeader>
 
       {loading ? (
         <div className="space-y-4">
@@ -199,7 +194,7 @@ export function StudentResultDetailPage() {
         <>
           {/* Summary / Policy Banner */}
           {!isAvailable ? (
-            <div className="rounded-xl border border-surface-border bg-surface-card p-6 shadow-xs sm:p-8">
+            <div className="rounded-2xl border border-surface-border bg-card shadow-sm p-6 sm:p-8">
               <div className="mx-auto max-w-3xl text-center">
                 <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-surface-border bg-surface-muted text-text-secondary">
                   {effectiveSummary.result_published ? (
@@ -243,7 +238,7 @@ export function StudentResultDetailPage() {
           ) : (
             <>
               {/* Score Header Card */}
-              <div className="flex flex-col justify-between gap-4 rounded-xl border border-surface-border bg-surface-card p-5 shadow-xs sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-surface-border bg-card shadow-sm p-5 sm:flex-row sm:items-center">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <ParticipantResultStatusBadge
@@ -302,8 +297,8 @@ export function StudentResultDetailPage() {
 
                     {visibility === 'SCORE_AND_STATUS' ? (
                       <div className="space-y-4">
-                        <div className="rounded-xl border border-surface-border bg-surface-card p-4 sm:p-5">
-                          <h2 className="text-sm font-semibold text-text-primary">
+                        <div className="rounded-2xl border border-surface-border bg-card shadow-sm p-4 sm:p-5">
+                          <h2 className="text-lg font-bold tracking-tight text-text-primary">
                             Trạng thái từng câu ({review.answers.length} câu)
                           </h2>
                           <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2.5">
