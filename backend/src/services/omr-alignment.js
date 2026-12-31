@@ -22,12 +22,12 @@ function findMarkers(pixels, width, height, markers) {
         const left = box.x < 0.5;
         const top = box.y < 0.5;
         let best = 0.30;
-        for (let size = 22; size <= 48; size += 2) {
+        for (let size = 18; size <= 50; size += 2) {
             const pad = Math.round(size / 4);
-            const startX = left ? pad : Math.floor(width * 0.75);
-            const endX = left ? width * 0.25 : width - size - pad;
-            const startY = top ? pad : Math.floor(height * 0.8);
-            const endY = top ? height * 0.2 : height - size - pad;
+            const startX = left ? pad : Math.floor(width * 0.73);
+            const endX = left ? width * 0.27 : width - size - pad;
+            const startY = top ? pad : Math.floor(height * 0.78);
+            const endY = top ? height * 0.22 : height - size - pad;
             for (let y = startY; y <= endY; y += 2) {
                 for (let x = startX; x <= endX; x += 2) {
                     const inside = mean(x, y, size, size);
@@ -191,7 +191,7 @@ function locateGrid(pixels, width, height, gridCenters, radius, minRingScore = 0
             }
             const avg = sum / numRows;
             const endpointScore = Math.min(firstRow, lastRow);
-            const total = avg + 0.5 * endpointScore - Math.abs(dy) * 0.00025;
+            const total = avg + 0.5 * endpointScore - Math.abs(dy) * 0.0008;
             if (total > bestGlobal.score) {
                 bestGlobal = { score: total, rawAvg: avg, dx, dy };
             }
@@ -239,14 +239,16 @@ function locateGrid(pixels, width, height, gridCenters, radius, minRingScore = 0
 
     // Step 3: Smooth column-by-column offset tracking from the middle column outward.
     // Adjacent columns can curve smoothly across a bent spine without any column jumping a full row.
-    const stepColDy = Math.min(7, Math.max(4, Math.floor(rowPitch * 0.28)));
+    const stepColDy = numRows <= 12
+        ? Math.min(4, Math.max(3, Math.floor(rowPitch * 0.18)))
+        : Math.min(7, Math.max(4, Math.floor(rowPitch * 0.28)));
     const maxColDx = Math.min(5, Math.max(2, Math.round(radius * 0.45)));
     const colBaseDx = new Float64Array(numCols);
     const colBaseDy = new Float64Array(numCols);
 
     function refineCol(c, initDx, initDy) {
         let bestCol = { score: -1, dx: initDx, dy: initDy };
-        for (let cdy = initDy - stepColDy; cdy <= initDy + stepColDy; cdy += 2) {
+        for (let cdy = initDy - stepColDy; cdy <= initDy + stepColDy; cdy++) {
             for (let cdx = initDx - maxColDx; cdx <= initDx + maxColDx; cdx++) {
                 let s = 0;
                 for (let r = 0; r < numRows; r++) {
@@ -276,14 +278,57 @@ function locateGrid(pixels, width, height, gridCenters, radius, minRingScore = 0
         colBaseDy[c] = res.dy;
     }
 
+    // Step 4: Smooth per-cell outward tracking from midRow so 2D paper bow/curl
+    // (where column offset varies from top to bottom) stays centered within <1px
+    // without any individual cell ever jumping toward an adjacent row.
+    const cellStepR = 2;
+    const maxDriftX = Math.min(4, Math.max(2, Math.round(radius * 0.35)));
+    const maxDriftY = Math.min(8, Math.max(3, Math.round(rowPitch * 0.25)));
     const result = [];
     for (let c = 0; c < numCols; c++) {
         const baseDx = colBaseDx[c];
         const baseDy = colBaseDy[c];
         const colPts = new Array(numRows);
-        for (let r = 0; r < numRows; r++) {
+        const snapCell = (r, initOffX, initOffY) => {
             const pt = gridCenters[c][r];
-            colPts[r] = { x: pt.x + rowDx[r] + baseDx, y: pt.y + rowDy[r] + baseDy };
+            const bx = pt.x + rowDx[r] + baseDx;
+            const by = pt.y + rowDy[r] + baseDy;
+            let bestScore = ringScore(bx + initOffX, by + initOffY, fullOffsets) - (Math.abs(initOffX) + Math.abs(initOffY)) * 0.0015;
+            let bestOffX = initOffX;
+            let bestOffY = initOffY;
+            let rawBest = ringScore(bx + initOffX, by + initOffY, fullOffsets);
+            for (let sdy = -cellStepR; sdy <= cellStepR; sdy++) {
+                const oy = initOffY + sdy;
+                if (Math.abs(oy) > maxDriftY) continue;
+                for (let sdx = -cellStepR; sdx <= cellStepR; sdx++) {
+                    const ox = initOffX + sdx;
+                    if (Math.abs(ox) > maxDriftX) continue;
+                    const rs = ringScore(bx + ox, by + oy, fullOffsets);
+                    const s = rs - (Math.abs(ox) + Math.abs(oy)) * 0.0015;
+                    if (s > bestScore) {
+                        bestScore = s;
+                        rawBest = rs;
+                        bestOffX = ox;
+                        bestOffY = oy;
+                    }
+                }
+            }
+            if (rawBest < minRingScore * 0.6) {
+                colPts[r] = { x: bx + initOffX, y: by + initOffY };
+                return [initOffX, initOffY];
+            }
+            colPts[r] = { x: bx + bestOffX, y: by + bestOffY };
+            return [bestOffX, bestOffY];
+        };
+
+        const [midOffX, midOffY] = snapCell(midRow, 0, 0);
+        let upX = midOffX, upY = midOffY;
+        for (let r = midRow - 1; r >= 0; r--) {
+            [upX, upY] = snapCell(r, upX, upY);
+        }
+        let dnX = midOffX, dnY = midOffY;
+        for (let r = midRow + 1; r < numRows; r++) {
+            [dnX, dnY] = snapCell(r, dnX, dnY);
         }
         result.push(colPts);
     }

@@ -291,18 +291,52 @@ describe('OMR Subsystem Unit & Integration Tests', () => {
             }
         });
 
-        test('does not mark blank rows with printed A/B/C/D glyphs as MULTIPLE on blurry shadowed photos', async () => {
-            const svg = createSheetSvg('235637', '101', { 1: ['A'] });
-            // Simulate soft camera blur + bottom shadow like a handheld phone photo
-            const blurred = await sharp(Buffer.from(svg))
+        test('does not mark blank rows with printed A/B/C/D glyphs as MULTIPLE on crisp or blurry shadowed photos', async () => {
+            const svg = createSheetSvg('235637', '101', { 1: ['A'], 3: ['C'] }, { withGlyphs: true });
+            const crisp = await sharp(Buffer.from(svg))
+                .modulate({ brightness: 0.88 })
+                .jpeg({ quality: 85 })
+                .toBuffer();
+            const crispResult = await omrEngineService.processScan(crisp);
+            assert.equal(crispResult.observed_student_code, '235637');
+            assert.equal(crispResult.observed_variant_code, '101');
+            assert.equal(crispResult.recognition_payload.summary.multiple_count, 0);
+            assert.equal(crispResult.recognition_payload.summary.ambiguous_count, 0);
+            assert.equal(crispResult.recognition_payload.summary.blank_count, 38);
+            assert.deepEqual(crispResult.recognition_payload.detected_answers[0].detected_options, ['A']);
+            assert.deepEqual(crispResult.recognition_payload.detected_answers[2].detected_options, ['C']);
+
+            // Simulate soft camera blur + bottom shadow + light pencil fill on digits
+            const lightSvg = svg.replaceAll('fill="black"', 'fill="#999"');
+            const blurred = await sharp(Buffer.from(lightSvg))
+                .rotate(3, { background: '#444' })
                 .blur(1.4)
                 .modulate({ brightness: 0.85 })
-                .jpeg({ quality: 82 })
+                .jpeg({ quality: 80 })
+                .toBuffer();
+            const blurredResult = await omrEngineService.processScan(blurred);
+            assert.equal(blurredResult.observed_student_code, '235637');
+            assert.equal(blurredResult.observed_variant_code, '101');
+            assert.equal(blurredResult.recognition_payload.summary.multiple_count, 0);
+            assert.equal(blurredResult.recognition_payload.summary.ambiguous_count, 0);
+            assert.equal(blurredResult.recognition_payload.summary.blank_count, 38);
+            assert.deepEqual(blurredResult.recognition_payload.detected_answers[0].detected_options, ['A']);
+            assert.deepEqual(blurredResult.recognition_payload.detected_answers[2].detected_options, ['C']);
+        });
+
+        test('returns null student/variant codes on blank printed-glyph sheet instead of guessing printed digits', async () => {
+            const svg = createSheetSvg('', '', {}, { withGlyphs: true });
+            const blurred = await sharp(Buffer.from(svg))
+                .blur(1.5)
+                .modulate({ brightness: 0.82 })
+                .jpeg({ quality: 80 })
                 .toBuffer();
             const result = await omrEngineService.processScan(blurred);
+            assert.equal(result.observed_student_code, null);
+            assert.equal(result.observed_variant_code, null);
+            assert.equal(result.recognition_payload.summary.blank_count, 40);
             assert.equal(result.recognition_payload.summary.multiple_count, 0);
-            assert.equal(result.recognition_payload.summary.blank_count, 39);
-            assert.deepEqual(result.recognition_payload.detected_answers[0].detected_options, ['A']);
+            assert.equal(result.recognition_payload.summary.ambiguous_count, 0);
         });
 
         test('rejects missing corner markers instead of reporting 40 confident blanks', async () => {

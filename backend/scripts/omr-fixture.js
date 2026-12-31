@@ -1,7 +1,8 @@
 const { STANDARD_40_TEMPLATE } = require('../src/constants/omr-templates');
 
 // Use the printable geometry for QA scans, including the empty rings.
-function createSheetSvg(studentCode, variantCode, answers = {}) {
+function createSheetSvg(studentCode, variantCode, answers = {}, options = {}) {
+    const { withGlyphs = false } = options;
     const { page, layout_config } = STANDARD_40_TEMPLATE;
     const { roi, markers, bubble_dimensions } = layout_config;
     const W = page.width_pt, H = page.height_pt;
@@ -12,15 +13,20 @@ function createSheetSvg(studentCode, variantCode, answers = {}) {
     for (const m of Object.values(markers)) {
         parts.push(`<rect x="${m.x * W}" y="${m.y * H}" width="${m.width * W}" height="${m.height * H}"/>`);
     }
-    function bubble(x, y, radius, filled) {
-        parts.push(`<circle cx="${x * W}" cy="${y * H}" r="${radius}" stroke="#222" stroke-width="0.7" fill="${filled ? 'black' : 'none'}"/>`);
+    function bubble(x, y, radius, filled, label) {
+        const cx = x * W;
+        const cy = y * H;
+        parts.push(`<circle cx="${cx}" cy="${cy}" r="${radius}" stroke="#222" stroke-width="0.7" fill="${filled ? 'black' : 'none'}"/>`);
+        if (withGlyphs && !filled && label != null) {
+            parts.push(`<text x="${cx}" y="${cy + radius * 0.44}" font-family="DejaVu Sans, Arial, sans-serif" font-size="${radius * 1.3}" fill="#222" text-anchor="middle">${label}</text>`);
+        }
     }
     for (const [grid, code] of [[roi.student_code, studentCode], [roi.variant_code, variantCode]]) {
-        const digits = String(code).padStart(grid.digits, '0');
+        const digits = code != null && code !== '' ? String(code).padStart(grid.digits, '0') : '';
         for (let c = 0; c < grid.digits; c++) {
             for (let r = 0; r < grid.rows; r++) {
                 bubble(grid.x + (c + 0.5) * grid.width / grid.digits, grid.y + (r + 0.5) * grid.height / grid.rows,
-                    bubble_dimensions.digit_radius_pt, digits[c] === String(r));
+                    bubble_dimensions.digit_radius_pt, digits[c] === String(r), String(r));
             }
         }
     }
@@ -31,7 +37,7 @@ function createSheetSvg(studentCode, variantCode, answers = {}) {
             const labels = answers[grid.start_q + r] || [];
             grid.choices.forEach((label, c) => {
                 bubble(start + (c + 0.5) * step, grid.y + (r + 0.5) * grid.height / grid.rows,
-                    bubble_dimensions.radius_pt, labels.includes(label));
+                    bubble_dimensions.radius_pt, labels.includes(label), label);
             });
         }
     }

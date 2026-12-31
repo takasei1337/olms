@@ -58,10 +58,10 @@ class OmrEngineService {
         return Number(normalized.toFixed(2));
     }
 
-    // Compare the interior to nearby paper. Use a trimmed lower-middle quantile
-    // mean instead of the strict median so partial/incomplete pencil marks ("tô không kín")
-    // still register clearly while ignoring crisp printed glyph ink on empty circles.
-    measureFill(pixels, width, { x, y }, radius, { lowPct = 0.25, highPct = 0.65 } = {}) {
+    // Compare the interior to nearby paper. Start at the 45th percentile so dark
+    // printed bubble glyphs (A-D, 0-9 covering up to ~40% of the disk) are excluded,
+    // while averaging through the 65th percentile still captures partial pencil marks.
+    measureFill(pixels, width, { x, y }, radius, { lowPct = 0.45, highPct = 0.65 } = {}) {
         const inside = [];
         const outside = [];
         const limit = Math.ceil(radius * 1.4);
@@ -83,8 +83,15 @@ class OmrEngineService {
         return Math.max(0, 1 - ink / Math.max(1, paper));
     }
 
-    decodeDigitGrid(roi, readGrid, threshold, minDelta, field, marks) {
+    decodeDigitGrid(roi, readGrid, digitCfg, field, marks) {
         if (!roi) return null;
+        const {
+            floor,
+            minLift,
+            minDelta,
+            secondMarkThreshold,
+            secondMarkMinLift
+        } = digitCfg;
         const xs = Array.from({ length: roi.digits }, (_, col) =>
             roi.x + (col + 0.5) * roi.width / roi.digits);
         const cols = readGrid(roi, xs);
@@ -94,7 +101,14 @@ class OmrEngineService {
             const cells = cols[col];
             const scores = cells.map(cell => cell.score);
             const ranked = [...scores].sort((a, b) => b - a);
-            if (ranked[0] < threshold || ranked[1] >= threshold || ranked[0] - ranked[1] < minDelta) {
+            // In a 10-row digit column, the median cell is guaranteed blank and gives
+            // the local column baseline under uneven lighting or light pencil shading.
+            const baseline = ranked[Math.floor(ranked.length / 2)] ?? 0;
+            const topLift = ranked[0] - baseline;
+            const runnerLift = ranked[1] - baseline;
+            const margin = ranked[0] - ranked[1];
+            const hasSecondMark = ranked[1] >= secondMarkThreshold && runnerLift >= secondMarkMinLift;
+            if (ranked[0] < floor || topLift < minLift || margin < minDelta || hasSecondMark) {
                 return null;
             }
             const digit = scores.indexOf(ranked[0]);
@@ -166,17 +180,23 @@ class OmrEngineService {
 
         const minRingScore = isBlurryCamera ? 0.04 : 0.10;
         const fillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.155) : bubbleCfg.fill_threshold;
-        const digitFillThreshold = isBlurryCamera ? Math.min(bubbleCfg.fill_threshold, 0.155) : bubbleCfg.fill_threshold;
-        const ambLow = isBlurryCamera ? Math.max(bubbleCfg.ambiguous_low, 0.10) : bubbleCfg.ambiguous_low;
+        const ambLow = isBlurryCamera ? Math.max(bubbleCfg.ambiguous_low, 0.10) : Math.max(bubbleCfg.ambiguous_low, 0.11);
         const minDelta = isBlurryCamera ? Math.min(bubbleCfg.min_delta, 0.075) : bubbleCfg.min_delta;
         const ambMinDelta = isBlurryCamera
-            ? Math.min(bubbleCfg.ambiguous_min_delta ?? 0.06, 0.045)
+            ? Math.min(bubbleCfg.ambiguous_min_delta ?? 0.06, 0.05)
             : (bubbleCfg.ambiguous_min_delta ?? 0.06);
+        const digitCfg = {
+            floor: isBlurryCamera ? 0.11 : 0.13,
+            minLift: isBlurryCamera ? 0.065 : 0.08,
+            minDelta: isBlurryCamera ? 0.045 : 0.055,
+            secondMarkThreshold: fillThreshold,
+            secondMarkMinLift: 0.08
+        };
 
         const readGrid = (grid, xs) => {
             const isDigitGrid = Boolean(grid.digits);
             const radiusPt = isDigitGrid ? bubbleCfg.digit_radius_pt : bubbleCfg.radius_pt;
-            const fillOpts = { lowPct: 0.25, highPct: 0.65 };
+            const fillOpts = { lowPct: 0.45, highPct: 0.65 };
             const middle = grid.y + grid.height / 2;
             const midX = xs[Math.floor(xs.length / 2)];
             const radius = project(midX + radiusPt / template.page.width_pt, middle).x - project(midX, middle).x;
@@ -200,7 +220,7 @@ class OmrEngineService {
         };
 
         const marks = [];
-        const readDigits = field => this.decodeDigitGrid(roi[field], readGrid, digitFillThreshold, minDelta, field, marks);
+        const readDigits = field => this.decodeDigitGrid(roi[field], readGrid, digitCfg, field, marks);
         const observedStudentCode = readDigits('student_code');
         const observedVariantCode = readDigits('variant_code');
         const observedPageCode = readDigits('page_number');
@@ -261,24 +281,21 @@ class OmrEngineService {
                 const thirdDarkness = rankedChoices[2]?.score ?? 0;
                 const minDarkness = rankedChoices[rankedChoices.length - 1]?.score ?? 0;
 
-                // When multiple options cross fillThreshold on a noisy/blurry row,
-                // keep only options that genuinely stand out from the row's blank bubbles
-                // (or are within minDelta of the top mark) so printed-glyph noise never
-                // turns a single clear answer into a false MULTIPLE.
-                const effectiveCandidates = candidateChoices.length > 1 && numChoices >= 4
-                    ? candidateChoices.filter(choice => {
-                        const score = fillScores[choice];
-                        return (maxDarkness - score) < minDelta || (score - minDarkness) >= minDelta * 1.5;
-                    })
+                // When at least one option in the row is blank (giving a local blank floor),
+                // require candidates to also separate from minDarkness by minDelta so shadows
+                // or printed-glyph noise never turn blank rows or single answers into MULTIPLE.
+                const effectiveCandidates = candidateChoices.length > 0 && candidateChoices.length < numChoices && numChoices >= 4
+                    ? candidateChoices.filter(choice => (fillScores[choice] - minDarkness) >= minDelta)
                     : candidateChoices;
 
                 // Detect two bubbles both clearly shaded above the remaining blank bubbles
                 // (even when one or both are lightly shaded below fillThreshold), while
                 // ignoring printed B/D glyph ink differences on empty rows.
+                const dualFloor = isBlurryCamera ? Math.max(ambLow + 0.03, 0.14) : Math.max(ambLow + 0.04, 0.15);
                 const hasDualMarks = numChoices >= 4
-                    && runnerUpDarkness >= Math.max(ambLow, 0.12)
-                    && (runnerUpDarkness - thirdDarkness) >= 0.05
-                    && (runnerUpDarkness - minDarkness) >= 0.08;
+                    && runnerUpDarkness >= dualFloor
+                    && (runnerUpDarkness - thirdDarkness) >= 0.065
+                    && (runnerUpDarkness - minDarkness) >= 0.09;
 
                 let detectionStatus = 'BLANK';
                 let detectedOptions = [];
